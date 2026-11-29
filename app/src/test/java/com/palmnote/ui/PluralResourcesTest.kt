@@ -29,14 +29,10 @@ class PluralResourcesTest {
     @Config(qualifiers = "en")
     fun `english singular and plural both read correctly`() {
         val res = context.resources
-        assertEquals("1 item", res.getQuantityString(R.plurals.asset_count, 1, 1))
-        assertEquals("2 items", res.getQuantityString(R.plurals.asset_count, 2, 2))
         assertEquals("1 entry", res.getQuantityString(R.plurals.bill_count, 1, 1))
         assertEquals("3 entries", res.getQuantityString(R.plurals.bill_count, 3, 3))
         assertEquals("1 day left", res.getQuantityString(R.plurals.dashboard_days_until, 1, 1))
         assertEquals("22 days left", res.getQuantityString(R.plurals.dashboard_days_until, 22, 22))
-        assertEquals("Used 1 day", res.getQuantityString(R.plurals.asset_used_days, 1, 1))
-        assertEquals("Used 150 days", res.getQuantityString(R.plurals.asset_used_days, 150, 150))
         assertEquals("1 book", res.getQuantityString(R.plurals.account_book_count_format, 1, 1))
         assertEquals("2 books", res.getQuantityString(R.plurals.account_book_count_format, 2, 2))
         // 第二批：小组件 / 生活分类页 / 保险库 / 通知
@@ -58,8 +54,6 @@ class PluralResourcesTest {
     @Config(qualifiers = "zh")
     fun `chinese keeps its single form`() {
         val res = context.resources
-        assertEquals("1 件", res.getQuantityString(R.plurals.asset_count, 1, 1))
-        assertEquals("2 件", res.getQuantityString(R.plurals.asset_count, 2, 2))
         assertEquals("还有1天", res.getQuantityString(R.plurals.dashboard_days_until, 1, 1))
         // 中文只给 other 一档，数量为 1 时也必须原样输出
         assertEquals("1天后", res.getQuantityString(R.plurals.widget_days_later, 1, 1))

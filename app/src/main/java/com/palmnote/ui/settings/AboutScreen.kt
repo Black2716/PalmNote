@@ -37,8 +37,8 @@ import com.palmnote.ui.components.SettingsMenuItem
 import com.palmnote.ui.theme.*
 
 /** 反馈与项目主页地址（Intent 交给系统浏览器打开，本应用无需联网权限）。 */
-private const val FEEDBACK_ISSUES_URL = "https://github.com/PickGear/PalmNote/issues"
-private const val PROJECT_REPO_URL = "https://github.com/PickGear/PalmNote"
+private const val FEEDBACK_ISSUES_URL = "https://github.com/Black2716/PalmNote/issues"
+private const val PROJECT_REPO_URL = "https://github.com/Black2716/PalmNote"
 
 /**
  * 用户交流群（QQ）。与 GitHub Issues 同为反馈渠道：用法交流、反馈与建议都可以。
@@ -419,7 +419,7 @@ PalmNote 是一款纯本地应用。这份说明只想讲清楚一件事：你�
 
 五、疑问与反馈
 
-https://github.com/PickGear/PalmNote/issues
+https://github.com/Black2716/PalmNote/issues
 
 本应用基于 GPL-3.0 发布，按"现状"提供、不附带任何担保，完整的免责与责任条款见仓库中的 LICENSE。
 """.trimIndent().split("\n").filter { it.isNotBlank() }
@@ -456,7 +456,7 @@ You can export a backup and delete any or all data at any time. Uninstalling the
 
 5. Questions and Feedback
 
-https://github.com/PickGear/PalmNote/issues
+https://github.com/Black2716/PalmNote/issues
 
 The app is released under GPL-3.0 and provided "as is", without warranty of any kind. The complete disclaimer and liability terms are in the LICENSE file in the repository.
 """.trimIndent().split("\n").filter { it.isNotBlank() }

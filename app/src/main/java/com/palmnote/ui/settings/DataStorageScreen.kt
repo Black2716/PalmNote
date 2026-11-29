@@ -160,7 +160,7 @@ fun DataStorageScreen(
             }
 
             // ── 示例数据：演示模式（示例记录的载入/移除，关闭即物理删除）。
-            // 它是 app 级的数据操作（影响生活/记账/物品/习惯四个模块），故与「数据」同域；
+            // 它是 app 级的数据操作（影响生活/记账/习惯四个模块），故与「数据」同域；
             // 排序上收在最后：备份与清理都是对「自己的数据」动手，演示模式只切展示来源，风险最低。
             item { SectionHeader(stringResource(R.string.settings_demo_section), Icons.Outlined.AutoAwesome, DopamineViolet) }
             item {

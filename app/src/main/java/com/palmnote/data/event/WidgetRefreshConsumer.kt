@@ -16,13 +16,13 @@ import javax.inject.Singleton
  *
  * ## 现状（2026-10-26 复核）
  *
- * - **已接**：资产状态变更（AssetRepositoryImpl）、钱包余额（WalletRepositoryImpl）——
+ * - **已接**：钱包余额变更（WalletRepositoryImpl）——
  *   这两个分支现在真的会执行；
- * - **未接**：新增 / 编辑资产、账单增删改 —— `CreateAssetUseCase` / `CreateBillUseCase`
+ * - **未接**：账单增删改 —— `CreateBillUseCase`
  *   仍无调用方（界面层直接调仓库），这些改动最坏等 `updatePeriodMillis` 的 30 分钟周期才上桌面。
  *   生活模块则一直由 VM / 接收器直接调 `WidgetUpdateHelper`，无延迟。
  *
- * 所以「账单/资产改动要等半小时」仍是已知小瑕疵；要彻底解决得把发布点接到界面层保存成功处
+ * 所以账单改动延迟刷新仍是已知小瑕疵；要彻底解决得把发布点接到界面层保存成功处
  * （或在 VM 里直接调 `WidgetUpdateHelper`），与本次的小组件渲染修复分开做。
  */
 @Singleton

@@ -429,7 +429,7 @@ private fun exportScopeSummary(scope: ExportScope): String = stringResource(
  * 选择器里每个选项的图标与配色。
  *
  * 单模块范围直接用各自的**模块色**（`ModuleBill` / `ModuleLife`）——
- * 用户在整个 App 里已经把这些颜色和「记账 / 物品 / 生活」绑定了，这里不必再教一遍。
+ * 用户在整个 App 里已经把这些颜色和「记账 / 生活」绑定了，这里不必再教一遍。
  * 「全部」不指向任何单个模块，用中性蓝。
  */
 private fun exportScopeIcon(scope: ExportScope): ImageVector = when (scope) {

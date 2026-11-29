@@ -3,64 +3,13 @@
   <string name="app_name">PalmNote</string>
   <!-- Bottom Navigation -->
   <string name="nav_dashboard">Home</string>
-  <string name="nav_asset">Assets</string>
   <string name="nav_bill">Bills</string>
   <string name="nav_life">Life</string>
   <!-- Asset -->
-  <string name="asset_add">Add Asset</string>
-  <string name="asset_name">Item Name</string>
-  <string name="asset_category">Category</string>
-  <string name="asset_price">Purchase Price</string>
-  <string name="asset_location">Storage Location</string>
-  <string name="asset_status">Status</string>
-  <string name="asset_description">Notes</string>
-  <string name="asset_cost_mode">Cost Calculation Method</string>
-  <string name="asset_cost_daily">Daily</string>
-  <string name="asset_cost_per_use">Per Use</string>
   <!-- Asset Status -->
-  <string name="asset_held">Held</string>
-  <string name="asset_away">Away</string>
-  <string name="asset_panel_expanded">Summary expanded</string>
-  <string name="asset_panel_collapsed">Summary collapsed</string>
-  <string name="asset_panel_action_expand">Expand summary</string>
-  <string name="asset_panel_action_collapse">Collapse summary</string>
-  <string name="asset_removed">Removed</string>
   <!-- 计数文案：数量为 1 时英文要用单数（%d items → 1 item），故用 plurals。 -->
-  <plurals name="asset_count">
-    <item quantity="one">%d item</item>
-    <item quantity="other">%d items</item>
-  </plurals>
-  <string name="asset_status_filter">Status</string>
-  <string name="asset_maintenance_complete_confirm">Complete this maintenance?</string>
-  <string name="asset_restore_confirm">Restore to held status?</string>
-  <string name="asset_all">All</string>
-  <string name="asset_all_categories">All Categories</string>
-  <string name="asset_sort_recent">Recent</string>
-  <string name="asset_sort_name">Name</string>
-  <string name="asset_sort_price">Price</string>
-  <string name="asset_sort_daily_cost">Daily Cost</string>
-  <string name="asset_sort_date">Date</string>
-  <string name="asset_sort">Sort</string>
-  <string name="asset_list_view">List View</string>
-  <string name="asset_grid_view">Grid View</string>
-  <string name="asset_not_found">No matching items found</string>
-  <string name="asset_no_items">No Items</string>
-  <string name="asset_try_other_keywords">Try other keywords</string>
-  <string name="asset_add_first_item">Tap the button to add your first item</string>
-  <string name="asset_back_to_top">Back to Top</string>
   <!-- 计数文案：数量为 1 时英文要用单数（%d items → 1 item），故用 plurals。 -->
-  <plurals name="asset_days_used">
-    <item quantity="one">Used for %d day</item>
-    <item quantity="other">Used for %d days</item>
-  </plurals>
   <!-- 计数文案：数量为 1 时英文要用单数（%d items → 1 item），故用 plurals。 -->
-  <plurals name="asset_used_days">
-    <item quantity="one">Used %d day</item>
-    <item quantity="other">Used %d days</item>
-  </plurals>
-  <string name="asset_cost_per_use_price">Per Use ¥%s</string>
-  <string name="asset_cost_per_use_none">Per Use -</string>
-  <string name="asset_cost_daily_price">Daily ¥%s</string>
   <!-- Acquisition Types -->
   <string name="acquisition_purchase">Purchase</string>
   <string name="acquisition_gift">Gift</string>
@@ -141,7 +90,6 @@
   <string name="settings_theme_dark">Dark Mode</string>
   <string name="settings_general">General</string>
   <string name="settings_data">Data &amp; Backup</string>
-  <string name="settings_items">Items</string>
   <string name="settings_goals">Goals</string>
   <string name="settings_anniversaries">Anniversaries</string>
   <string name="settings_moments">Moments</string>
@@ -177,11 +125,6 @@
   <string name="life_demo_banner_life_tab">Demo mode · this page shows samples only; your records return when you turn it off</string>
   <string name="settings_demo_section">Sample data</string>
   <string name="settings_bill_section">Bills</string>
-  <string name="settings_asset_section">Items</string>
-  <string name="settings_asset_grid_style">Grid card style</string>
-  <string name="settings_asset_grid_style_subtitle">Affects the grid view only, applies immediately</string>
-  <string name="asset_grid_style_small">Small</string>
-  <string name="asset_grid_style_large">Large</string>
   <string name="settings_life_section">Life</string>
   <string name="widget_pin_background_label">Background color</string>
   <string name="widget_pin_background_permission_failed">Can\'t keep long-term access to this image — pick another one or use a preset color</string>
@@ -216,8 +159,6 @@
   <string name="settings_daily_reminder_subtitle">Only when nothing has been recorded today</string>
   <string name="settings_bill_reminder">Bookkeeping Reminder</string>
   <string name="settings_bill_reminder_subtitle">Only when nothing has been recorded today</string>
-  <string name="settings_asset_expiry_reminder">Item Expiry Reminder</string>
-  <string name="settings_asset_expiry_reminder_subtitle">When item shelf life or warranty is nearing expiry</string>
   <string name="settings_birthday_anniversary_reminder">Birthday &amp; Anniversary</string>
   <string name="settings_birthday_anniversary_reminder_subtitle">Turn them on inside each entry</string>
   <string name="settings_system_notification">System Notification Settings</string>
@@ -245,11 +186,9 @@
   <string name="data_exchange_export_scope">Export scope</string>
   <string name="data_exchange_scope_all">All</string>
   <string name="data_exchange_scope_bill">Bills</string>
-  <string name="data_exchange_scope_asset">Assets</string>
   <string name="data_exchange_scope_life">Life</string>
   <string name="data_exchange_scope_all_desc">Includes bills · assets · life · images · settings</string>
   <string name="data_exchange_scope_bill_desc">Includes bills · wallets · recurring · budgets · categories</string>
-  <string name="data_exchange_scope_asset_desc">Includes assets · usage records · images</string>
   <string name="data_exchange_scope_life_desc">Includes goals · check-ins · anniversaries · moments · tags</string>
   <string name="data_exchange_export_action">Export data package</string>
   <string name="data_exchange_export_footnote">Exports are not encrypted, so keep them safe. Vault, to-dos, mood, focus and achievements are never included. For a full backup (including the vault) use Backup &amp; Restore</string>
@@ -360,12 +299,6 @@
     <item quantity="other">%d days passed</item>
   </plurals>
   <string name="dashboard_no_anniversaries">No anniversaries, tap to add</string>
-  <string name="dashboard_asset_total">Total items</string>
-  <string name="dashboard_asset_distribution">Asset Distribution</string>
-  <plurals name="dashboard_items_count">
-    <item quantity="one">%d item</item>
-    <item quantity="other">%d items</item>
-  </plurals>
   <string name="dashboard_recorded">Recorded</string>
   <!-- 计数文案：数量为 1 时英文要用单数（%d items → 1 item），故用 plurals。 -->
   <plurals name="dashboard_items_recorded">
@@ -486,16 +419,8 @@
   <string name="widget_counter_title_short">Count</string>
   <string name="widget_counter_remaining_unit">%1$s %2$s to go</string>
   <string name="widget_counter_remaining">%1$s to go</string>
-  <string name="widget_asset_title">Assets</string>
-  <string name="widget_asset_desc">What you own, grouped by category</string>
   <!-- Asset v22: short title for 2x2/4x1/2x1; 4x1 reading labels; "most" row; overflow slot -->
-  <string name="widget_asset_title_short">Items</string>
-  <string name="widget_asset_label_total">In use</string>
-  <string name="widget_asset_label_cats">Categories</string>
-  <string name="widget_asset_label_most">Most</string>
-  <string name="widget_asset_more">+%1$d more</string>
-  <string name="widget_asset_more_short">+%1$d</string>
-  <string name="widget_asset_dash">—</string>
+  <string name="widget_value_placeholder">—</string>
   <string name="widget_net_worth_desc">Assets minus liabilities</string>
   <!-- Dashboard v22: header "Today · Wed"; hero spent today; three chips -->
   <string name="widget_dash_today_fmt">Today · %1$s</string>
@@ -546,7 +471,6 @@
   <string name="widget_add_bill">Add Bill</string>
   <string name="widget_bill_empty">No bills yet</string>
   <string name="widget_todo_empty">All clear!</string>
-  <string name="widget_asset_empty">No items</string>
   <string name="widget_budget_used">Budget used</string>
   <!-- Dashboard 4x3 (v4): header / tile secondary info -->
   <string name="widget_budget_remain_fmt">%1$s left</string>
@@ -573,8 +497,7 @@
     <item quantity="one">%1$d this month</item>
     <item quantity="other">%1$d this month</item>
   </plurals>
-  <!-- 物品组件：头部 Hero 数字的单位（数字本体在 Provider 里填，件数片内是纯数字） -->
-  <string name="widget_asset_unit">items</string>
+  <!-- Widget 数值占位说明（数字本体在 Provider 里填，件数片内是纯数字） -->
   <string name="widget_preview_todo_2">Inventory check</string>
   <string name="widget_preview_todo_3">Monthly report</string>
   <string name="widget_habit_title">Check-in</string>
@@ -585,13 +508,6 @@
   <string name="widget_habit_label_streak">Streak</string>
   <string name="widget_habit_done_names">Done %1$s</string>
   <string name="widget_habit_streak_days">%1$d-day streak</string>
-  <string name="widget_preview_asset_cat_1">Digital</string>
-  <string name="widget_preview_asset_cat_2">Sports</string>
-  <string name="widget_preview_asset_cat_3">Furniture</string>
-  <string name="widget_preview_asset_cat_4">Books</string>
-  <string name="widget_preview_asset_cat_5">Instruments</string>
-  <string name="widget_preview_asset_cat_6">Photography</string>
-  <string name="widget_shortcut_asset">Assets</string>
   <string name="widget_habit_desc">Tap a square to check in and see your streak</string>
   <!-- Habit weekly grid (v4): hero sub / header sub / footer stats -->
   <string name="widget_habit_row_week">%1$d/7</string>
@@ -608,8 +524,8 @@
   <!-- New size variants (v4): 2×1 minimal / 4×1 strip / 1×2·1×3 column -->
   <!-- 窄卡头部的纯比值（design-v4 窄卡只有 1/4，不带「今日」） -->
   <string name="widget_habit_today_ratio">%1$d/%2$d</string>
-  <string name="widget_shortcuts_desc">Four shortcuts: record, assets, goals, dates</string>
   <string name="widget_shortcuts_title">Quick Access</string>
+  <string name="widget_shortcuts_desc">Quick access to bills, to-dos, habits and calendar</string>
   <string name="widget_shortcuts_title_short">Quick</string>
   <!-- Shortcuts v22: eight tile labels -->
   <string name="widget_shortcut_bill">Record</string>
@@ -629,7 +545,6 @@
   <string name="widget_page_unsupported">This launcher doesn\'t support adding from inside the app — add it from the launcher\'s widget list instead.</string>
   <!-- Add page: group names (used by the catalog's data-layer grouping, not shown as UI chips) -->
   <string name="widget_group_billing">Billing</string>
-  <string name="widget_group_asset">Items</string>
   <string name="widget_group_life">Life</string>
   <string name="widget_group_dashboard">Overview</string>
   <string name="widget_group_shortcuts">Shortcuts</string>
@@ -666,204 +581,19 @@
   <string name="bill_import_diag_detected_format">Detected format: %s</string>
   <string name="bill_import_diag_encoding">Encoding: %s</string>
   <!-- Asset Detail Screen -->
-  <string name="asset_detail_page_title">Item Details</string>
-  <string name="asset_sold_price_label">Sold Price</string>
-  <string name="asset_valuation_price">Estimated Price</string>
-  <string name="asset_days_owned">Days Owned</string>
-  <string name="asset_cost_single">Cost per Use</string>
-  <string name="asset_cost_daily_avg">Daily Average</string>
-  <string name="asset_images_count">Images (%d)</string>
-  <string name="asset_basic_info">Basic Info</string>
-  <string name="asset_subcategory">Subcategory</string>
-  <string name="asset_brand">Brand</string>
-  <string name="asset_brand_hint">Enter brand name</string>
-  <string name="asset_model_name">Model</string>
-  <string name="asset_model_hint">Enter model</string>
-  <string name="asset_serial_number">Serial Number</string>
-  <string name="asset_serial_number_hint">Enter serial number</string>
-  <string name="asset_condition">Condition</string>
-  <string name="asset_condition_new">New</string>
-  <string name="asset_condition_good">Good</string>
-  <string name="asset_condition_fair">Fair</string>
-  <string name="asset_condition_poor">Poor</string>
-  <string name="asset_quantity_label">Quantity</string>
-  <string name="asset_tags_label">Tags</string>
-  <string name="asset_favorite">Favorite</string>
-  <string name="asset_yes">Yes</string>
-  <string name="asset_acquisition_type">Acquisition</string>
-  <string name="asset_acquisition">Acquisition Info</string>
-  <string name="asset_location_warranty">Location &amp; Warranty</string>
-  <string name="asset_advanced_options">Advanced Options</string>
-  <string name="asset_purchase_date">Purchase Date</string>
-  <string name="asset_acquisition_date">Acquisition Date</string>
-  <string name="asset_purchase_channel">Purchase Channel</string>
-  <string name="asset_room">Room</string>
-  <string name="asset_value_info">Value Info</string>
-  <string name="asset_current_value">Current Value</string>
-  <string name="asset_current_value_hint">Enter current value</string>
-  <string name="asset_depreciation_rate">Annual Depreciation</string>
-  <string name="asset_depreciation_rate_hint">Annual rate</string>
-  <string name="asset_cost_calculation">Cost Calculation</string>
-  <string name="asset_depreciation">Depreciation</string>
-  <string name="asset_warranty_info">Warranty Info</string>
-  <string name="asset_warranty_expiry_format">Expires: %s</string>
   <!-- 计数文案：数量为 1 时英文要用单数（%d items → 1 item），故用 plurals。 -->
-  <plurals name="asset_warranty_remaining_days">
-    <item quantity="one">%d day left</item>
-    <item quantity="other">%d days left</item>
-  </plurals>
   <!-- 计数文案：数量为 1 时英文用单数，故用 plurals。 -->
-  <plurals name="asset_warranty_expired_days">
-    <item quantity="one">Expired %d day ago</item>
-    <item quantity="other">Expired %d days ago</item>
-  </plurals>
-  <string name="asset_shelf_life_info">Shelf Life</string>
-  <string name="asset_shelf_life_mode_date">Expiry date</string>
-  <string name="asset_shelf_life_mode_duration">Shelf life period</string>
-  <string name="asset_shelf_life_produced_date">Production date</string>
-  <string name="asset_shelf_life_duration_hint">e.g. 12</string>
-  <string name="asset_shelf_life_unit_day">Days</string>
-  <string name="asset_shelf_life_unit_month">Months</string>
-  <string name="asset_shelf_life_unit_year">Years</string>
-  <string name="asset_shelf_life_expiry_format">Expires: %s</string>
-  <string name="asset_shelf_life_produced_format">Produced: %s</string>
-  <string name="asset_shelf_life_duration_format">Shelf life: %s</string>
   <!-- 计数文案：数量为 1 时英文用单数，故用 plurals。 -->
-  <plurals name="asset_shelf_life_remaining_days">
-    <item quantity="one">%d day left</item>
-    <item quantity="other">%d days left</item>
-  </plurals>
   <!-- 计数文案：数量为 1 时英文用单数，故用 plurals。 -->
-  <plurals name="asset_shelf_life_expired_days">
-    <item quantity="one">Expired %d day ago</item>
-    <item quantity="other">Expired %d days ago</item>
-  </plurals>
   <!-- 计数文案：数量为 1 时英文用单数，故用 plurals。 -->
-  <plurals name="asset_shelf_life_unit_days">
-    <item quantity="one">%d day</item>
-    <item quantity="other">%d days</item>
-  </plurals>
   <!-- 计数文案：数量为 1 时英文用单数，故用 plurals。 -->
-  <plurals name="asset_shelf_life_unit_months">
-    <item quantity="one">%d month</item>
-    <item quantity="other">%d months</item>
-  </plurals>
   <!-- 计数文案：数量为 1 时英文用单数，故用 plurals。 -->
-  <plurals name="asset_shelf_life_unit_years">
-    <item quantity="one">%d year</item>
-    <item quantity="other">%d years</item>
-  </plurals>
-  <string name="asset_select_shelf_life_date">Select date</string>
-  <string name="asset_maintenance_info">Maintenance Info</string>
-  <string name="asset_maintenance_interval">Maintenance Interval</string>
-  <string name="asset_maintenance_interval_hint">Interval (days)</string>
-  <string name="asset_last_maintenance_format">Last maintenance: %s</string>
   <!-- 计数文案：数量为 1 时英文用单数，故用 plurals。 -->
-  <plurals name="asset_maintenance_cycle_format">
-    <item quantity="one">Maintenance cycle: %d day</item>
-    <item quantity="other">Maintenance cycle: %d days</item>
-  </plurals>
-  <string name="asset_maintenance_needed">Maintenance Due</string>
   <!-- 计数文案：数量为 1 时英文用单数，故用 plurals。 -->
-  <plurals name="asset_days_later_format">
-    <item quantity="one">in %d day</item>
-    <item quantity="other">in %d days</item>
-  </plurals>
-  <string name="asset_maintenance_expired">Expired</string>
-  <string name="asset_complete_maintenance">Complete Maintenance</string>
-  <string name="asset_insurance_info">Insurance Info</string>
-  <string name="asset_insurance_company">Insurance Company</string>
-  <string name="asset_insurance_company_hint">Company name</string>
-  <string name="asset_insurance_policy">Policy Number</string>
-  <string name="asset_insurance_policy_no_hint">Policy number</string>
-  <string name="asset_insurance_expiry">Expiry Date</string>
-  <string name="asset_insurance_expire_date">Insurance Expiry</string>
-  <string name="asset_select_insurance_date">Select date</string>
-  <string name="asset_away_info">Away Info</string>
-  <string name="asset_removed_info">Removed Info</string>
-  <string name="asset_status_info_label">Status Info</string>
-  <string name="asset_away_reason">Away Reason</string>
-  <string name="asset_away_date">Away Date</string>
-  <string name="asset_clear_reason">Clear Reason</string>
-  <string name="asset_retire_date">Retire Date</string>
-  <string name="asset_retire_reason">Retire Reason</string>
-  <string name="asset_lost_date">Lost Date</string>
-  <string name="asset_lost_reason">Lost Reason</string>
-  <string name="asset_sold_date">Sold Date</string>
-  <string name="asset_sold_channel">Sold Channel</string>
-  <string name="asset_sold_to">Sold To</string>
-  <string name="asset_profit_loss">Profit/Loss</string>
-  <string name="asset_reactivate">Reactivate</string>
-  <string name="asset_other_info">Other Info</string>
-  <string name="asset_created_at">Created At</string>
-  <string name="asset_updated_at">Updated At</string>
-  <string name="asset_linked_bill">Linked Bill</string>
-  <string name="asset_linked_moment">Linked Moment</string>
-  <string name="asset_usage_records">Usage Records</string>
   <!-- 计数文案：数量为 1 时英文要用单数（%d items → 1 item），故用 plurals。 -->
-  <plurals name="asset_usage_count_format">
-    <item quantity="one">%d use</item>
-    <item quantity="other">%d uses</item>
-  </plurals>
-  <string name="asset_record_usage">Record Use</string>
-  <string name="asset_no_usage_records">No usage records</string>
-  <string name="asset_click_to_record_usage">Tap the button above to record usage</string>
-  <string name="asset_collapse">Collapse</string>
   <!-- 计数文案：数量为 1 时英文用单数，故用 plurals。 -->
-  <plurals name="asset_expand_all_format">
-    <item quantity="one">Show all %d record</item>
-    <item quantity="other">Show all %d records</item>
-  </plurals>
-  <string name="asset_status_change">Status Change</string>
-  <string name="asset_status_held">Held</string>
-  <string name="asset_status_away">Away</string>
-  <string name="asset_status_removed_label">Remove</string>
-  <string name="asset_dialog_away_title">Mark as Away</string>
-  <string name="asset_dialog_away_confirm">Mark \"%s\" as away?</string>
-  <string name="asset_dialog_away_reason_hint">Reason (optional)</string>
-  <string name="asset_dialog_away_action">Confirm Away</string>
-  <string name="asset_preset_scrapped">Scrapped</string>
-  <string name="asset_preset_expired">Expired</string>
-  <string name="asset_preset_damaged">Damaged</string>
-  <string name="asset_preset_upgrade">Upgrade</string>
-  <string name="asset_preset_no_use">No longer used</string>
-  <string name="asset_preset_lost">Lost</string>
-  <string name="asset_preset_stolen">Stolen</string>
-  <string name="asset_preset_forgotten">Forgotten</string>
-  <string name="asset_preset_missing">Missing</string>
-  <string name="asset_preset_xianyu">Sold on Xianyu</string>
-  <string name="asset_preset_secondhand">Second-hand recycling</string>
-  <string name="asset_preset_gift_others">Gifted to others</string>
-  <string name="asset_dialog_clear_title">Clear Item</string>
-  <string name="asset_clear_type_retire">Retire</string>
-  <string name="asset_clear_type_lost">Lost</string>
-  <string name="asset_clear_type_sell">Sell</string>
-  <string name="asset_quick_select">Quick Select</string>
-  <string name="asset_retire_reason_hint">Retire reason (optional)</string>
-  <string name="asset_lost_reason_hint">Lost reason (optional)</string>
-  <string name="asset_remark_hint">Remark (optional)</string>
-  <string name="asset_sell_price">Sell Price</string>
-  <string name="asset_sell_channel_hint">Sell channel (optional)</string>
-  <string name="asset_dialog_delete_title">Delete Item</string>
-  <string name="asset_dialog_delete_confirm">Delete \"%s\"? It can be restored from the recycle bin.</string>
-  <string name="asset_edit_usage_record">Edit Usage Record</string>
   <!-- Asset Categories -->
   <!-- Add Asset Screen -->
-  <string name="asset_add_title">Add Item</string>
-  <string name="asset_edit_title">Edit Item</string>
-  <string name="asset_image_section">Item Images</string>
-  <string name="asset_image_hint">The cover is cropped 1:1; attachments keep their own ratio.</string>
-  <string name="asset_first_image">Cover</string>
-  <string name="asset_extra_image">Attach</string>
-  <string name="asset_input_name_hint">Enter item name</string>
-  <string name="asset_custom_acquisition">Custom acquisition</string>
-  <string name="asset_valuation_optional">Estimated value (optional)</string>
-  <string name="asset_custom_location_hint">Enter custom location</string>
-  <string name="asset_warranty_date">Warranty Date</string>
-  <string name="asset_select_warranty_date">Select date</string>
-  <string name="asset_add_remark_hint">Add notes...</string>
-  <string name="asset_add_button">Add Item</string>
-  <string name="asset_purchase_channel_hint">e.g. JD, Taobao, offline store</string>
   <string name="location_bedroom">Bedroom</string>
   <string name="location_living_room">Living Room</string>
   <string name="location_study">Study</string>
@@ -876,9 +606,6 @@
   <string name="report_total_expense_label">Total Expense</string>
   <string name="report_total_income_label">Total Income</string>
   <!-- Asset Form Errors -->
-  <string name="asset_error_name_required">Please enter an item name</string>
-  <string name="asset_error_category_required">Please select a category</string>
-  <string name="asset_error_date_required">Please select a purchase date</string>
   <!-- Bill Form Errors -->
   <string name="bill_error_amount_required">Please enter a valid amount</string>
   <string name="bill_error_category_required">Please select a category</string>
@@ -915,19 +642,8 @@
     <item quantity="one">"%1$s" has %2$d day left</item>
     <item quantity="other">"%1$s" has %2$d days left</item>
   </plurals>
-  <string name="notification_asset_expiry_warranty_title">Item Warranty Reminder</string>
-  <string name="notification_asset_expiry_shelf_life_title">Item Shelf Life Reminder</string>
-  <string name="notification_asset_expiry_today_message">"%s" expires today</string>
   <!-- 计数文案：数量为 1 时英文用单数，故用 plurals。 -->
-  <plurals name="notification_asset_expiry_soon_message">
-    <item quantity="one">"%1$s" expires in %2$d day</item>
-    <item quantity="other">"%1$s" expires in %2$d days</item>
-  </plurals>
   <!-- 计数文案：数量为 1 时英文用单数，故用 plurals。 -->
-  <plurals name="notification_asset_expiry_expired_message">
-    <item quantity="one">"%1$s" expired %2$d day ago</item>
-    <item quantity="other">"%1$s" expired %2$d days ago</item>
-  </plurals>
   <string name="notification_milestone_title">Count Up Milestone</string>
   <!-- 计数文案：数量为 1 时英文用单数，故用 plurals。 -->
   <plurals name="notification_milestone_message">
@@ -939,7 +655,7 @@
   <!-- Notification Channels -->
   <!-- About Screen -->
   <string name="about_title">About</string>
-  <string name="about_description_detail">PalmNote is a local-first life tracking app — expenses, items, life plans and a password vault, all stored on your phone.</string>
+  <string name="about_description_detail">PalmNote is a local-first life tracking app for expenses, life plans and a password vault, with payment confirmation before saving.</string>
   <string name="about_privacy_policy">Privacy Policy</string>
   <string name="about_made_with">Made with Love</string>
   <string name="about_privacy_title">Privacy Policy</string>
@@ -959,8 +675,6 @@
   <string name="onboarding_subtitle">A quick tour first, then a few things about data safety</string>
   <string name="onboarding_mod_bill_title">Bills</string>
   <string name="onboarding_mod_bill_body">Expenses, budgets and bill import</string>
-  <string name="onboarding_mod_item_title">Inventory</string>
-  <string name="onboarding_mod_item_body">Track belongings and assets</string>
   <string name="onboarding_mod_life_title">Life planner</string>
   <string name="onboarding_mod_life_body">To-dos, anniversaries and habits</string>
   <string name="onboarding_mod_vault_title">Password vault</string>
@@ -968,9 +682,6 @@
   <string name="onboarding_bill_f1">Multiple ledgers and wallets</string>
   <string name="onboarding_bill_f2">Budgets, monthly/yearly reports and calendar view</string>
   <string name="onboarding_bill_f3">Bill file import (encrypted ZIP) and flow export</string>
-  <string name="onboarding_item_f1">Inventory with categories and status tracking</string>
-  <string name="onboarding_item_f2">Usage logs and daily cost calculation</string>
-  <string name="onboarding_item_f3">Warranty/maintenance reminders and photos</string>
   <string name="onboarding_life_f1">Saving, travel, reading plans and more</string>
   <string name="onboarding_life_f2">Habit heatmap and mood journal</string>
   <string name="onboarding_life_f3">Anniversary countdowns and focus timer</string>
@@ -1363,8 +1074,6 @@
   <string name="data_clear_title">Clear Data</string>
   <string name="data_clear_select">Select data to clear</string>
   <string name="data_clear_warning">This action is irreversible. Please proceed with caution. To clear cache only, use the "Clear Cache" option in Settings.</string>
-  <string name="data_clear_asset">Clear Asset Data</string>
-  <string name="data_clear_asset_desc">Delete all asset records</string>
   <string name="data_clear_bill">Clear Bill Data</string>
   <string name="data_clear_bill_desc">Delete all bills, budgets, and accounts</string>
   <string name="data_clear_life">Clear Life Data</string>
@@ -1382,7 +1091,6 @@
   <string name="recycle_bin_empty">Recycle Bin Empty</string>
   <string name="recycle_bin_empty_hint">Deleted records will appear here and be auto-cleared after 30 days</string>
   <string name="recycle_bin_restore">Restore</string>
-  <string name="recycle_tab_assets">Assets</string>
   <string name="recycle_tab_bills">Bills</string>
   <string name="recycle_tab_life">Life</string>
   <string name="recycle_tab_anniversaries">Anniversaries</string>
@@ -1392,7 +1100,6 @@
   <string name="search_clear">Clear</string>
   <string name="search_hint">Enter keywords to search all content</string>
   <string name="search_no_results">No results found</string>
-  <string name="search_section_assets">Assets</string>
   <string name="search_section_bills">Bills</string>
   <string name="search_section_goals">Goals</string>
   <string name="search_section_anniversaries">Anniversaries</string>
@@ -1836,12 +1543,8 @@
     <item quantity="one">%1$d bill</item>
     <item quantity="other">%1$d bills</item>
   </plurals>
-  <string tools:ignore="PluralsCandidate" name="category_count_both">%1$d bills, %2$d items</string>
+  <string tools:ignore="PluralsCandidate" name="category_count_both">%1$d bills, %2$d life records</string>
   <!-- 计数文案：数量为 1 时英文用单数，故用 plurals。 -->
-  <plurals name="category_count_items">
-    <item quantity="one">%1$d item</item>
-    <item quantity="other">%1$d items</item>
-  </plurals>
   <string name="category_delete_all">Delete all</string>
   <string name="category_delete_all_desc">Delete the category; its bills and items go to the recycle bin</string>
   <string name="category_delete_related_hint">The category cannot be restored once deleted. The %1$s under it will be moved to the recycle bin, where they can be restored anytime.</string>
@@ -2009,17 +1712,6 @@
   <string name="app_lock_pin_mismatch">PIN codes do not match</string>
   <string name="app_lock_pin_success">PIN code set successfully</string>
   <string name="app_lock_setup_pin">Set PIN Code</string>
-  <string name="asset_category_appliance">Appliance</string>
-  <string name="asset_category_books">Books</string>
-  <string name="asset_category_clothing">Clothing</string>
-  <string name="asset_category_cosmetics">Cosmetics</string>
-  <string name="asset_category_digital">Digital</string>
-  <string name="asset_category_food">Food</string>
-  <string name="asset_category_furniture">Furniture</string>
-  <string name="asset_category_other">Other</string>
-  <string name="asset_category_sports">Sports</string>
-  <string name="asset_category_tools">Tools</string>
-  <string name="asset_warranty_expired">Expired</string>
   <string name="cancel">Cancel</string>
   <string name="close">Close</string>
   <string name="common_next_month">Next Month</string>
@@ -2465,10 +2157,6 @@
   <string name="widget_pin_edit_entry">Edit more</string>
   <string name="widget_pin_edit_title">Edit more</string>
   <!-- v37 4x4 dashboard tier (seven families) -->
-  <string name="widget_asset_meta_fmt">%1$d items · %2$d categories</string>
-  <string name="widget_asset_most_fmt">Top %1$s %2$d</string>
-  <string name="widget_asset_recent_added">Recently added</string>
-  <string name="widget_asset_empty_hint">Tap to add</string>
   <string name="widget_net_label_annualized">Annualized</string>
   <string name="widget_net_chart_title">Net worth, last 12 months</string>
   <string name="widget_habit_label_week">This week</string>

@@ -295,7 +295,7 @@ open class TodoWidgetProvider : ScopedWidgetProvider() {
         views.setTextViewText(R.id.widget_todo_bar_done, "${board.todayDone}/${board.todayTotal}")
         val next = board.todayItems.firstOrNull { it.status != "COMPLETED" }
         if (next == null) {
-            views.setTextViewText(R.id.widget_todo_bar_next_lbl, context.getString(R.string.widget_asset_dash))
+            views.setTextViewText(R.id.widget_todo_bar_next_lbl, context.getString(R.string.widget_value_placeholder))
             views.setTextViewText(R.id.widget_todo_bar_next, "")
         } else {
             views.setTextViewText(R.id.widget_todo_bar_next_lbl, next.title)

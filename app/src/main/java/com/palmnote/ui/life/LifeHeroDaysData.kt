@@ -59,7 +59,7 @@ private fun elapsedDays(ctx: DetailCtx): LifeHeroDaysData {
 }
 
 private fun cycleDays(ctx: DetailCtx): LifeHeroDaysData {
-    // 物品维护：距下次更换 =（更换日期 + 周期）− 今天；算不出就不给天数。
+    // 消耗品维护：距下次更换 =（更换日期 + 周期）− 今天；算不出就不给天数。
     val bought = ctx.date("boughtAt")
     val cycle = ctx.cfg("cycle")?.let { ctx.num(it.key) }
     val next = if (bought != null && cycle != null) bought.plusDays(cycle.toLong()) else null

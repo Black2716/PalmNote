@@ -439,13 +439,6 @@ internal fun lunarToSolar(solarBirth: LocalDate, year: Int): LocalDate? = runCat
 }.getOrNull()
 
 /**
- * 物品到期提醒的通知 id：**每件物品固定一个**，重复提醒就地更新同一条，不会在通知栏越堆越多。
- *
- * 偏移 7_500_000 是为了避开 `NotificationHelper` 的自增号段（从 1000 起）。顶层 internal 仅为可测试。
- */
-internal fun assetExpiryNotifyId(assetId: Long): Int = 7_500_000 + (assetId % 500_000).toInt()
-
-/**
  * 生活类提醒（倒计时 / 生日 / 纪念日）的固定通知 id。
  *
  * 窗口是「当天 + 前 N 天」，**每天都会算到一次**；用固定 id 才能让它原地更新一条

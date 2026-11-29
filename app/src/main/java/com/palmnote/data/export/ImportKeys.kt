@@ -63,9 +63,6 @@ object ImportKeys {
     /** 钱包键：名称 + 类型。用户在设置里看到的就是「这两个是不是同一个账户」。 */
     fun wallet(name: String, type: String): String = join("wallet", name, type)
 
-    /** 物品键：名称 + 获取日期。同名同日期视为同一件。 */
-    fun asset(name: String, acquisitionDate: Long?): String = join("asset", name, acquisitionDate)
-
     /** 纪念日键：标题 + 公历日期。 */
     fun anniversary(title: String, solarDate: Long?): String = join("anniv", title, solarDate)
 
@@ -110,14 +107,6 @@ object ImportKeys {
      */
     fun lifeItem(templateId: Long?, title: String, createdAt: Long): String =
         join("lifeitem", templateId, title, createdAt / 1000L * 1000L)
-
-    /**
-     * 使用记录键：使用时间 + 备注。
-     *
-     * 调用方按「同一个物品」分组比较，因此键里不含 assetId。
-     * 旧实现每次都无脑 append，重复导入自己的包会让使用次数指数级膨胀。
-     */
-    fun usageRecord(usedAt: Long, note: String): String = join("use", usedAt, note)
 
     private fun join(vararg parts: Any?): String =
         parts.joinToString(SEP.toString()) { norm(it) }

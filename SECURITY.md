@@ -16,7 +16,7 @@ PalmNote is a fully local application — it does not connect to any network or 
 如果发现安全相关问题，请通过 GitHub Private Vulnerability Reporting 提交：
 If you find a security issue, please report it via:
 
-https://github.com/PickGear/PalmNote/security/advisories/new
+https://github.com/Black2716/PalmNote/security/advisories/new
 
 不建议在公开 Issue 中描述敏感安全问题。
 Please do not disclose security vulnerabilities in public issues.

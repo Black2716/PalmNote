@@ -5,16 +5,16 @@ package com.palmnote.data
  *
  * ## 为什么不用 CSV 资产
  * v15 及以前种子以「导出格式 CSV」随包内置、播种时按列位解析——列位错一格就整批
- * 静默跳过（v12 实翻过车：购买日期读到获取方式，物品页全空），且格式与导出器互为耦合。
+ * 静默跳过（v12 实翻过车：购买日期读到获取方式，演示记录未展示），且格式与导出器互为耦合。
  * 改为 Kotlin 对象后字段拼写错误即编译失败，解析器整体消失。
  *
  * ## 日期为什么用相对锚点
- * 账单的 `daysAgo + 时刻`、物品/保修/保质期的 都在**播种那一刻**
+ * 账单的 `daysAgo + 时刻` 都在**播种那一刻**
  * 才换算成绝对时间——无论哪天开演示，示例都落在「最近」，不再出现放置久了
  * 示例日期过期的问题（演示交接文档记录的「静态快照」取舍就此销账）。
  *
  * ## 内容口径
- * 一眼假的中性样例：通用物品名（与随包示例图自洽）、虚构商户、无序列号、圆整金额。
+ * 一眼假的中性样例：虚构商户、圆整金额。
  * 分类键必须是内置键（与 `BillCategoryData` 的 name 一致），
  * 由 `DemoDataIntegrityTest` 守卫。
  */
@@ -50,35 +50,6 @@ internal data class DemoBillSeed(
  */
 internal fun DemoBillSeed.resolveDate(today: java.time.LocalDate): java.time.LocalDate =
     today.withDayOfMonth((today.dayOfMonth - daysAgo).coerceAtLeast(1))
-
-/** 演示物品种子。保修 / 保质期用相对天数锚点，播种时换算为绝对日期。 */
-internal data class DemoAssetSeed(
-    val name: String,
-    val category: String,
-    /** 购入价（分）。 */
-    val price: Long,
-    /** 购入距今天数（日均成本与「已使用天数」的锚点）。 */
-    val acquiredDaysAgo: Long,
-    /** assets/demo/ 下的语义化文件名；空 = 详情页落分类色占位。 */
-    val images: List<String> = emptyList(),
-    val acquisitionType: String = "PURCHASE",
-    val brand: String = "",
-    val model: String = "",
-    val location: String = "",
-    val room: String = "",
-    val channel: String = "",
-    val description: String = "",
-    /** 成色：NEW / GOOD。 */
-    val condition: String = "GOOD",
-    /** 保修到期（距今天数）。 */
-    val warrantyExpireInDays: Long? = null,
-    /** 保质期录法一：直接给到期日（距今天数）。 */
-    val shelfLifeExpireInDays: Long? = null,
-    /** 保质期录法二：生产日期（距今天数）+ 时长。 */
-    val shelfLifeProducedDaysAgo: Long? = null,
-    val shelfLifeDurationValue: Int? = null,
-    val shelfLifeDurationUnit: String? = null
-)
 
 /**
  * 示例账单：22 笔中性样例，覆盖最近两周。

@@ -1019,7 +1019,7 @@ private fun WidgetPinSheet(
 
 /**
  * 顶栏：返回 + 「小组件」标题 + 右上搜索。2026-10-25 用户定：
- * - 加搜索图标，展开后搜索栏铺满顶栏（与物品/账单页同款 `ModuleSearchBar`）；
+ * - 加搜索图标，展开后搜索栏铺满顶栏（与账单页同款 `ModuleSearchBar`）；
  * - 「N 个组件」计数去掉。
  *
  * 标题 2026-11-02 并入设置类二级页的那一套（`CompactTopAppBar` 的 displaySmall 24sp +
@@ -1146,7 +1146,7 @@ private fun CatalogGrid(
     onEdit: (WidgetPin.CatalogComponent) -> Unit
 ) {
     val context = LocalContext.current
-    // 平铺顺序：稿 §5 的封面次序（物品 → 记账 → 净资产+快捷 → 订阅 → …），目录分组不参与排序
+    // 平铺顺序：稿 §5 的封面次序（记账 → 净资产+快捷 → 订阅 → …），目录分组不参与排序
     val shown = remember(catalog, searchQuery, context) {
         val all = catalog.flatMap { it.components }
             .sortedBy { WidgetPin.gallerySortIndex(it.titleRes) }

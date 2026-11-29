@@ -41,13 +41,10 @@ import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.Flight
-import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material.icons.outlined.Timeline
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -77,7 +74,6 @@ import androidx.compose.ui.unit.sp
 import com.palmnote.app.R
 import com.palmnote.ui.theme.LocalIsDarkTheme
 import com.palmnote.ui.theme.ModuleBill
-import com.palmnote.ui.theme.ModuleItem
 import com.palmnote.ui.theme.ModuleLife
 import kotlin.math.abs
 import kotlinx.coroutines.launch
@@ -123,17 +119,6 @@ private val modulePages = listOf(
             OnboardingFeature(R.string.onboarding_bill_f1, Icons.Outlined.AccountBalance),
             OnboardingFeature(R.string.onboarding_bill_f2, Icons.Outlined.CalendarMonth),
             OnboardingFeature(R.string.onboarding_bill_f3, Icons.Outlined.SwapHoriz)
-        )
-    ),
-    OnboardingModulePage(
-        icon = Icons.Outlined.Inventory2,
-        tint = ModuleItem,
-        titleRes = R.string.onboarding_mod_item_title,
-        bodyRes = R.string.onboarding_mod_item_body,
-        features = listOf(
-            OnboardingFeature(R.string.onboarding_item_f1, Icons.Outlined.Inventory2),
-            OnboardingFeature(R.string.onboarding_item_f2, Icons.Outlined.Timeline),
-            OnboardingFeature(R.string.onboarding_item_f3, Icons.Outlined.Notifications)
         )
     ),
     OnboardingModulePage(

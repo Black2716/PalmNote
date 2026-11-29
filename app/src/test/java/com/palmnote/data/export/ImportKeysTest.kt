@@ -65,8 +65,6 @@ class ImportKeysTest {
 
     @Test
     fun `null is not conflated with empty or zero`() {
-        assertNotEquals(ImportKeys.asset("杯子", null), ImportKeys.asset("杯子", 0L))
-        assertNotEquals(ImportKeys.asset("杯子", null), ImportKeys.asset("", null))
     }
 
     @Test

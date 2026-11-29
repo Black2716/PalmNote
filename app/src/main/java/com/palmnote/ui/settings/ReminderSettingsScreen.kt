@@ -362,7 +362,7 @@ private fun AdvanceDaysDialog(
  * 跳到系统里**本应用的通知设置页**（按 channel 一行一个开关那一页）。
  * 「开不开」本来就该归系统管，App 这边不再放一份可能与系统状态不一致的开关。
  * 这页之所以能用，是因为 channel 已经**按功能拆开**（见 `NotificationHelper.Channel`）：
- * 每一行的名字都能对上 App 里的一个功能，想只关掉物品到期提醒就真的能做到。
+ * 每一行的名字都能对上 App 里的一个功能，各项提醒都可独立开关。
  */
 private fun openSystemNotificationSettings(context: android.content.Context) {
     val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

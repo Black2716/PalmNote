@@ -8,7 +8,7 @@ import org.junit.Test
  * 演示数据本地化的**完整性守卫**。
  *
  * 演示内容里的中文文案写在种子源文件里（示例钱包 `DemoWallet.kt`、
- * 记账/物品种子 `WealthDemoSeed.kt`、播种器 `WealthDemoSeeder.kt`），
+ * 记账种子 `WealthDemoSeed.kt`、播种器 `WealthDemoSeeder.kt`），
  * 英文界面下由 [DemoTexts] 映射成英文。本测试扫描源文件里的**全部中文串**，
  * 断言每一条都在映射表里——新增演示内容忘了翻译会直接报红（英文截图里冒出中文就是这么来的）。
  * 分类键（「餐饮」「SPORTS」这类内部键）不算展示文案，从扫描结果里排除。

@@ -81,11 +81,11 @@ fun ImageGridPicker(
     modifier: Modifier = Modifier,
     maxCount: Int = 4,
     /**
-     * 第一格占位文案（物品的封面位写「首图」）。为 null 时四格一律「上传」——
-     * 账单附件是并列的凭证、没有封面概念，文案不能跟着物品一起改。
+     * 第一格占位文案（调用方可自定义首图提示）。为 null 时四格一律「上传」——
+     * 账单附件是并列凭证，没有封面概念。
      */
     firstSlotLabel: String? = null,
-    /** 其余格的占位文案（物品写「附件」）；null = 沿用通用的「上传」。 */
+    /** 其余格的占位文案；null = 沿用通用的「上传」。 */
     otherSlotLabel: String? = null,
     /**
      * 首图是否独立成槽：真 = 删掉首图后第 0 格空着、后续图不补位，且首图不能被拖走/被顶替
@@ -168,7 +168,7 @@ fun ImageGridPicker(
             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
-            // 拍照直进裁剪页：小票/物品常常就在眼前，不必先经相册中转。
+            // 拍照直进裁剪页：小票常常就在眼前，不必先经相册中转。
             // 用 40dp 圆形可点区替代 IconButton：IconButton 的 48dp 最小触控**布局**
             // 会把标题行撑高，标题文字再居中，与缩略图之间叠出 ~26dp 空白
             // （2026-11-05 真机反馈「附件图片下面空白太大」）。40dp 触控与
@@ -310,7 +310,7 @@ fun ImageGridPicker(
                         if (canDrag && i >= dragMin) {
                             Icon(
                                 Icons.Filled.DragHandle,
-                                contentDescription = stringResource(R.string.asset_drag_to_reorder),
+                                contentDescription = stringResource(R.string.image_drag_to_reorder),
                                 tint = Color.White.copy(alpha = 0.7f),
                                 modifier = Modifier
                                     .align(Alignment.BottomEnd)
@@ -343,7 +343,7 @@ fun ImageGridPicker(
                             )
                             // 第一格是封面位，标「首图」；它按 1:1 裁切、后三格可用原比例，
                             // 四格同写「上传」的话这个差别在界面上完全看不出来
-                            val uploadLabel = stringResource(R.string.asset_upload)
+                            val uploadLabel = stringResource(R.string.image_upload)
                             Text(
                                 text = if (i == 0) {
                                     firstSlotLabel ?: uploadLabel

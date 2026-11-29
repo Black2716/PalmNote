@@ -92,7 +92,7 @@
     <color name="widget_v22_c5">#FFF4762A</color>
     <color name="widget_v22_c5_tint">#FFFEF1EA</color>
     <color name="widget_v22_c5_ink">#FFB84B0A</color>
-    <!-- c6 粉：物品「+N 类」聚合槽专用（色轮第 6 位，与相邻橙区分明显） -->
+    <!-- c6 粉：强调型数据分段专用（色轮第 6 位，与相邻橙区分明显） -->
     <color name="widget_v22_c6">#FFEC5C93</color>
     <color name="widget_v22_c6_tint">#FFFDEFF4</color>
     <color name="widget_v22_c6_ink">#FFD2185F</color>

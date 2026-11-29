@@ -108,7 +108,7 @@ class BillRepositoryImpl @Inject constructor(
     /**
      * 编辑口径与 [insertBill] 一致：演示模式下编辑示例行（SEED/USER）必须**原地保持示例身份**。
      * 编辑表单重建的实体不带 isDemo/demoOrigin（默认真实行）——原样写库会让该行静默
-     * 「毕业」：演示账单列表瞬间丢行、真实数据凭空多行，与物品侧同一缺陷（2026-11-02）。
+     * 「毕业」：演示账单列表瞬间丢行、真实数据凭空多行，同类边界问题（2026-11-02）。
      */
     override suspend fun updateBill(bill: Bill) {
         val aligned = if (preferencesManager.lifeDemoMode.first()) {

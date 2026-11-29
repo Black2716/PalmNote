@@ -241,7 +241,7 @@ open class SubscriptionWidgetProvider : ScopedWidgetProvider() {
             familyIdx = 3
         )
         if (entries.isEmpty()) {
-            WidgetV22.bindTallHero(context, views, context.getString(R.string.widget_asset_dash), null)
+            WidgetV22.bindTallHero(context, views, context.getString(R.string.widget_value_placeholder), null)
             WidgetV22.bindEmpty(
                 context, views,
                 iconRes = R.drawable.widget_ic_refresh_white,
@@ -256,7 +256,7 @@ open class SubscriptionWidgetProvider : ScopedWidgetProvider() {
         val sumAll = entries.mapNotNull { it.amount }.sum()
         WidgetV22.bindTallHero(
             context, views,
-            if (entries.any { it.amount == null }) context.getString(R.string.widget_asset_dash)
+            if (entries.any { it.amount == null }) context.getString(R.string.widget_value_placeholder)
             else formatSum(sumAll),
             null
         )
@@ -300,7 +300,7 @@ open class SubscriptionWidgetProvider : ScopedWidgetProvider() {
                 WidgetV22.Kpi(
                     context.getString(R.string.widget_sub_label_next),
                     nextDate?.format(DateTimeFormatter.ofPattern("M/d"))
-                        ?: context.getString(R.string.widget_asset_dash),
+                        ?: context.getString(R.string.widget_value_placeholder),
                     nextEntry?.name,
                     4
                 )
@@ -385,12 +385,12 @@ open class SubscriptionWidgetProvider : ScopedWidgetProvider() {
         val monthSum = monthSumOf(renewals)
         views.setTextViewText(
             R.id.widget_subscription_bar_month,
-            if (monthSum == null) context.getString(R.string.widget_asset_dash) else formatSum(monthSum)
+            if (monthSum == null) context.getString(R.string.widget_value_placeholder) else formatSum(monthSum)
         )
         val first = renewals.firstOrNull()
         if (first == null) {
-            views.setTextViewText(R.id.widget_subscription_bar_next, context.getString(R.string.widget_asset_dash))
-            views.setTextViewText(R.id.widget_subscription_bar_amount, context.getString(R.string.widget_asset_dash))
+            views.setTextViewText(R.id.widget_subscription_bar_next, context.getString(R.string.widget_value_placeholder))
+            views.setTextViewText(R.id.widget_subscription_bar_amount, context.getString(R.string.widget_value_placeholder))
             views.setViewVisibility(R.id.widget_subscription_seg_host, View.GONE)
         } else {
             views.setTextViewText(

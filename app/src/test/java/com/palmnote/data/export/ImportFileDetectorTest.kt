@@ -34,7 +34,7 @@ class ImportFileDetectorTest {
 
     @Test
     fun `zip containing export group csvs is full data`() {
-        val entries = listOf("记账.csv", "物品.csv", "生活.csv", "images/abc.webp")
+        val entries = listOf("记账.csv", "生活.csv", "images/abc.webp")
         assertEquals(
             ImportFileDetector.FileType.FULL_DATA,
             ImportFileDetector.fromSnapshot("palmnote_all.zip", zipHeader(), entries)

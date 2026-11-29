@@ -1,9 +1,9 @@
 package com.palmnote.data
 
 /**
- * 记账 / 物品模块的演示数据定义。
+ * 记账模块的演示数据定义。
  *
- * v16 起示例账单 / 物品为**类型化种子**（[demoBillSeeds] / [demoAssetSeeds]，
+ * v16 起示例账单为**类型化种子**（[demoBillSeeds]，
  * 见 WealthDemoSeed.kt）——不再经 CSV 资产与列位解析。
  *
  * ## 为什么走「打标并存」而不是互斥

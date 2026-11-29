@@ -2,7 +2,7 @@
 <!--
   v22 分段条（稿 .seg）：24 段等宽槽位，按占比分给各段 —— 段的宽度就是比例。
   分组首/末段换圆头 drawable（widget_seg_slot_start/end），组间左内缩 3dp 露出卡底当缝。
-  末段可作「溢出聚合段」着 c6 粉（物品超限）或中性灰 —— 由 bindSeg 的 colors 传什么定什么。
+  末段可作「溢出聚合段」着 c6 粉或中性灰 —— 由 bindSeg 的 colors 传什么定什么。
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_v22_seg_root"

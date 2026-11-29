@@ -24,7 +24,7 @@ object ImportFileDetector {
     enum class FileType { BACKUP_PACKAGE, FULL_DATA, BILL_FILE, UNKNOWN }
 
     /** 全量导出包的特征条目名（与 [CsvDataExporter] 的 CSV_GROUPS / preferences.json 对应） */
-    internal val FULL_DATA_ENTRY_NAMES = setOf("记账.csv", "物品.csv", "生活.csv", "preferences.json")
+    internal val FULL_DATA_ENTRY_NAMES = setOf("记账.csv", "生活.csv", "preferences.json")
 
     fun fromSnapshot(fileName: String?, header: ByteArray, zipEntryNames: List<String>): FileType {
         // PNB 魔数（备份包：明文 PNB3 / 加密 PNB2 / 旧版 PNBK）

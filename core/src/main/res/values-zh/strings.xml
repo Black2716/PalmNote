@@ -1,35 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="asset_warranty_expired">过保</string>
     <string name="settings_cancel">取消</string>
     <string name="save">保存</string>
     <string name="cancel">取消</string>
     <string name="delete">删除</string>
     <string name="confirm">确定</string>
-    <string name="asset_saved_to_album">已保存到相册</string>
-    <string name="asset_save_to_phone">保存到手机</string>
-    <string name="asset_category_digital">数码</string>
-    <string name="asset_category_appliance">家电</string>
-    <string name="asset_category_furniture">家具</string>
-    <string name="asset_category_clothing">服饰</string>
-    <string name="asset_category_sports">运动</string>
-    <string name="asset_category_books">图书</string>
-    <string name="asset_category_cosmetics">美妆</string>
-    <string name="asset_category_food">食品</string>
-    <string name="asset_category_tools">工具</string>
-    <string name="asset_category_baby">母婴</string>
-    <string name="asset_category_pet">宠物</string>
-    <string name="asset_category_transport">交通</string>
-    <string name="asset_category_medical">医疗</string>
-    <string name="asset_category_stationery">文具</string>
-    <string name="asset_category_musical">乐器</string>
-    <string name="asset_category_photography">摄影</string>
-    <string name="asset_category_collection">收藏</string>
-    <string name="asset_category_jewelry">饰品</string>
-    <string name="asset_category_plants">植物</string>
-    <string name="asset_category_other">其他</string>
-    <string name="asset_drag_to_reorder">长按拖动排序</string>
-    <string name="asset_upload">上传</string>
+    <string name="image_saved_to_album">已保存到相册</string>
+    <string name="image_save_to_phone">保存到手机</string>
+    <string name="image_drag_to_reorder">长按拖动排序</string>
+    <string name="image_upload">上传</string>
     <string tools:ignore="UnusedResources" name="date_format_display">MM月dd日</string>
     <string tools:ignore="UnusedResources" name="date_format_display_year">yyyy/MM/dd</string>
     <string name="date_format_display_full">yyyy年MM月dd日</string>
@@ -87,16 +66,6 @@
     <string name="account_book_investment_name">投资</string>
     <string name="account_book_investment_desc">投资理财记录</string>
     <!-- 天数为 1 时英文要用单数，故用 plurals（中文只有 other 一档） -->
-    <plurals name="asset_warranty_days">
-        <item quantity="other">质保%d天</item>
-    </plurals>
-    <string name="asset_insurance_active">保险有效</string>
-    <string name="asset_insurance_expired">保险过期</string>
-    <plurals name="asset_shelf_life_days">
-        <item quantity="other">保质期%d天</item>
-    </plurals>
-    <string name="asset_shelf_life_active">保质期内</string>
-    <string name="asset_shelf_life_expired">已过期</string>
     <string name="template_savings_name">存钱计划</string>
     <string name="template_savings_desc">设定存款目标，记录储蓄进度</string>
     <string name="template_shopping_name">购物计划</string>
@@ -131,8 +100,8 @@
     <string name="template_focus_desc">番茄钟专注计时</string>
     <string name="template_body_name">身体记录</string>
     <string name="template_body_desc">记录体重、睡眠与运动，健康看得见</string>
-    <string name="template_maintenance_name">物品维护</string>
-    <string name="template_maintenance_desc">滤芯、牙刷等消耗品的更换周期提醒（区别于「物品」的资产台账）</string>
+    <string name="template_maintenance_name">消耗品维护</string>
+    <string name="template_maintenance_desc">滤芯、牙刷等日常耗材的更换周期提醒</string>
     <string name="template_goal_name">目标</string>
     <string name="template_goal_desc">设定目标，记录完成进度</string>
     <string name="wallet_type_cash">现金</string>
@@ -222,14 +191,11 @@
     <string name="notification_channel_budget_desc">预算达到设定阈值或超支时提醒</string>
     <string name="notification_channel_countdown">倒计时提醒</string>
     <string name="notification_channel_countdown_desc">倒计时到期前与当天</string>
-    <string name="notification_channel_asset">物品到期提醒</string>
-    <string name="notification_channel_asset_desc">物品保质期、质保临近到期时提醒</string>
     <string name="notification_channel_events">生日 / 纪念日提醒</string>
     <string name="notification_channel_events_desc">生日、纪念日的提前提醒与当天提醒</string>
     <string name="notification_channel_subscription">订阅扣费</string>
     <string name="notification_channel_subscription_desc">订阅到期扣费前提醒</string>
     <string name="app_lock_setup_pin">设置PIN码</string>
-    <string name="asset_warranty_active">质保中</string>
     <string name="wallpaper_preset">预设</string>
     <string name="wallpaper_custom_color">自定义颜色</string>
     <string name="crop_title">调整图片</string>

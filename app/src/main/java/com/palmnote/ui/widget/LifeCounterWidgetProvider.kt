@@ -413,7 +413,7 @@ open class LifeCounterWidgetProvider : ScopedWidgetProvider() {
         val subs = counters.drop(1)
         if (main == null) {
             views.setTextViewText(R.id.widget_counter_bar_main_lbl, context.getString(R.string.widget_no_goals))
-            views.setTextViewText(R.id.widget_counter_bar_main, context.getString(R.string.widget_asset_dash))
+            views.setTextViewText(R.id.widget_counter_bar_main, context.getString(R.string.widget_value_placeholder))
             views.setTextViewText(R.id.widget_counter_bar_sub1_lbl, "")
             views.setTextViewText(R.id.widget_counter_bar_sub1, "")
             views.setTextViewText(R.id.widget_counter_bar_sub2_lbl, "")

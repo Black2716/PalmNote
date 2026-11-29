@@ -21,7 +21,7 @@ interface LifeItemRepository {
     suspend fun updateFieldsData(id: Long, fieldsData: String)
     suspend fun setFavorite(id: Long, favorite: Boolean)
     /**
-     * 删除条目：快照（含子任务）入回收站后物理删除。与账单/物品同一语义，
+     * 删除条目：快照（含子任务）入回收站后物理删除。与账单回收站使用一致语义，
      * 可从回收站恢复；模板级联删除不走这里（见 LifeTemplateRepository.deleteTemplateCascade）。
      */
     suspend fun delete(id: Long)

@@ -498,7 +498,7 @@ open class DashboardWidgetProvider : ScopedWidgetProvider() {
             )
             views.setTextViewText(R.id.widget_dash_bar_sub_sub, snapshot.subDateText)
         } else {
-            views.setTextViewText(R.id.widget_dash_bar_sub, context.getString(R.string.widget_asset_dash))
+            views.setTextViewText(R.id.widget_dash_bar_sub, context.getString(R.string.widget_value_placeholder))
             views.setTextViewText(R.id.widget_dash_bar_sub_sub, "")
         }
     }

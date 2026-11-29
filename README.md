@@ -6,43 +6,25 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2.21-purple.svg)
 ![API](https://img.shields.io/badge/minSdk-26-brightgreen.svg)
 ![API](https://img.shields.io/badge/targetSdk-34-orange.svg)
-[![Release](https://img.shields.io/github/v/release/PickGear/PalmNote)](https://github.com/PickGear/PalmNote/releases)
-[![CI](https://github.com/PickGear/PalmNote/actions/workflows/ci.yml/badge.svg)](https://github.com/PickGear/PalmNote/actions/workflows/ci.yml)
 
 > **⚠️ 声明：** PalmNote 正在活跃开发中，可能存在问题和未完善的功能，欢迎反馈与建议！
 
-一款**本地优先（local-first）**的生活记录应用，集成记账、物品管理、生活规划与记录、密码本于一体。无需注册，数据全部存储于本地，无需联网即可使用全部功能。
+一款**本地优先（local-first）**的生活记录应用，集成记账、生活规划与记录、密码本。无需注册，数据存储在本地；自动记账可在你授权通知读取/短信读取与无障碍服务后，解析支付信息并由你确认入账。
 
 ## 截图
 
 <table>
-  <tr>
-    <td align="center"><b>首页</b></td>
-    <td align="center"><b>物品管理</b></td>
-    <td align="center"><b>记账</b></td>
-  </tr>
-  <tr>
-    <td><img src="screenshots/zh/dashboard.jpg" width="240"></td>
-    <td><img src="screenshots/zh/asset_list.jpg" width="240"></td>
-    <td><img src="screenshots/zh/bill_calendar.jpg" width="240"></td>
-  </tr>
-  <tr>
-    <td align="center"><b>统计报表</b></td>
-    <td align="center"><b>生活模块</b></td>
-    <td align="center"><b>导入 / 导出</b></td>
-  </tr>
-  <tr>
-    <td><img src="screenshots/zh/bill_stats.jpg" width="240"></td>
-    <td><img src="screenshots/zh/life_template_manage.jpg" width="240"></td>
-    <td><img src="screenshots/zh/bill_import.jpg" width="240"></td>
-  </tr>
+  <tr><td align="center"><b>首页</b></td><td align="center"><b>记账</b></td><td align="center"><b>生活</b></td></tr>
+  <tr><td><img src="screenshots/zh/dashboard.jpg" width="240"></td><td><img src="screenshots/zh/bill_calendar.jpg" width="240"></td><td><img src="screenshots/zh/life_template_manage.jpg" width="240"></td></tr>
+  <tr><td align="center"><b>统计报表</b></td><td align="center"><b>导入 / 导出</b></td><td align="center"><b>记账示例</b></td></tr>
+  <tr><td><img src="screenshots/zh/bill_stats.jpg" width="240"></td><td><img src="screenshots/zh/bill_import.jpg" width="240"></td><td><img src="screenshots/zh/bill_calendar.jpg" width="240"></td></tr>
 </table>
 
 ## 下载
 
-[![GitHub Release](https://img.shields.io/github/v/release/PickGear/PalmNote?label=最新版本)](https://github.com/PickGear/PalmNote/releases/latest)
+[![GitHub Release](https://img.shields.io/github/v/release/Black2716/PalmNote?label=最新版本)](https://github.com/Black2716/PalmNote/releases/latest)
 
-从 [Releases](https://github.com/PickGear/PalmNote/releases) 下载最新 APK，或自行构建。
+从 [Releases](https://github.com/Black2716/PalmNote/releases) 下载最新 APK，或自行构建。
 
 ## 更新日志
 
@@ -56,24 +38,19 @@
 - 卡片拖拽排序、自定义显隐
 - 首次启动引导（功能介绍 + 数据安全须知）
 
-### 📦 物品管理
-- 物品录入、分类、状态追踪（持有/闲置/已出/丢失/退役）
-- 使用记录、日均成本计算
-- 保修/保险/维护提醒
-- 关联账单、图片附件
-
 ### 💰 记账
+- 自动捕获支付类通知或扣款短信，解析后由你在确认弹窗中核对/编辑再入账（需手动授权相关系统权限）
 - 多账本、多钱包管理
 - 收支分类、预算设置、月度/年度报表
 - 报销管理：支出标记「可报销」，支持部分报销、代记收入与撤销，统计页查看「净支出」
-- 回收站：删除钱包 / 账本 / 分类时，账单与物品移入回收站，可随时恢复
+- 回收站：删除钱包 / 账本 / 分类时，账单移入回收站，可随时恢复
 - 日历视图、高级筛选
 - CSV/XLSX 导入（支持支付宝加密 ZIP 直读）、账单流水导出（CSV，13 列，可选时间范围，UTF-8 带 BOM）
 - 导入账单改版为「分拣台」，待复核项一目了然，支持一键撤销
 - 桌面小组件
 
 ### 🌿 生活模块
-- **计划类**（7）：存钱计划、购物计划、待办、旅行计划、阅读、学习计划、物品维护
+- **计划类**：存钱计划、购物计划、待办、旅行计划、阅读、学习计划、消耗品维护
 - **时间类**（4）：倒计时、正数日、生日、纪念日
 - **记录类**（6）：打卡（热力图）、心情（日历+趋势图）、日记、订阅记录、专注计时、身体记录
 - **通用能力**：自定义模板、跨模块关联、成就徽章
@@ -146,7 +123,7 @@ app/                       # 应用模块（namespace: com.palmnote.app）
 ├── src/main/java/com/palmnote/
 │   ├── data/              # 备份/导入导出/repository 实现/worker
 │   ├── feature/           # 密码本（字段级加密）+ usecase
-│   ├── ui/                # 业务 UI：asset/bills/dashboard/life/settings/search/navigation/backup
+│   ├── ui/                # 业务 UI：bills/dashboard/life/settings/search/navigation/backup
 │   └── PalmNoteApp.kt     # Application
 ├── src/main/res/          # app 资源（含与 core 共用的字符串 key）
 └── schemas/               # VaultDatabase Room schema（v1-v4）
@@ -159,7 +136,7 @@ app/                       # 应用模块（namespace: com.palmnote.app）
 
 ```bash
 # 克隆项目
-git clone https://github.com/PickGear/PalmNote.git
+git clone https://github.com/Black2716/PalmNote.git
 
 # 打开 Android Studio 或命令行构建
 ./gradlew assembleDebug
@@ -202,7 +179,7 @@ PalmNote 是纯本地应用，以下限制是"零联网"设计的直接代价，
 - **本机是唯一副本**：卸载应用或清除数据后记录无法找回，没有云端可以恢复。
 - **数据安全靠习惯**：应用内置自动备份（默认关闭，可在「设置 → 数据与备份 → 备份与恢复」开启）与手动备份；备份位置可选网盘同步文件夹。请定期确认备份状态。
 - **主密码无法找回**：密码本与加密备份都由主密码保护，忘记后任何人都无法恢复。
-- **无应用内更新**：新版本请到 [Releases](https://github.com/PickGear/PalmNote/releases) 下载覆盖安装。
+- **无应用内更新**：新版本请到 [Releases](https://github.com/Black2716/PalmNote/releases) 下载覆盖安装。
 - **解析不猜测**：账单文件缺字段或对不上分类时会进「待复核」，导入页明确列出而不是静默填入猜测值。
 - **功能仍在完善中**：桌面小组件、生活页、其他模块与设置均未完全成型，部分场景尚不完整；基本功能闭环预计在 v1.5 版本完成。当前版本请以自用／尝鲜为主。
 
@@ -210,8 +187,8 @@ PalmNote 是纯本地应用，以下限制是"零联网"设计的直接代价，
 
 欢迎提交 Bug、功能建议与代码：
 
-- 提交 Bug 或功能请求 → [Issues](https://github.com/PickGear/PalmNote/issues)
-- 提交代码 → [Pull Requests](https://github.com/PickGear/PalmNote/pulls)
+- 提交 Bug 或功能请求 → [Issues](https://github.com/Black2716/PalmNote/issues)
+- 提交代码 → [Pull Requests](https://github.com/Black2716/PalmNote/pulls)
 - 交流群（QQ）→ 1036958236（学习交流与建议）
 - 贡献指南 → [CONTRIBUTING.md](CONTRIBUTING.md)
 - 安全漏洞报告 → [SECURITY.md](SECURITY.md)
@@ -229,4 +206,4 @@ PalmNote 与微信、支付宝等第三方服务的权利人无任何关联、�
 
 ## 联系方式
 
-- GitHub Issues：https://github.com/PickGear/PalmNote/issues
+- GitHub Issues：https://github.com/Black2716/PalmNote/issues

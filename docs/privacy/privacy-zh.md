@@ -31,7 +31,7 @@ PalmNote 是一款纯本地应用。这份说明只想讲清楚一件事：**你
 
 ## 五、疑问与反馈
 
-<https://github.com/PickGear/PalmNote/issues>
+<https://github.com/Black2716/PalmNote/issues>
 
 ---
 

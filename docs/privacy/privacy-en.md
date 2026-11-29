@@ -37,7 +37,7 @@ local data permanently and irreversibly.
 
 ## 5. Questions and Feedback
 
-<https://github.com/PickGear/PalmNote/issues>
+<https://github.com/Black2716/PalmNote/issues>
 
 ---
 

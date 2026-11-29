@@ -125,7 +125,7 @@
             android:layout_weight="1"
             android:layout_marginTop="8dp" />
 
-        <!-- 可填满的网格宿主（v37 物品 4×4 的 3×4 十二格）：seg + 行动态 addView 进来 -->
+        <!-- 可填满的动态网格宿主：seg + 行动态 addView 进来 -->
         <LinearLayout
             android:id="@+id/widget_tall_grid"
             android:layout_width="match_parent"

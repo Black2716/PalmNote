@@ -35,7 +35,7 @@ class AccountBookRepositoryImpl @Inject constructor(
      */
     private fun demoScopedBooks(source: Flow<List<AccountBook>>): Flow<List<AccountBook>> =
         preferencesManager.lifeDemoMode.flatMapLatest { demo ->
-            // 与物品 / 钱包同一写法（`isDemo == demo`），不写成 `if (demo) 过滤 else 原样`：
+            // 与钱包同一写法（`isDemo == demo`），不写成 `if (demo) 过滤 else 原样`：
             // 关演示后若残留示例账本（清理失败、或从旧备份恢复回来），也要和残留的示例行一样不显示。
             source.map { books -> books.filter { it.isDemo == demo } }
         }

@@ -4,7 +4,7 @@ import android.content.Context
 import java.io.File
 
 /**
- * 演示图片的落盘仓库（生活 / 记账 / 物品共用）。
+ * 演示图片的落盘仓库（生活与记账示例共用）。
  *
  * 落到 `filesDir/images/`（**用户图片同一目录**，带 `demo_` 前缀区分）——
  * 该目录的所有页面渲染链路都经过真机验证，且会被备份打包。

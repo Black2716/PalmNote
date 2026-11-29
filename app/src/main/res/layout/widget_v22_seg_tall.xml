@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  v37 物品 4×4 的加粗分段条（稿 §2-4：14px，比通用 .seg 的 12px 高一档）。
+  仪表盘大尺寸 Widget 的加粗分段条（14px，比通用 .seg 的 12px 高一档）。
   槽位与画法与 widget_v22_seg 完全一致（24 槽 + 组间缝），只是容器更高。
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"

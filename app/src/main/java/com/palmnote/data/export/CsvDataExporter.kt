@@ -208,7 +208,7 @@ class CsvDataExporter(
             "totalBudget" to "预算总额", "reminderThreshold" to "提醒阈值",
             "period" to "周期", "scope" to "范围", "bookId" to "预算账本",
             // category / reminderEnabled 沿用上面的「分类」「提醒」：这份 CSV 是六实体混排的
-            // **共用列**，重复登记会覆盖旧表头反查，旧包导入将丢账单/物品分类与提醒列。
+            // **共用列**，重复登记会覆盖旧表头反查，旧包导入将丢账单分类与提醒列。
             "parentId" to "父分类", "usageCount" to "使用次数",
             "applicableTypes" to "适用类型",
             "billCategory" to "账单分类",
@@ -238,7 +238,7 @@ class CsvDataExporter(
                 // 示例行不进导出（与生活模块同政策：备份忠实、导出纯净）。
                 val bills = db.billDao().getAllBills().first().filter { !it.isDemo }
                 val templates = db.recurringTemplateDao().getAllTemplates().first()
-                // 演示预算不进交换包（与 bills/assets 同政策）：v21 迁移后真实与演示各有一条
+                // 演示预算不进交换包（与 bills 同政策）：v21 迁移后真实与演示各有一条
                 // MONTH/TOTAL，混进包会同维度撞判重键、恢复后顶掉真实预算。
                 val budgets = db.budgetDao().getAllBudgets().first()
                     .filter { it.demoOrigin == DemoOrigin.NONE }
@@ -332,8 +332,8 @@ class CsvDataExporter(
                         val readmeData = buildString {
                             appendLine("掌记数据交换包（格式 v$FORMAT_VERSION）")
                             appendLine()
-                            appendLine("记账.csv / 物品.csv / 生活.csv —— 数据（UTF-8 编码，首列为「实体类型」）")
-                            appendLine("images/ —— 物品图片（CSV 的「图片」列按文件名引用）")
+                            appendLine("记账.csv / 生活.csv —— 数据（UTF-8 编码，首列为「实体类型」）")
+                            appendLine("images/ —— 账单与生活图片（CSV 的「图片」列按文件名引用）")
                             appendLine("preferences.json —— 部分应用设置")
                             appendLine("manifest.json —— 格式版本与统计（导入时用于版本协商）")
                             appendLine()
@@ -1165,13 +1165,6 @@ class CsvDataExporter(
         idMaps.getOrPut(clazz) { mutableMapOf() }[oldId] = newId
     }
 
-    /**
-     * 写入物品的使用记录。
-     *
-     * 只有物品**本次新增**时才会走到这里——物品被跳过时，它的使用记录也必然已经存在，
-     * 所以重复导入不再让使用次数无限膨胀。
-     * 同一份 JSON 内部再按 (usedAt, note) 去一次重，防止包本身带了重复行。
-     */
     /**
      * 按账单重算钱包余额，守住不变量：`currentBalance == initialBalance + Σ 该钱包账单净额`。
      *

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  v37 物品 4×4 的 12 格分类格（稿 §2-4 .ch 大格版）：等高填满网格行（height=match_parent），
+  大尺寸 Widget 的分类格（.ch 大格版）：等高填满网格行（height=match_parent），
   淡彩底 + 色点 + 13sp 分类名 + 15sp 族色件数；圆角 10（稿「网格子块 8~12dp」档内）。
   与 widget_v22_chip（26dp 胶囊）同一套运行时上色（bg tint / dot d / value ink）。
 -->

@@ -204,7 +204,7 @@ private fun VaultListContent(
     var searchExpanded by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
 
-    // 搜索展开时返回键收起搜索（与物品/账单等页面一致）
+    // 搜索展开时返回键收起搜索（与账单等页面一致）
     BackHandler(enabled = searchExpanded) {
         searchExpanded = false
         viewModel.onQueryChange("")

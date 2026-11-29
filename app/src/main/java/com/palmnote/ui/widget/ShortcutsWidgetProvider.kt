@@ -6,9 +6,9 @@ import android.widget.RemoteViews
 import com.palmnote.app.R
 
 /**
- * 快捷入口组件（v22）：八格真图标方块（记账 / 待办 / 打卡 / 物品 / 净资产 / 订阅 / 计数 / 日历）。
+ * 快捷入口组件（v22）：八格真图标方块（记账 / 待办 / 打卡 / 净资产 / 订阅 / 计数 / 日历等）。
  *
- * 与 v4 的「四格（记账/物品/目标/纪念日）」是两代设计：v22 按稿扩到八格，
+ * 快捷入口组件按当前注册入口渲染。
  * 每格 = 族色淡彩方块 + 同族色字形 + 标签，整格一个深链热区。
  * 四档构图按 [WidgetSizeClass] 切档：
  * - WIDE 4×2：八格（4 列 × 2 行，带头部）；
@@ -18,7 +18,7 @@ import com.palmnote.app.R
  * 窄过 2 格（<110dp，1×1）保留 v4 的纯「记一笔」入口（[bindSmallViews]）。
  *
  * 色系按稿内取色（八格依次 c5/c1/c2/c4/c6/c3/c7/c8）：同屏不撞色，
- * 与各组件族的标识色一致（记账 c5、待办 c1、打卡 c2、物品 c4、净资产 c6、订阅 c3、计数 c7）。
+ * 与各组件族的标识色一致（记账 c5、待办 c1、打卡 c2、净资产 c6、订阅 c3、计数 c7）。
  */
 // open：窄宽走 1×1 纯入口缩档（bindSmallViews），其余由 WidgetSizeClass 归档
 open class ShortcutsWidgetProvider : ScopedWidgetProvider() {

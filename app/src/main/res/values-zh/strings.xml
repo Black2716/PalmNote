@@ -3,61 +3,13 @@
   <string name="app_name">掌记</string>
   <!-- Bottom Navigation -->
   <string name="nav_dashboard">首页</string>
-  <string name="nav_asset">物品</string>
   <string name="nav_bill">账单</string>
   <string name="nav_life">生活</string>
   <!-- Asset -->
-  <string name="asset_add">添加物品</string>
-  <string name="asset_name">物品名称</string>
-  <string name="asset_category">分类</string>
-  <string name="asset_price">购买价格</string>
-  <string name="asset_location">存放位置</string>
-  <string name="asset_status">状态</string>
-  <string name="asset_description">备注</string>
-  <string name="asset_cost_mode">成本计算方式</string>
-  <string name="asset_cost_daily">按天计算</string>
-  <string name="asset_cost_per_use">按次计算</string>
   <!-- Asset Status -->
-  <string name="asset_held">持有中</string>
-  <string name="asset_away">暂离中</string>
-  <string name="asset_panel_expanded">汇总卡已展开</string>
-  <string name="asset_panel_collapsed">汇总卡已收起</string>
-  <string name="asset_panel_action_expand">展开汇总卡</string>
-  <string name="asset_panel_action_collapse">收起汇总卡</string>
-  <string name="asset_removed">已清出</string>
   <!-- 计数文案：数量为 1 时英文要用单数（%d items → 1 item），故用 plurals。 -->
-  <plurals name="asset_count">
-    <item quantity="other">%d 件</item>
-  </plurals>
-  <string name="asset_status_filter">状态</string>
-  <string name="asset_maintenance_complete_confirm">确认完成本次维护？</string>
-  <string name="asset_restore_confirm">确认恢复为持有状态？</string>
-  <string name="asset_all">全部</string>
-  <string name="asset_all_categories">全部分类</string>
-  <string name="asset_sort_recent">最近</string>
-  <string name="asset_sort_name">名称</string>
-  <string name="asset_sort_price">价格</string>
-  <string name="asset_sort_daily_cost">日均</string>
-  <string name="asset_sort_date">日期</string>
-  <string name="asset_sort">排序</string>
-  <string name="asset_list_view">列表视图</string>
-  <string name="asset_grid_view">网格视图</string>
-  <string name="asset_not_found">未找到匹配的物品</string>
-  <string name="asset_no_items">暂无物品</string>
-  <string name="asset_try_other_keywords">试试其他关键词</string>
-  <string name="asset_add_first_item">点击右下角按钮添加你的第一个物品</string>
-  <string name="asset_back_to_top">返回顶部</string>
   <!-- 计数文案：数量为 1 时英文要用单数（%d items → 1 item），故用 plurals。 -->
-  <plurals name="asset_days_used">
-    <item quantity="other">已使用 %d天</item>
-  </plurals>
   <!-- 计数文案：数量为 1 时英文要用单数（%d items → 1 item），故用 plurals。 -->
-  <plurals name="asset_used_days">
-    <item quantity="other">已用%d天</item>
-  </plurals>
-  <string name="asset_cost_per_use_price">单次 ¥%s</string>
-  <string name="asset_cost_per_use_none">单次 -</string>
-  <string name="asset_cost_daily_price">日均 ¥%s</string>
   <!-- Acquisition Types -->
   <string name="acquisition_purchase">购买</string>
   <string name="acquisition_gift">赠送</string>
@@ -130,7 +82,6 @@
   <string name="settings_theme_dark">深色模式</string>
   <string name="settings_general">偏好设置</string>
   <string name="settings_data">数据与备份</string>
-  <string name="settings_items">物品</string>
   <string name="settings_goals">目标</string>
   <string name="settings_anniversaries">纪念日</string>
   <string name="settings_moments">瞬间</string>
@@ -181,11 +132,6 @@
   <string name="life_demo_banner_life_tab">示例模式 · 本页仅显示示例记录，你自己的记录在关闭演示后恢复</string>
   <string name="settings_demo_section">示例数据</string>
   <string name="settings_bill_section">记账</string>
-  <string name="settings_asset_section">物品</string>
-  <string name="settings_asset_grid_style">网格卡片样式</string>
-  <string name="settings_asset_grid_style_subtitle">只影响网格视图，切换即生效</string>
-  <string name="asset_grid_style_small">小图</string>
-  <string name="asset_grid_style_large">大图</string>
   <string name="settings_life_section">生活</string>
   <string name="widget_pin_background_label">背景颜色</string>
   <string name="widget_pin_background_permission_failed">无法长期读取这张图片，请换一张或改用预设色</string>
@@ -214,8 +160,6 @@
   <string name="settings_daily_reminder_subtitle">今天还没记过生活记录时提醒</string>
   <string name="settings_bill_reminder">记账提醒</string>
   <string name="settings_bill_reminder_subtitle">今天还没记账时提醒</string>
-  <string name="settings_asset_expiry_reminder">物品到期提醒</string>
-  <string name="settings_asset_expiry_reminder_subtitle">物品保质期或质保临近到期时提醒</string>
   <string name="settings_birthday_anniversary_reminder">生日 / 纪念日提醒</string>
   <string name="settings_birthday_anniversary_reminder_subtitle">在各自条目的编辑页里开关</string>
   <string name="settings_system_notification">系统通知设置</string>
@@ -243,11 +187,9 @@
   <string name="data_exchange_export_scope">导出范围</string>
   <string name="data_exchange_scope_all">全部</string>
   <string name="data_exchange_scope_bill">记账</string>
-  <string name="data_exchange_scope_asset">物品</string>
   <string name="data_exchange_scope_life">生活</string>
-  <string name="data_exchange_scope_all_desc">含 账单 · 物品 · 生活 · 图片 · 设置</string>
+  <string name="data_exchange_scope_all_desc">含 账单 · 生活 · 图片 · 设置</string>
   <string name="data_exchange_scope_bill_desc">含 账单 · 钱包 · 周期 · 预算 · 分类</string>
-  <string name="data_exchange_scope_asset_desc">含 物品 · 使用记录 · 图片</string>
   <string name="data_exchange_scope_life_desc">含 目标 · 打卡 · 纪念日 · 瞬间 · 标签</string>
   <string name="data_exchange_export_action">导出数据包</string>
   <string name="data_exchange_export_footnote">导出包不加密，请妥善保管；密码本与待办、心情、专注、成就不在导出范围。整体备份（含密码本）请用「备份与恢复」</string>
@@ -287,7 +229,7 @@
   <string name="settings_calendar_permission_action">前往授权</string>
   <string name="settings_calendar_permission_denied">日历权限已被永久拒绝，请前往系统设置手动开启</string>
   <string name="settings_reminder_advance">提前提醒</string>
-  <string name="settings_reminder_advance_subtitle">倒计时 / 生日 / 纪念日 / 物品到期共用</string>
+  <string name="settings_reminder_advance_subtitle">倒计时 / 生日 / 纪念日共用</string>
   <string name="settings_reminder_advance_title">提前提醒天数</string>
   <string name="settings_reminder_advance_field">提前天数</string>
   <string name="settings_reminder_advance_unit">天</string>
@@ -355,11 +297,6 @@
     <item quantity="other">已过%d天</item>
   </plurals>
   <string name="dashboard_no_anniversaries">暂无纪念日，点击添加</string>
-  <string name="dashboard_asset_total">物品总数</string>
-  <string name="dashboard_asset_distribution">物品分布</string>
-  <plurals name="dashboard_items_count">
-    <item quantity="other">%d 件</item>
-  </plurals>
   <string name="dashboard_recorded">已记录</string>
   <!-- 计数文案：数量为 1 时英文要用单数（%d items → 1 item），故用 plurals。 -->
   <plurals name="dashboard_items_recorded">
@@ -411,9 +348,9 @@
   <string name="tip_4">小账不记，大账不清</string>
   <string name="tip_5">每笔都是生活痕迹</string>
   <string name="tip_6">理财从记账开始</string>
-  <string name="tip_7">物品多了记得整理</string>
+  <string name="tip_7">把生活安排整理清楚</string>
   <string name="tip_8">定期盘点，心中有数</string>
-  <string name="tip_9">拍照记录物品样子</string>
+  <string name="tip_9">用照片记录生活瞬间</string>
   <string name="tip_10">目标在前方，加油！</string>
   <string name="tip_11">离目标又近了一步</string>
   <string name="tip_12">坚持打卡养成习惯</string>
@@ -657,15 +594,7 @@
   <string name="widget_counter_title_short">计数</string>
   <string name="widget_counter_remaining_unit">还差 %1$s %2$s</string>
   <string name="widget_counter_remaining">还差 %1$s</string>
-  <string name="widget_asset_title">物品分布</string>
-  <string name="widget_asset_desc">在用的物品按分类分布</string>
-  <string name="widget_asset_title_short">物品</string>
-  <string name="widget_asset_label_total">在库</string>
-  <string name="widget_asset_label_cats">分类</string>
-  <string name="widget_asset_label_most">最多</string>
-  <string name="widget_asset_more">+%1$d类</string>
-  <string name="widget_asset_more_short">+%1$d</string>
-  <string name="widget_asset_dash">—</string>
+  <string name="widget_value_placeholder">—</string>
   <string name="widget_net_worth_desc">资产减负债的净值</string>
   <string name="widget_dash_today_fmt">今日 · %1$s</string>
   <string name="widget_dash_today">今日</string>
@@ -714,7 +643,6 @@
   <string name="widget_add_bill">记一笔</string>
   <string name="widget_bill_empty">暂无账单记录</string>
   <string name="widget_todo_empty">暂无待办事项</string>
-  <string name="widget_asset_empty">暂无物品记录</string>
   <string name="widget_budget_used">预算已用</string>
   <!-- 概览 4×3（v4）：右上角/二级信息 -->
   <string name="widget_budget_remain_fmt">剩 %1$s</string>
@@ -742,9 +670,8 @@
     <item quantity="one">本月 %1$d 笔</item>
     <item quantity="other">本月 %1$d 笔</item>
   </plurals>
-  <!-- 物品组件：头部 Hero 数字的单位（数字本体在 Provider 里填，件数片内是纯数字） -->
-  <string name="widget_asset_unit">件</string>
-  <string name="widget_preview_todo_2">整理物品库存</string>
+  <!-- Widget 数值占位说明（数字本体在 Provider 里填，件数片内是纯数字） -->
+  <string name="widget_preview_todo_2">整理待办事项</string>
   <string name="widget_preview_todo_3">完成月度周报</string>
   <string name="widget_habit_title">今日打卡</string>
   <string name="widget_habit_empty">暂无习惯</string>
@@ -753,13 +680,6 @@
   <string name="widget_habit_label_streak">连续</string>
   <string name="widget_habit_done_names">完成 %1$s</string>
   <string name="widget_habit_streak_days">连续 %1$d 天</string>
-  <string name="widget_preview_asset_cat_1">数码</string>
-  <string name="widget_preview_asset_cat_2">运动</string>
-  <string name="widget_preview_asset_cat_3">家具</string>
-  <string name="widget_preview_asset_cat_4">图书</string>
-  <string name="widget_preview_asset_cat_5">乐器</string>
-  <string name="widget_preview_asset_cat_6">摄影</string>
-  <string name="widget_shortcut_asset">物品</string>
   <string name="widget_habit_desc">点方格打卡，看连续多少天</string>
   <!-- 习惯周历（v4）：Hero 副标 / 头部右上角副标 / 底部三指标 -->
   <string name="widget_habit_row_week">%1$d/7</string>
@@ -776,8 +696,8 @@
   <!-- 新形态档位（v4）：2×1 极简 / 4×1 横条 / 1×2·1×3 竖条 -->
   <!-- 窄卡头部的纯比值（design-v4 窄卡只有 1/4，不带「今日」） -->
   <string name="widget_habit_today_ratio">%1$d/%2$d</string>
-  <string name="widget_shortcuts_desc">记账、物品、目标、纪念日四个入口</string>
   <string name="widget_shortcuts_title">快捷入口</string>
+  <string name="widget_shortcuts_desc">快捷方式集中入口：记账、待办、打卡、日历等</string>
   <string name="widget_shortcuts_title_short">快捷</string>
   <string name="widget_shortcut_bill">记账</string>
   <string name="widget_shortcut_todo">待办</string>
@@ -796,7 +716,6 @@
   <string name="widget_page_unsupported">当前桌面不支持在应用内添加，只能从桌面的小组件列表里添加。</string>
   <!-- 添加页：分组名（数据层目录分组用，界面上不直接展示） -->
   <string name="widget_group_billing">账单</string>
-  <string name="widget_group_asset">物品</string>
   <string name="widget_group_life">生活</string>
   <string name="widget_group_dashboard">总览</string>
   <string name="widget_group_shortcuts">快捷入口</string>
@@ -837,197 +756,19 @@
   <string name="bill_import_diag_detected_format">识别格式: %s</string>
   <string name="bill_import_diag_encoding">编码: %s</string>
   <!-- Asset Detail Screen -->
-  <string name="asset_detail_page_title">物品详情</string>
-  <string name="asset_sold_price_label">售出价格</string>
-  <string name="asset_valuation_price">估值价格</string>
-  <string name="asset_days_owned">拥有天数</string>
-  <string name="asset_cost_single">单次成本</string>
-  <string name="asset_cost_daily_avg">日均成本</string>
-  <string name="asset_images_count">图片（%d张）</string>
-  <string name="asset_basic_info">基本信息</string>
-  <string name="asset_subcategory">子分类</string>
-  <string name="asset_brand">品牌</string>
-  <string name="asset_brand_hint">输入品牌名称</string>
-  <string name="asset_model_name">型号</string>
-  <string name="asset_model_hint">输入型号</string>
-  <string name="asset_serial_number">序列号</string>
-  <string name="asset_serial_number_hint">输入序列号</string>
-  <string name="asset_condition">成色</string>
-  <string name="asset_condition_new">全新</string>
-  <string name="asset_condition_good">良好</string>
-  <string name="asset_condition_fair">一般</string>
-  <string name="asset_condition_poor">较差</string>
-  <string name="asset_quantity_label">数量</string>
-  <string name="asset_tags_label">标签</string>
-  <string name="asset_favorite">收藏</string>
-  <string name="asset_yes">是</string>
-  <string name="asset_acquisition_type">获取方式</string>
-  <string name="asset_acquisition">获取信息</string>
-  <string name="asset_location_warranty">位置与保修</string>
-  <string name="asset_advanced_options">高级选项</string>
-  <string name="asset_purchase_date">购买日期</string>
-  <string name="asset_acquisition_date">获取日期</string>
-  <string name="asset_purchase_channel">购买渠道</string>
-  <string name="asset_room">房间</string>
-  <string name="asset_value_info">价值信息</string>
-  <string name="asset_current_value">当前估值</string>
-  <string name="asset_current_value_hint">输入当前估值</string>
-  <string name="asset_depreciation_rate">年折旧率</string>
-  <string name="asset_depreciation_rate_hint">年折旧率</string>
-  <string name="asset_cost_calculation">成本计算</string>
-  <string name="asset_depreciation">折旧</string>
-  <string name="asset_warranty_info">保修信息</string>
-  <string name="asset_warranty_expiry_format">到期: %s</string>
   <!-- 计数文案：数量为 1 时英文要用单数（%d items → 1 item），故用 plurals。 -->
-  <plurals name="asset_warranty_remaining_days">
-    <item quantity="other">剩余%d天</item>
-  </plurals>
   <!-- 计数文案：数量为 1 时英文用单数，故用 plurals。 -->
-  <plurals name="asset_warranty_expired_days">
-    <item quantity="one">None</item>
-    <item quantity="other">已过期%d天</item>
-  </plurals>
-  <string name="asset_shelf_life_info">保质期</string>
-  <string name="asset_shelf_life_mode_date">到期日</string>
-  <string name="asset_shelf_life_mode_duration">保质期限</string>
-  <string name="asset_shelf_life_produced_date">生产日期</string>
-  <string name="asset_shelf_life_duration_hint">如 12</string>
-  <string name="asset_shelf_life_unit_day">天</string>
-  <string name="asset_shelf_life_unit_month">月</string>
-  <string name="asset_shelf_life_unit_year">年</string>
-  <string name="asset_shelf_life_expiry_format">到期: %s</string>
-  <string name="asset_shelf_life_produced_format">生产日期: %s</string>
-  <string name="asset_shelf_life_duration_format">保质期: %s</string>
   <!-- 计数文案：数量为 1 时英文用单数，故用 plurals。 -->
-  <plurals name="asset_shelf_life_remaining_days">
-    <item quantity="other">剩余%d天</item>
-  </plurals>
   <!-- 计数文案：数量为 1 时英文用单数，故用 plurals。 -->
-  <plurals name="asset_shelf_life_expired_days">
-    <item quantity="other">已过期%d天</item>
-  </plurals>
   <!-- 计数文案：数量为 1 时英文用单数，故用 plurals。 -->
-  <plurals name="asset_shelf_life_unit_days">
-    <item quantity="other">%d 天</item>
-  </plurals>
   <!-- 计数文案：数量为 1 时英文用单数，故用 plurals。 -->
-  <plurals name="asset_shelf_life_unit_months">
-    <item quantity="other">%d 个月</item>
-  </plurals>
   <!-- 计数文案：数量为 1 时英文用单数，故用 plurals。 -->
-  <plurals name="asset_shelf_life_unit_years">
-    <item quantity="other">%d 年</item>
-  </plurals>
-  <string name="asset_select_shelf_life_date">选择日期</string>
-  <string name="asset_maintenance_info">维护信息</string>
-  <string name="asset_maintenance_interval">维护间隔</string>
-  <string name="asset_maintenance_interval_hint">间隔天数</string>
-  <string name="asset_last_maintenance_format">上次维护: %s</string>
   <!-- 计数文案：数量为 1 时英文用单数，故用 plurals。 -->
-  <plurals name="asset_maintenance_cycle_format">
-    <item quantity="one">None</item>
-    <item quantity="other">维护周期: %d天</item>
-  </plurals>
-  <string name="asset_maintenance_needed">需要维护</string>
   <!-- 计数文案：数量为 1 时英文用单数，故用 plurals。 -->
-  <plurals name="asset_days_later_format">
-    <item quantity="one">None</item>
-    <item quantity="other">%d天后</item>
-  </plurals>
-  <string name="asset_maintenance_expired">已过期</string>
-  <string name="asset_complete_maintenance">完成维护</string>
-  <string name="asset_insurance_info">保险信息</string>
-  <string name="asset_insurance_company">保险公司</string>
-  <string name="asset_insurance_company_hint">保险公司名称</string>
-  <string name="asset_insurance_policy">保单号</string>
-  <string name="asset_insurance_policy_no_hint">保单号</string>
-  <string name="asset_insurance_expiry">到期日期</string>
-  <string name="asset_insurance_expire_date">保险到期日</string>
-  <string name="asset_select_insurance_date">选择日期</string>
-  <string name="asset_away_info">暂离信息</string>
-  <string name="asset_removed_info">已清出信息</string>
-  <string name="asset_status_info_label">状态信息</string>
-  <string name="asset_away_reason">暂离原因</string>
-  <string name="asset_away_date">暂离日期</string>
-  <string name="asset_clear_reason">清出原因</string>
-  <string name="asset_retire_date">退役日期</string>
-  <string name="asset_retire_reason">退役原因</string>
-  <string name="asset_lost_date">遗失日期</string>
-  <string name="asset_lost_reason">遗失原因</string>
-  <string name="asset_sold_date">售出日期</string>
-  <string name="asset_sold_channel">售出渠道</string>
-  <string name="asset_sold_to">售出对象</string>
-  <string name="asset_profit_loss">盈亏</string>
-  <string name="asset_reactivate">恢复持有</string>
-  <string name="asset_other_info">其他信息</string>
-  <string name="asset_created_at">创建时间</string>
-  <string name="asset_updated_at">更新时间</string>
-  <string name="asset_linked_bill">关联账单</string>
-  <string name="asset_linked_moment">关联瞬间</string>
-  <string name="asset_usage_records">使用记录</string>
   <!-- 计数文案：数量为 1 时英文要用单数（%d items → 1 item），故用 plurals。 -->
-  <plurals name="asset_usage_count_format">
-    <item quantity="other">共 %d 次</item>
-  </plurals>
-  <string name="asset_record_usage">记录使用</string>
-  <string name="asset_no_usage_records">暂无使用记录</string>
-  <string name="asset_click_to_record_usage">点击上方按钮记录使用</string>
-  <string name="asset_collapse">收起</string>
   <!-- 计数文案：数量为 1 时英文用单数，故用 plurals。 -->
-  <plurals name="asset_expand_all_format">
-    <item quantity="one">None</item>
-    <item quantity="other">展开全部 %d 条</item>
-  </plurals>
-  <string name="asset_status_change">状态变更</string>
-  <string name="asset_status_held">持有</string>
-  <string name="asset_status_away">暂离</string>
-  <string name="asset_status_removed_label">清出</string>
-  <string name="asset_dialog_away_title">暂离物品</string>
-  <string name="asset_dialog_away_confirm">确定要将「%s」标记为暂离吗？</string>
-  <string name="asset_dialog_away_reason_hint">暂离原因（可选）</string>
-  <string name="asset_dialog_away_action">确认暂离</string>
-  <string name="asset_preset_scrapped">报废</string>
-  <string name="asset_preset_expired">过期</string>
-  <string name="asset_preset_damaged">损坏</string>
-  <string name="asset_preset_upgrade">升级换代</string>
-  <string name="asset_preset_no_use">不再使用</string>
-  <string name="asset_preset_lost">遗失</string>
-  <string name="asset_preset_stolen">失窃</string>
-  <string name="asset_preset_forgotten">遗忘</string>
-  <string name="asset_preset_missing">丢失</string>
-  <string name="asset_preset_xianyu">闲鱼转让</string>
-  <string name="asset_preset_secondhand">二手回收</string>
-  <string name="asset_preset_gift_others">赠送他人</string>
-  <string name="asset_dialog_clear_title">清出物品</string>
-  <string name="asset_clear_type_retire">退役</string>
-  <string name="asset_clear_type_lost">丢失</string>
-  <string name="asset_clear_type_sell">出售</string>
-  <string name="asset_quick_select">快捷选择</string>
-  <string name="asset_retire_reason_hint">退役原因（可选）</string>
-  <string name="asset_lost_reason_hint">丢失原因（可选）</string>
-  <string name="asset_remark_hint">备注（可选）</string>
-  <string name="asset_sell_price">出售价格</string>
-  <string name="asset_sell_channel_hint">出售渠道（可选）</string>
-  <string name="asset_dialog_delete_title">删除物品</string>
-  <string name="asset_dialog_delete_confirm">确定要删除「%s」吗？删除后可在回收站中恢复。</string>
-  <string name="asset_edit_usage_record">编辑使用记录</string>
   <!-- Asset Categories -->
   <!-- Add Asset Screen -->
-  <string name="asset_add_title">添加物品</string>
-  <string name="asset_edit_title">编辑物品</string>
-  <string name="asset_image_section">物品图片</string>
-  <string name="asset_image_hint">首图按 1:1 裁切，附件图可用原比例</string>
-  <string name="asset_first_image">首图</string>
-  <string name="asset_extra_image">附件</string>
-  <string name="asset_input_name_hint">输入物品名称</string>
-  <string name="asset_custom_acquisition">自定义获取方式</string>
-  <string name="asset_valuation_optional">估值（可选）</string>
-  <string name="asset_custom_location_hint">输入自定义位置</string>
-  <string name="asset_warranty_date">保修日期</string>
-  <string name="asset_select_warranty_date">选择日期</string>
-  <string name="asset_add_remark_hint">添加备注信息...</string>
-  <string name="asset_add_button">添加物品</string>
-  <string name="asset_purchase_channel_hint">如：京东、淘宝、线下门店</string>
   <string name="location_bedroom">卧室</string>
   <string name="location_living_room">客厅</string>
   <string name="location_study">书房</string>
@@ -1040,9 +781,6 @@
   <string name="report_total_expense_label">总支出</string>
   <string name="report_total_income_label">总收入</string>
   <!-- Asset Form Errors -->
-  <string name="asset_error_name_required">请输入物品名称</string>
-  <string name="asset_error_category_required">请选择分类</string>
-  <string name="asset_error_date_required">请选择购买日期</string>
   <!-- Bill Form Errors -->
   <string name="bill_error_amount_required">请输入有效金额</string>
   <string name="bill_error_category_required">请选择分类</string>
@@ -1079,17 +817,8 @@
     <item quantity="one">None</item>
     <item quantity="other">「%1$s」还剩 %2$d 天</item>
   </plurals>
-  <string name="notification_asset_expiry_warranty_title">物品质保提醒</string>
-  <string name="notification_asset_expiry_shelf_life_title">物品保质期提醒</string>
-  <string name="notification_asset_expiry_today_message">「%s」今天到期</string>
   <!-- 计数文案：数量为 1 时英文用单数，故用 plurals。 -->
-  <plurals name="notification_asset_expiry_soon_message">
-    <item quantity="other">「%1$s」还有 %2$d 天到期</item>
-  </plurals>
   <!-- 计数文案：数量为 1 时英文用单数，故用 plurals。 -->
-  <plurals name="notification_asset_expiry_expired_message">
-    <item quantity="other">「%1$s」已过期 %2$d 天</item>
-  </plurals>
   <string name="notification_milestone_title">正数日里程碑</string>
   <!-- 计数文案：数量为 1 时英文用单数，故用 plurals。 -->
   <plurals name="notification_milestone_message">
@@ -1101,7 +830,7 @@
   <!-- Notification Channels -->
   <!-- About Screen -->
   <string name="about_title">关于</string>
-  <string name="about_description_detail">掌记是一款本地优先的生活记录应用，集记账、物品、生活与密码本于一体，数据只存在本机。</string>
+  <string name="about_description_detail">掌记是一款本地优先的生活记录应用，集记账、生活与密码本于一体，支持支付确认后记账，数据只存在本机。</string>
   <string name="about_privacy_policy">隐私政策</string>
   <string name="about_made_with">用心制作</string>
   <string name="about_privacy_title">隐私政策</string>
@@ -1121,8 +850,6 @@
   <string name="onboarding_subtitle">先看看它能做什么，再了解几件数据安全的事</string>
   <string name="onboarding_mod_bill_title">记账</string>
   <string name="onboarding_mod_bill_body">收支、预算与账单导入</string>
-  <string name="onboarding_mod_item_title">物品管理</string>
-  <string name="onboarding_mod_item_body">物品台账与资产管理</string>
   <string name="onboarding_mod_life_title">生活规划</string>
   <string name="onboarding_mod_life_body">待办、纪念日与习惯打卡</string>
   <string name="onboarding_mod_vault_title">密码本</string>
@@ -1130,9 +857,6 @@
   <string name="onboarding_bill_f1">多账本与多钱包管理</string>
   <string name="onboarding_bill_f2">预算、月度/年度报表与日历视图</string>
   <string name="onboarding_bill_f3">账单文件导入（支持加密 ZIP）与流水导出</string>
-  <string name="onboarding_item_f1">物品台账、分类与状态追踪</string>
-  <string name="onboarding_item_f2">使用记录与日均成本计算</string>
-  <string name="onboarding_item_f3">保修 / 维护提醒与图片附件</string>
   <string name="onboarding_life_f1">存钱、旅行、阅读等多种计划</string>
   <string name="onboarding_life_f2">习惯打卡热力图与心情记录</string>
   <string name="onboarding_life_f3">纪念日倒计时与专注计时</string>
@@ -1522,8 +1246,6 @@
   <string name="data_clear_title">数据清除</string>
   <string name="data_clear_select">选择要清除的数据</string>
   <string name="data_clear_warning">清除后不可恢复，请谨慎操作。如只需清理缓存，请使用设置中的「清除缓存」功能。</string>
-  <string name="data_clear_asset">清除物品数据</string>
-  <string name="data_clear_asset_desc">删除所有物品记录</string>
   <string name="data_clear_bill">清除账本数据</string>
   <string name="data_clear_bill_desc">删除所有账单、预算、账户</string>
   <string name="data_clear_life">清除生活数据</string>
@@ -1541,17 +1263,15 @@
   <string name="recycle_bin_empty">回收站为空</string>
   <string name="recycle_bin_empty_hint">删除的记录将在这里显示，30天后自动清除</string>
   <string name="recycle_bin_restore">恢复</string>
-  <string name="recycle_tab_assets">物品</string>
   <string name="recycle_tab_bills">账单</string>
   <string name="recycle_tab_life">生活</string>
   <string name="recycle_tab_anniversaries">纪念日</string>
   <string name="recycle_tab_moments">瞬间</string>
   <!-- Search -->
-  <string name="search_placeholder">搜索物品、账单、目标、纪念日、时刻…</string>
+  <string name="search_placeholder">搜索账单、目标、纪念日、生活记录…</string>
   <string name="search_clear">清除</string>
   <string name="search_hint">输入关键词搜索全部内容</string>
   <string name="search_no_results">未找到相关内容</string>
-  <string name="search_section_assets">物品</string>
   <string name="search_section_bills">账单</string>
   <string name="search_section_goals">目标</string>
   <string name="search_section_anniversaries">纪念日</string>
@@ -1896,14 +1616,10 @@
     <item quantity="one">None</item>
     <item quantity="other">%1$d 个账单</item>
   </plurals>
-  <string tools:ignore="PluralsCandidate" name="category_count_both">%1$d 个账单，%2$d 个物品</string>
+  <string tools:ignore="PluralsCandidate" name="category_count_both">%1$d 个账单，%2$d 个生活记录</string>
   <!-- 计数文案：数量为 1 时英文用单数，故用 plurals。 -->
-  <plurals name="category_count_items">
-    <item quantity="one">None</item>
-    <item quantity="other">%1$d 个物品</item>
-  </plurals>
   <string name="category_delete_all">删除全部</string>
-  <string name="category_delete_all_desc">删除分类，关联的账单与物品移入回收站</string>
+  <string name="category_delete_all_desc">删除分类，关联账单移入回收站</string>
   <string name="category_delete_related_hint">分类删除后无法恢复；该分类下的 %1$s 会移入回收站，可随时恢复。</string>
   <string name="category_delete_title">删除分类</string>
   <string name="category_keep_records">保留记录</string>
@@ -2069,17 +1785,6 @@
   <string name="app_lock_pin_mismatch">两次输入不一致</string>
   <string name="app_lock_pin_success">PIN码设置成功</string>
   <string name="app_lock_setup_pin">设置PIN码</string>
-  <string name="asset_category_appliance">家电</string>
-  <string name="asset_category_books">图书</string>
-  <string name="asset_category_clothing">服饰</string>
-  <string name="asset_category_cosmetics">美妆</string>
-  <string name="asset_category_digital">数码</string>
-  <string name="asset_category_food">食品</string>
-  <string name="asset_category_furniture">家具</string>
-  <string name="asset_category_other">其他</string>
-  <string name="asset_category_sports">运动</string>
-  <string name="asset_category_tools">工具</string>
-  <string name="asset_warranty_expired">过保</string>
   <string name="cancel">取消</string>
   <string name="close">关闭</string>
   <string name="common_next_month">下月</string>
@@ -2435,10 +2140,6 @@
   <string name="widget_next_up_date">日期</string>
   <string name="widget_next_up_reminder">提醒 %1$s</string>
   <!-- v37 4×4 仪表盘档新增文案（七族补齐） -->
-  <string name="widget_asset_meta_fmt">%1$d 件 · %2$d 类</string>
-  <string name="widget_asset_most_fmt">最多 %1$s %2$d</string>
-  <string name="widget_asset_recent_added">最近添加</string>
-  <string name="widget_asset_empty_hint">点按添加</string>
   <string name="widget_net_label_annualized">年化</string>
   <string name="widget_net_chart_title">近 12 个月净值</string>
   <string name="widget_habit_label_week">本周</string>

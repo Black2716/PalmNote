@@ -194,7 +194,6 @@ enum class AppIcon(val imageVector: ImageVector, val tint: Color) {
     Shuffle(Icons.Outlined.Shuffle, Color(0xFF6750A4)),
     Language(Icons.Outlined.Language, Color(0xFF42A5F5)),
 
-    // 物品管理
     Build(Icons.Outlined.Build, Color(0xFF8D6E63)),
     Kitchen(Icons.Outlined.Kitchen, Color(0xFF8D6E63)),
     Checkroom(Icons.Outlined.Checkroom, Color(0xFFEC407A)),

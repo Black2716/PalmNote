@@ -23,7 +23,6 @@ HSPLcom/palmnote/MainActivity;->onCreate(Landroid/os/Bundle;)V
 HSPLcom/palmnote/PalmNoteApp;->onCreate()V
 HSPLcom/palmnote/ui/navigation/AppNavigationKt;->PalmNoteNavHost(Landroidx/compose/runtime/Composer;I)V
 HSPLcom/palmnote/ui/dashboard/DashboardScreen;->DashboardScreen(Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lcom/palmnote/ui/dashboard/DashboardViewModel;Landroidx/compose/runtime/Composer;II)V
-HSPLcom/palmnote/ui/asset/AssetScreen;->AssetScreen(Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
 HSPLcom/palmnote/ui/bills/BillScreen;->BillScreen(Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Landroidx/compose/runtime/Composer;I)V
 HSPLcom/palmnote/ui/life/LifeScreen;->LifeScreen(Landroidx/compose/runtime/Composer;I)V
 HSPLandroidx/navigation/compose/NavHost;->NavHost(Landroidx/navigation/NavHostController;Landroidx/navigation/NavGraph;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;Landroidx/compose/animation/core/FiniteAnimationSpec;Landroidx/compose/animation/core/FiniteAnimationSpec;Landroidx/compose/runtime/Composer;II)V
@@ -62,5 +61,4 @@ HSPLcoil3/compose/AsyncImage;->AsyncImage(Lkotlin/jvm/functions/Function1;Lkotli
 HSPLcom/palmnote/ui/components/ModuleCard;->ModuleCard(Landroidx/compose/ui/graphics/Color;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function3;Landroidx/compose/runtime/Composer;II)V
 HSPLcom/palmnote/ui/components/CommonComponentsKt;->AnimatedCard(ILandroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 HSPLcom/palmnote/ui/components/CommonComponentsKt;->CompactTopAppBar(Lkotlin/jvm/functions/Function2;Landroidx/compose/ui/Modifier;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
-HSPLcom/palmnote/ui/asset/AssetViewModel;-><init>(Landroid/app/Application;Lcom/palmnote/data/repository/AssetRepository;Lcom/palmnote/data/repository/UsageRecordRepository;Lcom/palmnote/data/repository/BillRepository;Lcom/palmnote/data/repository/CategoryConfigRepository;Lcom/palmnote/data/datastore/PreferencesManager;)V
 HSPLcom/palmnote/ui/bills/BillViewModel;-><init>(Landroid/content/Context;Lcom/palmnote/data/repository/BillRepository;Lcom/palmnote/data/repository/BudgetRepository;Lcom/palmnote/data/repository/WalletRepository;Lcom/palmnote/data/repository/AccountBookRepository;Lcom/palmnote/data/repository/CategoryConfigRepository;Lcom/palmnote/data/datastore/PreferencesManager;)V

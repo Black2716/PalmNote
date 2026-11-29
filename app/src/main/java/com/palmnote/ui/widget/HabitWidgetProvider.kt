@@ -383,8 +383,8 @@ open class HabitWidgetProvider : ScopedWidgetProvider() {
         views.setTextViewText(R.id.widget_habit_bar_streak, "${top?.streak ?: 0}")
         // 焦点习惯列：本周 x/7 + 7 格刻度（一周是固定分母，恒画）
         if (top == null) {
-            views.setTextViewText(R.id.widget_habit_bar_top_lbl, context.getString(R.string.widget_asset_dash))
-            views.setTextViewText(R.id.widget_habit_bar_top, context.getString(R.string.widget_asset_dash))
+            views.setTextViewText(R.id.widget_habit_bar_top_lbl, context.getString(R.string.widget_value_placeholder))
+            views.setTextViewText(R.id.widget_habit_bar_top, context.getString(R.string.widget_value_placeholder))
             views.setViewVisibility(R.id.widget_habit_bar_top_ticks, View.GONE)
         } else {
             views.setTextViewText(R.id.widget_habit_bar_top_lbl, top.name)

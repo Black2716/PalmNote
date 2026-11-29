@@ -8,7 +8,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * 演示数据的**本地化层**：演示内容（标题、备注、商户、物品名、清单项…）是固定精品集，
+ * 演示数据的**本地化层**：演示内容（标题、备注、商户、清单项…）是固定精品集，
  * 但其中文文案不能原样出现在英文界面里——否则英文用户看到的是「晨跑 / 罗技 G903 无线鼠标」。
  *
  * 做法：种子写入前把文案按当前应用语言过一遍映射（[EN]）。映射覆盖演示数据里**全部**中文串，
@@ -253,18 +253,6 @@ internal object DemoTexts {
         "示例账本" to "Sample book",
         "默认账本" to "Default book",
 
-        // ── 物品 ──
-        "罗技 G903 无线鼠标" to "Logitech G903 Wireless Mouse",
-        "罗技" to "Logitech",
-        "宜家 MARKUS 椅" to "IKEA MARKUS Chair",
-        "宜家" to "IKEA",
-        "富士 X-T5" to "Fujifilm X-T5",
-        "富士" to "Fujifilm",
-        "机械键盘" to "Mechanical keyboard",
-        "背光 87 键" to "Backlit, 87 keys",
-        "瑜伽垫" to "Yoga mat",
-        "棉质防滑" to "Cotton, non-slip",
-        "亚马逊" to "Amazon",
 
         // ── 钱包 ──
         "微信零钱" to "WeChat Balance",
@@ -339,9 +327,9 @@ internal object DemoTexts {
         "睡眠" to "Sleep",
         "身高" to "Height",
         "下次体检" to "Next checkup",
-        "物品" to "Item",
         "更换日期" to "Last replaced",
         "更换周期" to "Replacement cycle",
+        "用品" to "Supply",
         "目标值" to "Target",
         "当前值" to "Current",
         "起始值" to "Initial",
@@ -390,7 +378,7 @@ internal object DemoTexts {
         "订阅记录" to "Subscriptions",
         "专注" to "Focus",
         "身体记录" to "Body metrics",
-        "物品维护" to "Upkeep",
+        "消耗品维护" to "Consumable upkeep",
         "设定存款目标，记录储蓄进度" to "Set a savings goal and track progress",
         "管理购物清单和预算" to "Manage shopping lists and budgets",
         "管理日常待办事项" to "Manage daily to-dos",
@@ -407,10 +395,10 @@ internal object DemoTexts {
         "管理你的订阅服务" to "Manage your subscriptions",
         "番茄钟专注计时" to "Pomodoro focus timer",
         "记录体重、睡眠与运动，健康看得见" to "Track weight, sleep and exercise — health made visible",
-        "滤芯、牙刷等消耗品的更换周期提醒（区别于「物品」的资产台账）" to
-            "Replacement-cycle reminders for consumables like filters and toothbrushes (distinct from the asset ledger)",
+        "滤芯、牙刷等日常耗材的更换周期提醒" to
+            "Replacement-cycle reminders for everyday consumables like filters and toothbrushes",
 
-        // ── 记账 / 物品：中性样例种子（v16 类型化种子，WealthDemoSeed.kt） ──
+        // ── 记账：中性样例种子（v16 类型化种子，WealthDemoSeed.kt） ──
         "早餐铺" to "Breakfast stall",
         "快餐店" to "Fast-food place",
         "公交" to "Bus",

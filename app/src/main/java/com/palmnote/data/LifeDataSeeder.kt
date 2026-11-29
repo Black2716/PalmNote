@@ -106,7 +106,7 @@ class LifeDataSeeder(
             lifeTemplateSeeds.forEach { recordSynced(it.icon, localizedSeed(it).fieldsConfig) }
             recordSeedVersion()
         } else {
-            // 版本升级新增的内置模板：存量安装按 icon 补插（如「专注」/「身体记录」/「物品维护」）
+            // 版本升级新增的内置模板：存量安装按 icon 补插（如「专注」/「身体记录」/「消耗品维护」）
             val firstSeedDelivery = syncPrefsHasNoFieldBaseline()
             migrateCustomizedTemplateIds(existingTemplates)
             removeRetiredBuiltinTemplates()
@@ -472,10 +472,10 @@ class LifeDataSeeder(
             """["card","list"]""", flowJson("ARCHIVED" to "已归档"),
             """{"allowCrossLink":false,"targetTypes":[]}"""
         ),
-        // ── 18 物品维护（新增 B，§5.3；定案 25）：周期提醒，与「物品」资产台账互补 ──
+        // ── 18 消耗品维护（新增 B，§5.3；定案 25）：周期提醒 ──
         buildTemplate(
-            "物品维护", "计划", "build", "滤芯、牙刷等消耗品的更换周期提醒（区别于「物品」的资产台账）", 18,
-            """[{"key":"item","label":"物品","type":"TEXT","required":true,"showInCard":true,"sortOrder":1},{"key":"boughtAt","label":"更换日期","type":"DATE","required":false,"showInCard":true,"sortOrder":2},{"key":"cycle","label":"更换周期","type":"DURATION","required":false,"unit":"天","showInCard":false,"sortOrder":3},{"key":"photo","label":"照片","type":"IMAGE","showInCard":false,"sortOrder":4}]""",
+            "消耗品维护", "计划", "build", "滤芯、牙刷等日常耗材的更换周期提醒", 18,
+            """[{"key":"item","label":"用品","type":"TEXT","required":true,"showInCard":true,"sortOrder":1},{"key":"boughtAt","label":"更换日期","type":"DATE","required":false,"showInCard":true,"sortOrder":2},{"key":"cycle","label":"更换周期","type":"DURATION","required":false,"unit":"天","showInCard":false,"sortOrder":3},{"key":"photo","label":"照片","type":"IMAGE","showInCard":false,"sortOrder":4}]""",
             """["card","list"]""", flowJson("ARCHIVED" to "已归档"),
             """{"allowCrossLink":false,"targetTypes":[]}"""
         ),

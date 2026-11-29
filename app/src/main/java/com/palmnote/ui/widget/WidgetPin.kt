@@ -83,8 +83,7 @@ object WidgetPin {
     )
 
     /**
-     * 目录分区：**按 App 的功能模块划**（2026-10-21 用户定：「按 app 功能模块分区，物品、账单、生活、
-     * 总览、快捷入口……，分区里面还可以分」）—— 顺序与底部 tab 一致。
+     * 目录分区：按当前 App 功能模块分组（账单、生活、总览、快捷入口），顺序清晰且稳定。
      * **密码本不设分区**：高危隐私，其小组件已整体下线（不再登记任何形态）。
      * 每个分区内的组件（本月记账、总资产…）再各自折叠出「一件主样式 + 多件备选样式」。
      */
@@ -411,9 +410,8 @@ object WidgetPin {
     fun cellsOf(entry: Entry): String = CELLS[entry.providerClass].orEmpty()
 
     /**
-     * 每个形态属于哪个分区（与 [WidgetGroup] 对应，按 App 功能模块划）：
-     * - 账单：本月记账、总资产、订阅提醒（都是钱的事）；
-     * - 物品：物品分布；
+     * 每个形态属于哪个分区（与 [WidgetGroup] 对应）：
+     * - 账单：本月记账、总资产、订阅提醒；
      * - 生活：待办、打卡、计数器、接下来；
      * - 总览 / 快捷入口：各自一件组件（密码本不参与，其小组件已下线）。
      */
@@ -465,7 +463,7 @@ object WidgetPin {
      * 分组顺序 = [WidgetGroup] 声明顺序，组内组件顺序 = 目录里的先后。
      */
     /**
-     * 画廊默认顺序（2026-10-24 稿序）：物品分布 → 本月记账 → 净资产 + 快捷入口（2×2 对）→
+     * 画廊按账单与生活场景排列：本月记账 → 净资产 + 快捷入口（2×2 对）→
      * 订阅提醒 → 待办 → 打卡 → 概览 → 计数 → 接下来。覆盖旧的「通栏全在前」排序 ——
      * 稿 §5 里 2×2 是成对夹在 4×2 中间的,按尺寸分组反而对不上稿。
      */
@@ -497,7 +495,6 @@ object WidgetPin {
         R.string.widget_next_up_title to R.string.widget_next_up_title_short,
         R.string.widget_todo_title to R.string.widget_todo_title_short,
         R.string.widget_counter_title to R.string.widget_counter_title_short,
-        R.string.widget_asset_title to R.string.widget_asset_title_short,
         R.string.widget_subscription_title to R.string.widget_subscription_title_short,
         R.string.widget_habit_title to R.string.widget_habit_title_short,
     )

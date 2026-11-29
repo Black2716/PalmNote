@@ -437,7 +437,7 @@ fun DashboardScreen(
                             // 错峰入场，动画规格与各页共用的 AnimatedCard 一致
                             // （340ms FastOutSlowIn、20dp 上滑）。间隔取 100ms = AnimatedCard
                             // 50ms × 2：观感快慢取决于「间隔 ÷ 卡片高度」的扫过速度，首页单卡
-                            // 约为物品列表行的两倍高，间隔同步放倍后两种页面扫过速度一致。
+                            // 约为常规列表行的两倍高，间隔同步放倍后两种页面扫过速度一致。
                             // 不直接套 AnimatedCard：拖拽置顶的 zIndex 依赖本层 Box 的父子作用域。
                             // 无 NavHost 转场：内容动画独占入场，不被叠加掩盖。
                             // 游行只在会话首次进首页跑（firstEntrance 组合期定格见上）；

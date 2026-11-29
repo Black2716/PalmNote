@@ -154,7 +154,7 @@ class MainActivity : AppCompatActivity() {
         applyNightModeFromPrefs()
         // 必须在 super.onCreate() 之前：install 之后系统才会接管启动画面（Android 12+ 原生，
         // 低版本由 androidx 兼容库模拟）。保持条件见 AppStartupState：首页首帧数据到齐
-        // 或超时（1000ms，从进程启动算）就放行 —— 不再出现「页面已经在、物品分布卡几秒后才蹦出来」。
+        // 或超时（1000ms，从进程启动算）就放行 —— 不再出现「页面已经在、首页概览卡几秒后才出现」。
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
         splashScreen.setKeepOnScreenCondition { AppStartupState.shouldHoldSplash() }

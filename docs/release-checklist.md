@@ -1,4 +1,4 @@
-# PalmNote Release 版本 APK 打包检查清单
+# PalmNote 1.4.3 Fork Release 版本 APK 打包检查清单
 
 > v1.0 | 2026-08-16 | 每次打 Release 前逐项核对，确保产出的 APK 完整、可安装、可签名、无回归。
 >
@@ -76,7 +76,7 @@
 
 - [ ] 单元测试通过：`./gradlew testDebugUnitTest`（含 Robolectric 迁移测试）
 - [ ] Room schema 与代码一致（CI 已自动校验 `app/schemas` / `core/schemas`）
-- [ ] **真机回归（release 包）：** 安装 release APK，走一遍核心流程——启动、账本、物品、生活、搜索、备份、应用锁、密码本（混淆后必须实测，debug 不混淆无法覆盖）
+- [ ] **真机回归（release 包）：** 安装 release APK，走一遍核心流程——启动、首页、账单与自动记账、生活、搜索、备份、应用锁、密码本；通知/SMS 与无障碍授权各完成一次真机回归（混淆后必须实测，debug 不混淆无法覆盖）
 - [ ] 升级路径：旧版本数据 → 新版本正常迁移
 
 ## 九、发布前最后核对（GitHub Releases）

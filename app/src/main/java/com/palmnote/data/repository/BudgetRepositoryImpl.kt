@@ -36,7 +36,7 @@ import javax.inject.Inject
  * 支出侧同一口径：演示模式只统计**示例账本**的账单（真实账本的账单仍在库里，
  * 不按账本收口就会把用户真实支出算进示例预算），真实模式统计全部账本。
  *
- * 写入在仓库层归一化来源（与 BillRepositoryImpl / AssetRepositoryImpl 的拦截同位）：
+ * 写入在仓库层归一化来源（与 BillRepositoryImpl 的拦截同位）：
  * 真实模式一律 `NONE`；演示模式下新预算标 `USER`，已有的 `SEED` 原样保留。
  */
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)

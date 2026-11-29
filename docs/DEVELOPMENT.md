@@ -1,7 +1,9 @@
 # PalmNote 开发规范手册
 
-> 本文档定义 PalmNote 项目的开发流程、版本管理与发布规范。
+> 本文档定义 Black2716/PalmNote（PalmNote 1.4.3）项目的开发流程、版本管理与发布规范。
 > 所有贡献者（包括作者）必须遵守。
+>
+> **旧模块示例声明：** 此手册最初基于 GPL-3.0 上游开发规范整理，个别资产/物品代码片段、截图名和分类示例是历史资料，不属于 PalmNote 1.4.3 的现行功能。请以仓库实际源码、`docs/工程差异清单.md` 和 `改造说明.md` 为准；不要按历史片段重新引入已移除模块。
 
 ---
 
@@ -1676,7 +1678,7 @@ adb shell dumpsys meminfo com.palmnote
 
 ```bash
 # 1. 克隆项目
-git clone https://github.com/PickGear/PalmNote.git
+git clone https://github.com/Black2716/PalmNote.git
 cd PalmNote
 
 # 2. 配置 local.properties（签名密钥，可选）
@@ -2418,7 +2420,7 @@ git log --format='%ae' | sort -u
 # 1. 在 GitHub Settings → Emails 中开启 "Keep my email addresses private"
 # 2. 获取隐私邮箱格式：ID+username@users.noreply.github.com
 # 3. 修改后续提交的邮箱：
-git config user.email "你的ID+PickGear@users.noreply.github.com"
+git config user.email "你的ID+Black2716@users.noreply.github.com"
 
 # 注意：修改已提交的邮箱需要重写 Git 历史（影响所有 commit SHA）
 # 如果只是后续使用新邮箱，不需要清理历史
@@ -2692,7 +2694,7 @@ git log --all -p --grep="api_key\|secret\|password\|token" --regexp-ignore-case
 # 或下载 jar: https://rtyley.github.io/bfg-repo-cleaner/
 
 # 1. 克隆裸仓库
-git clone --mirror https://github.com/PickGear/PalmNote.git PalmNote-mirror
+git clone --mirror https://github.com/Black2716/PalmNote.git PalmNote-mirror
 cd PalmNote-mirror
 
 # 2. 删除敏感文件
@@ -2718,7 +2720,7 @@ echo "⚠️ 仓库历史已重写，请删除旧 fork 并重新 fork"
 pip install git-filter-repo
 
 # 克隆裸仓库
-git clone --mirror https://github.com/PickGear/PalmNote.git PalmNote-mirror
+git clone --mirror https://github.com/Black2716/PalmNote.git PalmNote-mirror
 cd PalmNote-mirror
 
 # 删除文件
@@ -2801,7 +2803,7 @@ env:
 git config user.email
 
 # 使用 GitHub 隐私邮箱（推荐）
-git config user.email "你的ID+PickGear@users.noreply.github.com"
+git config user.email "你的ID+Black2716@users.noreply.github.com"
 
 # 查看 GitHub 隐私邮箱：
 # GitHub → Settings → Emails → Keep my email addresses private
@@ -3210,3 +3212,8 @@ git push origin --delete feature/xxx
 - 定案入档：详情页热力固定本月不加切月（§14.12(6)）
 
 **待办**：真机验收（四个换头部页面/组件缩放/深链/计时杀进程恢复）→ 合 main。深链剩余扩展位：Todo "+" 按钮直达新建面板需页内信号。
+
+
+## 上游同步说明
+
+本项目由 Black2716/PalmNote 维护。PickGear/PalmNote 仅作为 GPL-3.0 上游来源，不直接把上游 main 合并进本项目；同步前先在独立分支审查上游提交，再逐项移植，并执行 `docs/工程差异清单.md` 中的删减/功能回归检查，尤其验证物品模块仍已移除、自动记账与数据库迁移仍完整。

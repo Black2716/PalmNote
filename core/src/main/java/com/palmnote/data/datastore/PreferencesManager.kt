@@ -104,6 +104,7 @@ class PreferencesManager @Inject constructor(
         /** 合并前的旧键，**只读不写**。键名取自 v1.4.0 发布版，不能改（改了就读不到存量用户的值）。 */
         val LEGACY_BIRTHDAY_ADVANCE_DAYS = intPreferencesKey("birthday_reminder_advance_days")
         val LEGACY_ANNIVERSARY_ADVANCE_DAYS = intPreferencesKey("anniversary_reminder_advance_days")
+        /** 历史版本偏好迁移兼容键；只读旧值，当前设置不再提供该提醒。 */
         val LEGACY_ASSET_EXPIRY_ADVANCE_DAYS = intPreferencesKey("asset_expiry_reminder_advance_days")
         val DAILY_REMINDER_ENABLED = booleanPreferencesKey("daily_reminder_enabled")
         val BILL_REMINDER_ENABLED = booleanPreferencesKey("bill_reminder_enabled")
@@ -115,7 +116,6 @@ class PreferencesManager @Inject constructor(
         val LIFE_TIME_EXPANDED = booleanPreferencesKey("life_time_expanded")
         val LIFE_RECORD_EXPANDED = booleanPreferencesKey("life_record_expanded")
 
-        /** 网格视图物品卡样式：小图（默认，两列密排）/ 大图（图占上半）。全局一套，切换即生效。 */
         val PROFILE_NICKNAME = stringPreferencesKey("profile_nickname")
         val PROFILE_SIGNATURE = stringPreferencesKey("profile_signature")
         val PROFILE_AVATAR = stringPreferencesKey("profile_avatar")
@@ -601,7 +601,7 @@ class PreferencesManager @Inject constructor(
         context.dataStore.edit { it[LIFE_DEMO_SEED_VERSION] = version }
     }
 
-    // ── 演示数据（记账 / 物品）：与生活页同款「已播种 + 版本」双条件 ──
+    // ── 记账演示数据：与生活页同款「已播种 + 版本」双条件 ──
 
     val wealthDemoSeeded: Flow<Boolean> = prefsFlow.map { it[WEALTH_DEMO_SEEDED] ?: false }
 

@@ -544,7 +544,7 @@ internal object WidgetV22 {
     /**
      * 24 段等宽槽位各归哪一段：按量占比切分，累计边界四舍五入。
      * 纯函数（单测直接验「段宽 = 比例」，渲染层比较 ColorFilter 不可靠）。
-     * 原在 AssetWidgetProvider，v22 分段条全族通用后搬到这里；那边留同签名委托。
+     * 供各尺寸 Widget 共用的绘制辅助方法。
      */
     internal fun slotOwners(counts: List<Int>, slots: Int): IntArray {
         val owners = IntArray(slots)
@@ -568,7 +568,7 @@ internal object WidgetV22 {
     /**
      * 分段条：`counts` 各段的量（段宽 = 占比），`colors` 各段颜色（与 counts 同长）。
      * 溢出聚合段由调用方排在末位并给 c6 粉或中性色 —— 颜色是调用方语义，这里只画。
-     * 分组首/末段换圆头、组间 3dp 缝：与 AssetWidgetProvider 的占比条同一套画法。
+     * 分组首/末段换圆头、组间 3dp 缝：与统一占比条绘制规则一致。
      */
     fun bindSeg(context: Context, rv: RemoteViews, counts: List<Int>, colors: List<Int>) {
         if (colors.isEmpty()) return

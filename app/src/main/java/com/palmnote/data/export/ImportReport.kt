@@ -15,7 +15,7 @@ package com.palmnote.data.export
  * - 为了保持账实相符顺手修正了什么（[walletsRecalculated]）
  */
 data class ImportReport(
-    /** 本次真正写入的记录数（物品的使用记录计入物品所属的那次写入，不单独累加）。 */
+    /** 本次真正写入的记录数（生活记录中的子项目计入所属记录，不单独累加）。 */
     val inserted: Int = 0,
 
     /** 因为业务键已存在而跳过的记录数。跳过 = 保留现有数据，绝不覆盖。 */

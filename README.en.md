@@ -6,43 +6,25 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2.21-purple.svg)
 ![API](https://img.shields.io/badge/minSdk-26-brightgreen.svg)
 ![API](https://img.shields.io/badge/targetSdk-34-orange.svg)
-[![Release](https://img.shields.io/github/v/release/PickGear/PalmNote)](https://github.com/PickGear/PalmNote/releases)
-[![CI](https://github.com/PickGear/PalmNote/actions/workflows/ci.yml/badge.svg)](https://github.com/PickGear/PalmNote/actions/workflows/ci.yml)
 
 > **⚠️ Disclaimer:** PalmNote is under active development. You may encounter bugs or incomplete features. Feedback and contributions are welcome!
 
-A local-first life tracking app that combines expense tracking, item management, life planning, and a password vault into one. No registration required — your data is stored locally, all features work offline.
+A local-first life tracking app for expense tracking, life planning and journaling, and a password vault. No account is required. Data stays on-device. With your authorization for notification/SMS access and Accessibility, automatic bookkeeping parses payment events and lets you review them before saving.
 
 ## Screenshots
 
 <table>
-  <tr>
-    <td align="center"><b>Dashboard</b></td>
-    <td align="center"><b>Items</b></td>
-    <td align="center"><b>Bills</b></td>
-  </tr>
-  <tr>
-    <td><img src="screenshots/en/dashboard.jpg" width="240"></td>
-    <td><img src="screenshots/en/asset_list.jpg" width="240"></td>
-    <td><img src="screenshots/en/bill_calendar.jpg" width="240"></td>
-  </tr>
-  <tr>
-    <td align="center"><b>Reports</b></td>
-    <td align="center"><b>Life</b></td>
-    <td align="center"><b>Import / Export</b></td>
-  </tr>
-  <tr>
-    <td><img src="screenshots/en/bill_stats.jpg" width="240"></td>
-    <td><img src="screenshots/en/life_template_manage.jpg" width="240"></td>
-    <td><img src="screenshots/en/bill_import.jpg" width="240"></td>
-  </tr>
+  <tr><td align="center"><b>Dashboard</b></td><td align="center"><b>Bills</b></td><td align="center"><b>Life</b></td></tr>
+  <tr><td><img src="screenshots/en/dashboard.jpg" width="240"></td><td><img src="screenshots/en/bill_calendar.jpg" width="240"></td><td><img src="screenshots/en/life_template_manage.jpg" width="240"></td></tr>
+  <tr><td align="center"><b>Reports</b></td><td align="center"><b>Import / Export</b></td><td align="center"><b>Bill calendar</b></td></tr>
+  <tr><td><img src="screenshots/en/bill_stats.jpg" width="240"></td><td><img src="screenshots/en/bill_import.jpg" width="240"></td><td><img src="screenshots/en/bill_calendar.jpg" width="240"></td></tr>
 </table>
 
 ## Download
 
-[![GitHub Release](https://img.shields.io/github/v/release/PickGear/PalmNote?label=Latest)](https://github.com/PickGear/PalmNote/releases/latest)
+[![GitHub Release](https://img.shields.io/github/v/release/Black2716/PalmNote?label=Latest)](https://github.com/Black2716/PalmNote/releases/latest)
 
-Grab the latest APK from [Releases](https://github.com/PickGear/PalmNote/releases), or build it yourself.
+Grab the latest APK from [Releases](https://github.com/Black2716/PalmNote/releases), or build it yourself.
 
 ## Changelog
 
@@ -56,13 +38,8 @@ See [CHANGELOG.md](CHANGELOG.md).
 - Drag-and-drop card reordering, show/hide customization
 - First-run onboarding (feature tour + data-safety notice)
 
-### 📦 Item Management
-- Item logging, categorization, status tracking (owned/idle/sold/lost/retired)
-- Usage records, daily average cost calculation
-- Warranty/insurance/maintenance reminders
-- Linked bills and image attachments
-
 ### 💰 Expense Tracking
+- Automatically captures payment notifications or debit SMS; parsed results can be reviewed and edited in an Accessibility confirmation prompt before saving (system permissions are opt-in)
 - Multi-ledger, multi-wallet management
 - Income/expense categories, budget settings, monthly/yearly reports
 - Calendar view, advanced filtering
@@ -71,7 +48,7 @@ See [CHANGELOG.md](CHANGELOG.md).
 - Home screen widget
 
 ### 🌿 Life Module
-- **Plans**: Savings goals, shopping lists, travel plans, reading lists, study plans, to-do tasks
+- **Plans**: Savings goals, shopping lists, travel plans, reading lists, study plans, to-do tasks, consumable upkeep
 - **Time**: Countdowns, day counters, birthdays, anniversaries
 - **Records**: Habit tracking (heatmap), mood journal (calendar + trend chart), diary, focus timer, subscription management
 - **Cross-module**: Custom templates, cross-module linking, achievement badges
@@ -143,7 +120,7 @@ app/                       # Application module (namespace: com.palmnote.app)
 ├── src/main/java/com/palmnote/
 │   ├── data/              # Backup/import-export/repository impls/worker
 │   ├── feature/           # Password vault (field-level encryption) + usecases
-│   ├── ui/                # Business UI: asset/bills/dashboard/life/settings/search/navigation/backup
+│   ├── ui/                # Business UI: bills/dashboard/life/settings/search/navigation/backup
 │   └── PalmNoteApp.kt     # Application class
 ├── src/main/res/          # App resources (incl. string keys shared with core)
 └── schemas/               # VaultDatabase Room schema (v1-v4)
@@ -156,7 +133,7 @@ app/                       # Application module (namespace: com.palmnote.app)
 
 ```bash
 # Clone the repository
-git clone https://github.com/PickGear/PalmNote.git
+git clone https://github.com/Black2716/PalmNote.git
 
 # Open in Android Studio or build from command line
 ./gradlew assembleDebug
@@ -201,14 +178,14 @@ PalmNote is fully local, and the following limitations are the direct cost of it
 - **This device is the only copy**: records cannot be recovered after uninstalling or clearing data — there is no cloud.
 - **Backups are up to you**: automatic backup is built in (off by default; enable it in Settings → Data & Backup) alongside manual backup. The backup location is configurable (e.g. a cloud-sync folder). Please confirm backup status regularly.
 - **The master password cannot be recovered**: it protects both the vault and encrypted backups; if forgotten, no one can restore them.
-- **No in-app updates**: download new versions from [Releases](https://github.com/PickGear/PalmNote/releases) and install over the old one.
+- **No in-app updates**: download new versions from [Releases](https://github.com/Black2716/PalmNote/releases) and install over the old one.
 - **Parse, don't guess**: bill files with missing fields or unmatched categories are marked for review on the import page instead of being silently filled with guesses.
 - **Still a work in progress**: widgets, the Life module, other modules and Settings are not fully complete yet; a basic feature-complete state is expected in v1.5. Treat the current release as self-use / early-access.
 
 ## Contributing
 
-- Report bugs or request features → [Issues](https://github.com/PickGear/PalmNote/issues)
-- Submit code → [Pull Requests](https://github.com/PickGear/PalmNote/pulls)
+- Report bugs or request features → [Issues](https://github.com/Black2716/PalmNote/issues)
+- Submit code → [Pull Requests](https://github.com/Black2716/PalmNote/pulls)
 - Contribution guidelines → [CONTRIBUTING.md](CONTRIBUTING.md)
 - Security vulnerability reporting → [SECURITY.md](SECURITY.md)
 - Community code of conduct → [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
@@ -225,4 +202,4 @@ The software is provided "as is", without warranty of any kind; the developer is
 
 ## Contact
 
-- GitHub Issues: https://github.com/PickGear/PalmNote/issues
+- GitHub Issues: https://github.com/Black2716/PalmNote/issues

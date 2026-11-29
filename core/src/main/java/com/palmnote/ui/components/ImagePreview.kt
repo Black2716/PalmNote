@@ -150,7 +150,7 @@ fun AppImagePreview(
                     onClick = {
                         scope.launch {
                             if (onSaveImage(pagerState.currentPage)) {
-                                snackbarHostState.showSnackbar(context.getString(R.string.asset_saved_to_album))
+                                snackbarHostState.showSnackbar(context.getString(R.string.image_saved_to_album))
                             }
                         }
                     },
@@ -170,7 +170,7 @@ fun AppImagePreview(
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        stringResource(R.string.asset_save_to_phone),
+                        stringResource(R.string.image_save_to_phone),
                         fontWeight = FontWeight.Medium,
                         fontSize = 14.sp,
                         color = MaterialTheme.colorScheme.onSurface

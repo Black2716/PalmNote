@@ -126,7 +126,6 @@ object BuiltinFieldText {
         "运动" to "Exercise",
         "身高" to "Height",
         "下次体检" to "Next checkup",
-        "物品" to "Item",
         "更换日期" to "Replaced on",
         "更换周期" to "Replace every",
         "目标值" to "Target",
