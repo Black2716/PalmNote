@@ -134,6 +134,7 @@ class PalmNoteApp : Application(), Configuration.Provider {
             // 旧版本把备份写在应用专属外部存储（可被文件管理器读取），迁移到内部存储后旧文件不再外露
             BackupManager.migrateLegacyExternalBackups(this@PalmNoteApp)
             lifeDataSeeder.seedIfEmpty()
+            com.palmnote.data.UserPlanImporter.importIfNeeded(this@PalmNoteApp, database)
             // 演示数据同样在**启动时**保证最新：模板播完后调用；改过示例内容（SEED_VERSION +1）
             // 即自动重播种，不必等用户进生活页、也不必手动开关演示模式。
             demoDataSeeder.ensureSeeded(preferencesManager)

@@ -5,7 +5,6 @@ import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.palmnote.data.db.AppDatabase
 import com.palmnote.data.db.entity.AccountBook
-import com.palmnote.data.db.entity.Asset
 import com.palmnote.data.db.entity.Bill
 import com.palmnote.data.db.entity.Wallet
 import com.palmnote.domain.model.BillType
@@ -26,7 +25,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * 「删除xx（连同账单/物品）」三个级联入口的回收站验收：真实 Repository 跑在 in-memory Room 上。
+ * 「删除xx（连同账单）」三个级联入口的回收站验收：真实 Repository 跑在 in-memory Room 上。
  *
  * 2026-10-11 回收站覆盖度审计发现的三个硬删漏洞，这里逐个钉死回归：
  * - 钱包管理「删除钱包（连同账单）」此前直调 `billDao.deleteByWallet`，账单无法恢复；
@@ -42,7 +41,6 @@ class CascadeDeleteRecycleBinTest {
     private lateinit var billRepo: BillRepositoryImpl
     private lateinit var walletRepo: WalletRepositoryImpl
     private lateinit var bookRepo: AccountBookRepositoryImpl
-    private lateinit var assetRepo: AssetRepositoryImpl
 
     @Before
     fun setUp() {
@@ -59,10 +57,6 @@ class CascadeDeleteRecycleBinTest {
             com.palmnote.data.event.EventBusImpl(), com.palmnote.data.repository.demoOffPrefs()
         )
         bookRepo = AccountBookRepositoryImpl(db.accountBookDao(), billRepo, db, context, com.palmnote.data.repository.demoOffPrefs())
-        assetRepo = AssetRepositoryImpl(
-            db.assetDao(), db.assetRecycleBinDao(), db,
-            com.palmnote.data.event.EventBusImpl(), com.palmnote.data.repository.demoOffPrefs()
-        )
     }
 
     @After
@@ -137,28 +131,6 @@ class CascadeDeleteRecycleBinTest {
         val bin = db.billRecycleBinDao().getAll().first()
         assertEquals("该账本的账单全部进回收站", listOf(b1), bin.map { it.originalId })
         assertEquals("账单表只剩别的账本的", listOf(b2), billRepo.getAllBills().first().map { it.id })
-    }
-
-    // ── 物品按分类删除 ──
-
-    @Test
-    fun `deleteByCategory recycles only that category and is restorable`() = runBlocking {
-        val a1 = db.assetDao().insertAsset(Asset(name = "牛奶", category = "食品"))
-        val a2 = db.assetDao().insertAsset(Asset(name = "酸奶", category = "食品"))
-        val a3 = db.assetDao().insertAsset(Asset(name = "耳机", category = "数码"))
-
-        assetRepo.deleteByCategory("食品")
-
-        assertNull(db.assetDao().getAssetById(a1))
-        assertNull(db.assetDao().getAssetById(a2))
-        assertNotNull("别的分类不能被误伤", db.assetDao().getAssetById(a3))
-
-        val bin = db.assetRecycleBinDao().getAll().first()
-        assertEquals("该分类的物品全部进回收站", setOf(a1, a2), bin.map { it.originalId }.toSet())
-
-        assetRepo.restoreAsset(bin.single { it.originalId == a1 }.id)
-        assertNotNull("回收站恢复后物品要回来", db.assetDao().getAssetById(a1))
-        assertTrue("恢复后回收站里该物品的行要清掉", db.assetRecycleBinDao().getAll().first().none { it.originalId == a1 })
     }
 
     private companion object {

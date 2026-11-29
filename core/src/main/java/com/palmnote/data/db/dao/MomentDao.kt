@@ -1,4 +1,4 @@
-﻿package com.palmnote.data.db.dao
+package com.palmnote.data.db.dao
 
 import androidx.room.*
 import com.palmnote.data.db.entity.Moment
@@ -9,13 +9,10 @@ interface MomentDao {
     @Query("SELECT * FROM moments ORDER BY isPinned DESC, timestamp DESC")
     fun getAllMoments(): Flow<List<Moment>>
 
+
     @Query("SELECT * FROM moments WHERE id = :id")
     suspend fun getMomentById(id: Long): Moment?
-
-    @Query("SELECT * FROM moments WHERE linkedAssetId = :assetId ORDER BY timestamp DESC")
-    fun getMomentsByAsset(assetId: Long): Flow<List<Moment>>
-
-    @Query("SELECT * FROM moments WHERE linkedAnniversaryId = :anniversaryId ORDER BY timestamp DESC")
+@Query("SELECT * FROM moments WHERE linkedAnniversaryId = :anniversaryId ORDER BY timestamp DESC")
     fun getMomentsByAnniversary(anniversaryId: Long): Flow<List<Moment>>
 
     @Query("SELECT * FROM moments WHERE tags LIKE '%' || :tag || '%' ORDER BY timestamp DESC")

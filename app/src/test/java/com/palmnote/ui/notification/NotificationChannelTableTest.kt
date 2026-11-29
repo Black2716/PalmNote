@@ -34,7 +34,6 @@ class NotificationChannelTableTest {
                 "life_bill",
                 "bill_budget",
                 "life_countdown",
-                "life_asset",
                 "life_events",
                 "life_subscription",
                 "life_general"

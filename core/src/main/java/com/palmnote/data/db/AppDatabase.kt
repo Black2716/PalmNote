@@ -8,26 +8,21 @@ import com.palmnote.data.db.dao.*
 import com.palmnote.data.db.entity.*
 
 @Database(
-    entities = [
-        Asset::class, Bill::class, Anniversary::class,
-        Moment::class, CategoryMapping::class, UsageRecord::class, Budget::class,
+    entities = [        Bill::class, Anniversary::class,
+        Moment::class, Budget::class,
         RecurringTemplate::class, CategoryConfig::class, CustomTag::class, Wallet::class,
         AccountBook::class, PlanList::class, PlanListItem::class, Plan::class,
         LifeTemplate::class, LifeItem::class, CrossLink::class, Achievement::class,
         LifeReport::class, TodoItem::class, LifeMoment::class, MoodDiary::class, FocusRecord::class,
-        BillRecycleBin::class, AssetRecycleBin::class, FieldValue::class, LifeRecycleBin::class
+        BillRecycleBin::class, FieldValue::class, LifeRecycleBin::class
     ],
-    version = 21,
+    version = 24,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
-abstract class AppDatabase : RoomDatabase() {
-    abstract fun assetDao(): AssetDao
-    abstract fun billDao(): BillDao
+abstract class AppDatabase : RoomDatabase() {    abstract fun billDao(): BillDao
     abstract fun anniversaryDao(): AnniversaryDao
     abstract fun momentDao(): MomentDao
-    abstract fun categoryMappingDao(): CategoryMappingDao
-    abstract fun usageRecordDao(): UsageRecordDao
     abstract fun budgetDao(): BudgetDao
     abstract fun recurringTemplateDao(): RecurringTemplateDao
     abstract fun categoryConfigDao(): CategoryConfigDao
@@ -49,9 +44,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun lifeMomentDao(): LifeMomentDao
     abstract fun fieldValueDao(): FieldValueDao
 
-    abstract fun billRecycleBinDao(): BillRecycleBinDao
-    abstract fun assetRecycleBinDao(): AssetRecycleBinDao
-    abstract fun lifeRecycleBinDao(): LifeRecycleBinDao
+    abstract fun billRecycleBinDao(): BillRecycleBinDao    abstract fun lifeRecycleBinDao(): LifeRecycleBinDao
 
     companion object {
         const val DATABASE_NAME = "palmnote_db"

@@ -49,7 +49,6 @@ class PreferencesManager @Inject constructor(
          * 同一期同一严重度只提醒一次，跨期或升级（达阈值→超支）才再提醒。
          */
         val BUDGET_ALERT_NOTIFIED = stringPreferencesKey("budget_alert_notified")
-        val ASSET_VIEW_MODE = booleanPreferencesKey("asset_view_mode")
         val DASHBOARD_CARD_CONFIGS = stringPreferencesKey("dashboard_card_configs")
         val LIFE_DEMO_MODE = booleanPreferencesKey("life_demo_mode")
         val LIFE_LAST_TEMPLATE_ID = longPreferencesKey("life_last_template_id")
@@ -108,7 +107,6 @@ class PreferencesManager @Inject constructor(
         val LEGACY_ASSET_EXPIRY_ADVANCE_DAYS = intPreferencesKey("asset_expiry_reminder_advance_days")
         val DAILY_REMINDER_ENABLED = booleanPreferencesKey("daily_reminder_enabled")
         val BILL_REMINDER_ENABLED = booleanPreferencesKey("bill_reminder_enabled")
-        val ASSET_EXPIRY_REMINDER_ENABLED = booleanPreferencesKey("asset_expiry_reminder_enabled")
         val DAILY_REMINDER_HOUR = intPreferencesKey("daily_reminder_hour")
         val DAILY_REMINDER_MINUTE = intPreferencesKey("daily_reminder_minute")
         val BIOMETRIC_ENABLED = booleanPreferencesKey("biometric_enabled")
@@ -116,12 +114,8 @@ class PreferencesManager @Inject constructor(
         val LIFE_PLAN_EXPANDED = booleanPreferencesKey("life_plan_expanded")
         val LIFE_TIME_EXPANDED = booleanPreferencesKey("life_time_expanded")
         val LIFE_RECORD_EXPANDED = booleanPreferencesKey("life_record_expanded")
-        val ASSET_PANEL_EXPANDED = booleanPreferencesKey("asset_panel_expanded")
 
         /** 网格视图物品卡样式：小图（默认，两列密排）/ 大图（图占上半）。全局一套，切换即生效。 */
-        const val ASSET_GRID_STYLE_SMALL = "small"
-        const val ASSET_GRID_STYLE_LARGE = "large"
-        val ASSET_GRID_CARD_STYLE = stringPreferencesKey("asset_grid_card_style")
         val PROFILE_NICKNAME = stringPreferencesKey("profile_nickname")
         val PROFILE_SIGNATURE = stringPreferencesKey("profile_signature")
         val PROFILE_AVATAR = stringPreferencesKey("profile_avatar")
@@ -205,7 +199,6 @@ class PreferencesManager @Inject constructor(
     val budgetReminderEnabled: Flow<Boolean> = prefsFlow.map { it[BUDGET_REMINDER_ENABLED] ?: true }
     /** 预算系统通知开关（默认开）。 */
     val budgetNotifyEnabled: Flow<Boolean> = prefsFlow.map { it[BUDGET_NOTIFY_ENABLED] ?: true }
-    val assetViewMode: Flow<Boolean> = prefsFlow.map { it[ASSET_VIEW_MODE] ?: false }
 
     suspend fun setThemeMode(mode: String) {
         // 同步镜像给启动窗口用（见 themeModeForSplash）：DataStore 是异步的，MainActivity
@@ -236,10 +229,6 @@ class PreferencesManager @Inject constructor(
         val raw = kotlinx.serialization.json.Json.encodeToString(map)
         context.dataStore.edit { it[BUDGET_ALERT_NOTIFIED] = raw }
     }
-    suspend fun setAssetViewMode(isGrid: Boolean) {
-        context.dataStore.edit { it[ASSET_VIEW_MODE] = isGrid }
-    }
-
     val calendarSyncEnabled: Flow<Boolean> = prefsFlow.map { it[CALENDAR_SYNC_ENABLED] ?: false }
 
     suspend fun setCalendarSyncEnabled(enabled: Boolean) {
@@ -708,12 +697,6 @@ class PreferencesManager @Inject constructor(
         context.dataStore.edit { it[REMINDER_ADVANCE_DAYS] = days }
     }
 
-    val assetExpiryReminderEnabled: Flow<Boolean> = prefsFlow.map { it[ASSET_EXPIRY_REMINDER_ENABLED] ?: true }
-
-    suspend fun setAssetExpiryReminderEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[ASSET_EXPIRY_REMINDER_ENABLED] = enabled }
-    }
-
     val dailyReminderEnabled: Flow<Boolean> = prefsFlow.map { it[DAILY_REMINDER_ENABLED] ?: true }
 
     suspend fun setDailyReminderEnabled(enabled: Boolean) {
@@ -763,37 +746,6 @@ class PreferencesManager @Inject constructor(
     suspend fun setLifeRecordExpanded(v: Boolean) {
         context.dataStore.edit { it[LIFE_RECORD_EXPANDED] = v }
     }
-    // 资产汇总卡面板展开/收起状态（默认展开）。prefsState 是 Application 启动即加载的
-    // StateFlow，读取 assetPanelExpandedInitial 可同步拿到当前持久化值，供页面首帧初始化。
-    val assetPanelExpanded: Flow<Boolean> = prefsFlow.map { it[ASSET_PANEL_EXPANDED] ?: true }
-    val assetPanelExpandedInitial: Boolean get() = prefsState.value[ASSET_PANEL_EXPANDED] ?: true
-    suspend fun setAssetPanelExpanded(expanded: Boolean) {
-        context.dataStore.edit { it[ASSET_PANEL_EXPANDED] = expanded }
-    }
-
-    /**
-     * 网格视图物品卡样式（[ASSET_GRID_STYLE_SMALL] / [ASSET_GRID_STYLE_LARGE]）。
-     *
-     * 只有网格视图读它；列表视图的卡片形态固定，不跟这个开关走。
-     * 存字符串而不是布尔：以后加第三种样式不用改键名，也不用迁移已存的用户选择。
-     */
-    val assetGridCardStyle: Flow<String> =
-        prefsFlow.map { it[ASSET_GRID_CARD_STYLE] ?: ASSET_GRID_STYLE_SMALL }
-
-    /**
-     * 首帧用的同步快照（同 [assetPanelExpandedInitial] 的做法）。
-     *
-     * 从设置页返回物品页时，`stateIn` 的初始值若写死「小图」，第一帧会先按小图画一遍、
-     * 下一帧才切成真正选中的大图——整屏卡片当场跳一下。prefsState 在 Application 启动时就已加载，
-     * 这里直接读它，首帧即正确。
-     */
-    val assetGridCardStyleInitial: String
-        get() = prefsState.value[ASSET_GRID_CARD_STYLE] ?: ASSET_GRID_STYLE_SMALL
-
-    suspend fun setAssetGridCardStyle(style: String) {
-        context.dataStore.edit { it[ASSET_GRID_CARD_STYLE] = style }
-    }
-
     val profileNickname: Flow<String> = prefsFlow.map { it[PROFILE_NICKNAME] ?: "" }
     val profileSignature: Flow<String> = prefsFlow.map { it[PROFILE_SIGNATURE] ?: "" }
     val profileAvatar: Flow<String> = prefsFlow.map { it[PROFILE_AVATAR] ?: "Spa" }

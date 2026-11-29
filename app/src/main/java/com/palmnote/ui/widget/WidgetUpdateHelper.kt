@@ -93,12 +93,6 @@ object WidgetUpdateHelper {
         sendFamily(LifeCounterWidgetProvider::class.java)
         refreshDashboardWidgets()
     }
-
-    fun refreshAssetWidgets() {
-        sendFamily(AssetWidgetProvider::class.java)
-        refreshDashboardWidgets()
-    }
-
     /** 净资产（含隐私眼睛切换后的刷新）。 */
     fun refreshNetWorthWidgets() {
         sendFamily(NetWorthWidgetProvider::class.java)

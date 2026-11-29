@@ -8,11 +8,9 @@ import com.palmnote.data.datastore.PreferencesManager
 import com.palmnote.data.db.AppDatabase
 import com.palmnote.data.db.entity.AccountBook
 import com.palmnote.data.db.entity.Anniversary
-import com.palmnote.data.db.entity.Asset
 import com.palmnote.data.db.entity.Bill
 import com.palmnote.data.db.entity.Budget
 import com.palmnote.data.db.entity.CategoryConfig
-import com.palmnote.data.db.entity.CategoryMapping
 import com.palmnote.data.db.entity.LifeItem
 import com.palmnote.data.db.entity.LifeTemplate
 import com.palmnote.data.db.entity.Moment
@@ -121,18 +119,7 @@ class ExchangeRoundTripTest {
             db.budgetDao().insertBudget(Budget.total(BudgetPeriod.MONTH, 300_000))
             seedCategoryBudget()
             db.categoryConfigDao().insert(CategoryConfig(type = "BILL_EXPENSE", name = "餐饮"))
-            db.categoryMappingDao().insertMapping(CategoryMapping(assetCategory = "数码", billCategory = "电子"))
 
-            val imgDir = File(context.filesDir, "images").apply { mkdirs() }
-            val img = File(imgDir, "rt_test.jpg").apply { writeBytes(ByteArray(64) { 7 }) }
-            // Windows 下 absolutePath 含反斜杠，手拼 JSON 会造出非法转义——按 JSON 规则转义
-            val escapedPath = img.absolutePath.replace("\\", "\\\\")
-            db.assetDao().insertAsset(
-                Asset(
-                    name = "相机", category = "数码", purchasePrice = 100_000,
-                    images = """["$escapedPath"]"""
-                )
-            )
 
             db.anniversaryDao().insertAnniversary(Anniversary(title = "结婚纪念日", solarDate = ts(2027, 5, 20)))
             db.momentDao().insertMoment(Moment(content = "今天天气不错", mood = "开心"))
@@ -246,18 +233,6 @@ class ExchangeRoundTripTest {
         assertEquals(0.9, category.reminderThreshold, 0.0001)
         assertEquals(false, category.reminderEnabled)
         assertEquals(1, fresh.categoryConfigDao().getAllCategories().first().size)
-        assertEquals(1, fresh.categoryMappingDao().getAllMappings().first().size)
-    }
-
-    private suspend fun assertAssetImages(fresh: AppDatabase) {
-        val assets = fresh.assetDao().getAllAssets().first()
-        assertEquals(1, assets.size)
-        assertEquals("相机", assets[0].name)
-        assertEquals(100_000, assets[0].purchasePrice)
-        val imgJson = assets[0].images
-        assertTrue("图片引用不应为空", imgJson.isNotBlank())
-        val localImg = File(imgJson.removeSurrounding("[\"", "\"]"))
-        assertTrue("回填的图片应真实存在", localImg.exists())
     }
 
     private suspend fun assertLife(fresh: AppDatabase) {
@@ -287,7 +262,6 @@ class ExchangeRoundTripTest {
             val wallets = fresh.walletDao().getAllWallets().first().sortedBy { it.id }
             assertBills(fresh, cashId = wallets[0].id, wechatId = wallets[1].id)
             assertBudgetAndCategories(fresh)
-            assertAssetImages(fresh)
             assertLife(fresh)
 
             // 判重演练：同一包再导入一次应全部跳过、零重复

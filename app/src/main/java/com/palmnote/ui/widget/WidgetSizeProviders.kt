@@ -100,20 +100,9 @@ class SubscriptionBar : SubscriptionWidgetProvider()
 /** 订阅 4×4（v37 档）。 */
 class SubscriptionTall : SubscriptionWidgetProvider()
 
-// ── 物品 ──
-
-/** 物品 2×2（v37 档）。 */
-class AssetSquare : AssetWidgetProvider()
-
-/** 物品 4×1（v37 档）。 */
-class AssetBar : AssetWidgetProvider()
-
-/** 物品 4×4（v37 档）。 */
-class AssetTall : AssetWidgetProvider()
-
 // ── 快捷入口（基类即 2×2 档） ──
 
-/** 快捷入口 4×2 八格（v37 档）。 */
+/** 快捷入口 4×2 七格（v37 档）。 */
 class ShortcutsFull : ShortcutsWidgetProvider()
 
 /** 快捷入口 4×1 四格横排（v37 档）。 */

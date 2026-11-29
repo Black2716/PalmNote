@@ -50,13 +50,11 @@ class WealthDemoGraduationTest {
         seeder = WealthDemoSeeder(
             context = context,
             billDao = db.billDao(),
-            assetDao = db.assetDao(),
             walletDao = db.walletDao(),
             budgetDao = db.budgetDao(),
-            bookDao = db.accountBookDao(),
             accountBookDao = db.accountBookDao(),
             billRecycleBinDao = db.billRecycleBinDao(),
-            assetRecycleBinDao = db.assetRecycleBinDao()
+
         )
         every { prefs.lifeDemoMode } returns flowOf(true)
     }
@@ -121,54 +119,21 @@ class WealthDemoGraduationTest {
         assertNull(db.billDao().getBillById(mineId))
     }
 
-    private fun userAsset() = com.palmnote.data.db.entity.Asset(
-        name = "我的演示物品",
-        category = "数码",
-        purchasePrice = 1000L,
-        acquisitionDate = System.currentTimeMillis(),
-        isDemo = true,
-        demoOrigin = com.palmnote.domain.model.DemoOrigin.USER
-    )
-
     private fun userWallet() = com.palmnote.data.db.entity.Wallet(
-        name = "我的演示钱包",
-        type = "CASH",
-        isDemo = true,
+        name = "我的演示钱包", type = "CASH", isDemo = true,
         demoOrigin = com.palmnote.domain.model.DemoOrigin.USER
     )
 
     @Test
-    fun `关闭演示时演示期自建的物品与钱包毕业为真实行`() = runBlocking {
+    fun `关闭演示时演示期自建钱包毕业为真实行`() = runBlocking {
         db.accountBookDao().insertBook(AccountBook(name = "我的账本", isDefault = true))
         seeder.reseed(prefs)
-
-        val assetId = db.assetDao().insertAsset(userAsset())
         val walletId = db.walletDao().insert(userWallet())
-        assertEquals("毕业询问计数应覆盖物品与钱包", 2, seeder.countUserRows())
-
+        assertEquals(1, seeder.countUserRows())
         val result = seeder.clearAll(prefs, keepUserCreated = true)
-
-        val asset = db.assetDao().getAssetById(assetId)!!
-        assertTrue("毕业物品应变成真实行", !asset.isDemo)
-        assertEquals("毕业物品来源应为 NONE", com.palmnote.domain.model.DemoOrigin.NONE, asset.demoOrigin)
         val wallet = db.walletDao().getWalletById(walletId)!!
-        assertTrue("毕业钱包应变成真实行", !wallet.isDemo)
-        assertEquals("毕业钱包来源应为 NONE", com.palmnote.domain.model.DemoOrigin.NONE, wallet.demoOrigin)
-        assertEquals("毕业结果计入保留数", 2, result.kept)
-        assertEquals("示例种子照常清理（USER 不占移除数）", 0, db.assetDao().countDemoAssets())
-    }
-
-    @Test
-    fun `选一并删除时演示期自建的物品与钱包清掉`() = runBlocking {
-        db.accountBookDao().insertBook(AccountBook(name = "我的账本", isDefault = true))
-        seeder.reseed(prefs)
-
-        val assetId = db.assetDao().insertAsset(userAsset())
-        val walletId = db.walletDao().insert(userWallet())
-        val result = seeder.clearAll(prefs, keepUserCreated = false)
-
-        assertNull("演示期自建物品应被清掉", db.assetDao().getAssetById(assetId))
-        assertNull("演示期自建钱包应被清掉", db.walletDao().getWalletById(walletId))
-        assertEquals("一并删除不计保留数", 0, result.kept)
+        assertTrue(!wallet.isDemo)
+        assertEquals(com.palmnote.domain.model.DemoOrigin.NONE, wallet.demoOrigin)
+        assertEquals(1, result.kept)
     }
 }

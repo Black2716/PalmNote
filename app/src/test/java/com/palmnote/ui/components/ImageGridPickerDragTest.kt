@@ -73,12 +73,12 @@ class ImageGridPickerDragTest {
             com.palmnote.ui.theme.PalmNoteTheme {
                 Box(Modifier.width(320.dp)) {
                     ImageGridPicker(
-                        title = "物品图片",
+                        title = "图片附件",
                         images = paths,
                         accentColor = Color(0xFF0891B2),
                         hint = "",
-                        cropPurpose = CropPurpose.ASSET,
-                        additionalCropPurpose = CropPurpose.ASSET_DETAIL,
+                        cropPurpose = CropPurpose.BILL,
+                        additionalCropPurpose = CropPurpose.BILL,
                         firstSlotLabel = "首图",
                         otherSlotLabel = "附件",
                         independentCoverSlot = true,

@@ -49,6 +49,7 @@ fun SettingsScreen(
     onNavigateBack: () -> Unit = {},
     onNavigateToGeneral: () -> Unit = {},
     onNavigateToReminder: () -> Unit = {},
+    onNavigateToAutoBill: () -> Unit = {},
     onNavigateToManageCategory: () -> Unit = {},
     onNavigateToDataStorage: () -> Unit = {},
     onNavigateToWidget: () -> Unit = {},
@@ -139,10 +140,6 @@ fun SettingsScreen(
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
                             // 统计条用设置页多巴胺装饰色（视觉节奏；归属语义见各模块页）
                             StatItemSmall(
-                                Icons.Outlined.Inventory2, "${state.assetCount}",
-                                stringResource(R.string.settings_items), DopamineSky
-                            )
-                            StatItemSmall(
                                 Icons.Outlined.Flag, "${state.goalCount}",
                                 stringResource(R.string.settings_goals), DopamineCoral
                             )
@@ -175,6 +172,14 @@ fun SettingsScreen(
                             subtitle = stringResource(R.string.settings_appearance_subtitle),
                             tint = DopamineCoral,
                             onClick = onNavigateToGeneral
+                        )
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 52.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                        SettingsMenuItem(
+                            icon = Icons.Outlined.Notifications,
+                            title = stringResource(R.string.auto_bill_settings_entry),
+                            subtitle = stringResource(R.string.auto_bill_settings_intro),
+                            tint = DopamineSky,
+                            onClick = onNavigateToAutoBill
                         )
                         HorizontalDivider(modifier = Modifier.padding(horizontal = 52.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                         SettingsMenuItem(

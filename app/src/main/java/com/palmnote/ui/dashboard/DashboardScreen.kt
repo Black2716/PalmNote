@@ -60,14 +60,12 @@ import kotlin.math.roundToInt
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardScreen(
-    onNavigateToAsset: () -> Unit = {},
     onNavigateToBill: () -> Unit = {},
     onNavigateToLife: () -> Unit = {},
     onNavigateToSettings: () -> Unit = {},
     onNavigateToSearch: () -> Unit = {},
     onNavigateToVault: () -> Unit = {},
     onNavigateToAddBill: () -> Unit = {},
-    onNavigateToAddAsset: () -> Unit = {},
     /** 预算预警卡 → 预算页，参数是被预警那条的周期。 */
     onNavigateToBudget: (BudgetPeriod) -> Unit = { _ -> },
     viewModel: DashboardViewModel = hiltViewModel()
@@ -165,7 +163,6 @@ fun DashboardScreen(
                 // 有预算就显示（充足 = 绿色状态卡，达阈值 = 橙，超支 = 红）；没设预算才隐藏
                 state.budgetReminderEnabled && state.budgetStatus != null
             }
-            CardType.ASSET_DISTRIBUTION -> state.assetDistribution.isNotEmpty()
             CardType.ANNIVERSARIES -> state.anniversaryCount > 0
             CardType.HABIT_TODAY -> state.habitTotal > 0
             CardType.SUBSCRIPTION -> state.upcomingSubscriptions.isNotEmpty()
@@ -499,12 +496,10 @@ fun DashboardScreen(
                                 DashboardCardContent(
                                     type = config.type,
                                     state = state,
-                                    onNavigateToAsset = onNavigateToAsset,
                                     onNavigateToBill = onNavigateToBill,
                                     onNavigateToLife = onNavigateToLife,
                                     onNavigateToVault = onNavigateToVault,
                                     onNavigateToAddBill = onNavigateToAddBill,
-                                    onNavigateToAddAsset = onNavigateToAddAsset,
                                     onNavigateToBudget = onNavigateToBudget,
                                     onHabitCheckIn = { viewModel.checkInHabit(it) },
                                     presetCategoryOverrides = presetCategoryOverrides,
@@ -541,7 +536,6 @@ fun DashboardScreen(
                         DashboardCardContent(
                             type = type,
                             state = state,
-                            onNavigateToAsset = onNavigateToAsset,
                             onNavigateToBill = onNavigateToBill,
                             onNavigateToLife = onNavigateToLife,
                             onNavigateToVault = onNavigateToVault,
@@ -604,4 +598,3 @@ internal fun getWeekDay(context: android.content.Context): String {
         else -> context.getString(R.string.weekday_sunday)
     }
 }
-

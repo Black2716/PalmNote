@@ -59,6 +59,9 @@ internal object DemoTexts {
     // ───────────────────────── 中文 → 英文映射（演示数据全量） ─────────────────────────
 
     private val EN: Map<String, String> = mapOf(
+        "数码" to "Digital",
+        "服饰" to "Clothing",
+        "运动" to "Exercise",
         // ── 生活：计划类 ──
         "云盘会员" to "Cloud storage",
         "待办" to "To-do",

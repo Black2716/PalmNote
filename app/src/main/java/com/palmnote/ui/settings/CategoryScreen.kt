@@ -24,14 +24,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import com.palmnote.app.R
 import com.palmnote.data.db.entity.CategoryConfig
-import com.palmnote.ui.asset.assetCategoryItems
 import com.palmnote.ui.components.*
 import com.palmnote.ui.theme.*
 
-private fun getPresetDisplayName(name: String, context: android.content.Context): String =
-    if (com.palmnote.ui.asset.assetCategoryItems.any { it.name == name })
-        com.palmnote.ui.components.getCategoryName(name, context)
-    else name
+private fun getPresetDisplayName(name: String, context: android.content.Context): String = name
 
 private data class PendingPresetData(
     val key: String,
@@ -79,7 +75,7 @@ private fun CustomCategoryDetailDialog(
 @Composable
 fun CategoryScreen(
     onNavigateBack: () -> Unit = {},
-    initialType: String = "ASSET",
+    initialType: String = "BILL_EXPENSE",
     viewModel: CategoryViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -99,9 +95,9 @@ fun CategoryScreen(
     var detailPreset by remember { mutableStateOf<CategoryEntry?>(null) }
     var detailCustom by remember { mutableStateOf<CategoryEntry?>(null) }
     var showDeleteWarning by remember { mutableStateOf(false) }
-    var deleteWarningData by remember { mutableStateOf<Triple<String, Long?, Pair<Int, Int>>?>(null) }
+    var deleteWarningData by remember { mutableStateOf<Triple<String, Long?, Int>?>(null) }
     var showMatchPrompt by remember { mutableStateOf(false) }
-    var matchPromptData by remember { mutableStateOf<Pair<String, Pair<Int, Int>>?>(null) }
+    var matchPromptData by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var pendingSaveCategory by remember { mutableStateOf<CategoryConfig?>(null) }
     var pendingPresetData by remember { mutableStateOf<PendingPresetData?>(null) }
     val scope = rememberCoroutineScope()
@@ -274,9 +270,9 @@ fun CategoryScreen(
                 val catName = entry.name
                 val catId = entry.configId
                 scope.launch {
-                    val (billCount, assetCount) = viewModel.getCategoryUsageCount(catName)
-                    if (billCount > 0 || assetCount > 0) {
-                        deleteWarningData = Triple(catName, catId, billCount to assetCount)
+                    val billCount = viewModel.getCategoryUsageCount(catName)
+                    if (billCount > 0) {
+                        deleteWarningData = Triple(catName, catId, billCount)
                         showDeleteWarning = true
                     } else {
                         categoryToDelete = CategoryConfig(id = catId ?: 0L, name = catName, type = state.currentType)
@@ -295,10 +291,10 @@ fun CategoryScreen(
             onSave = { name, colorHex, enabled ->
                 if (name != entry.name) {
                     scope.launch {
-                        val (billCount, assetCount) = viewModel.getCategoryUsageCount(name)
-                        if (billCount > 0 || assetCount > 0) {
+                        val billCount = viewModel.getCategoryUsageCount(name)
+                        if (billCount > 0) {
                             pendingPresetData = PendingPresetData(entry.key, name, colorHex, enabled)
-                            matchPromptData = name to (billCount to assetCount)
+                            matchPromptData = name to (billCount)
                             showMatchPrompt = true
                         } else {
                             viewModel.savePresetOverride(entry.key, name, colorHex, enabled)
@@ -336,10 +332,10 @@ fun CategoryScreen(
                     val nameChanged = editingCustom?.name != category.name
                     if (nameChanged) {
                         scope.launch {
-                            val (billCount, assetCount) = viewModel.getCategoryUsageCount(category.name)
-                            if (billCount > 0 || assetCount > 0) {
+                            val billCount = viewModel.getCategoryUsageCount(category.name)
+                            if (billCount > 0) {
                                 pendingSaveCategory = category
-                                matchPromptData = category.name to (billCount to assetCount)
+                                matchPromptData = category.name to (billCount)
                                 showMatchPrompt = true
                             } else {
                                 viewModel.updateCategory(category)
@@ -352,10 +348,10 @@ fun CategoryScreen(
                     }
                 } else {
                     scope.launch {
-                        val (billCount, assetCount) = viewModel.getCategoryUsageCount(category.name)
-                        if (billCount > 0 || assetCount > 0) {
+                        val billCount = viewModel.getCategoryUsageCount(category.name)
+                        if (billCount > 0) {
                             pendingSaveCategory = category
-                            matchPromptData = category.name to (billCount to assetCount)
+                            matchPromptData = category.name to (billCount)
                             showMatchPrompt = true
                         } else {
                             viewModel.addCategory(category)
@@ -370,14 +366,8 @@ fun CategoryScreen(
 
     deleteWarningData?.let { (name, catId, counts) ->
         if (showDeleteWarning) {
-            val (billCount, assetCount) = counts
-            val countText = when (state.currentType) {
-                "ASSET" -> pluralStringResource(R.plurals.category_count_items, assetCount, assetCount)
-                "BILL_EXPENSE", "BILL_INCOME" -> pluralStringResource(
-                    R.plurals.category_count_bills, billCount, billCount
-                )
-                else -> stringResource(R.string.category_count_both, billCount, assetCount)
-            }
+            val billCount = counts
+            val countText = pluralStringResource(R.plurals.category_count_bills, billCount, billCount)
             AppDialog(
                 onDismissRequest = { showDeleteWarning = false; deleteWarningData = null },
                 title = { Text(stringResource(R.string.category_delete_title, name), fontWeight = FontWeight.Bold) },
@@ -407,14 +397,8 @@ fun CategoryScreen(
 
     matchPromptData?.let { (name, counts) ->
         if (showMatchPrompt) {
-            val (billCount, assetCount) = counts
-            val countText = when (state.currentType) {
-                "ASSET" -> pluralStringResource(R.plurals.category_count_items, assetCount, assetCount)
-                "BILL_EXPENSE", "BILL_INCOME" -> pluralStringResource(
-                    R.plurals.category_count_bills, billCount, billCount
-                )
-                else -> stringResource(R.string.category_count_both, billCount, assetCount)
-            }
+            val billCount = counts
+            val countText = pluralStringResource(R.plurals.category_count_bills, billCount, billCount)
             val isPreset = pendingPresetData != null
             val isEdit = !isPreset && editingCustom != null
             AppDialog(

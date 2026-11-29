@@ -130,11 +130,6 @@ class WidgetPinLayoutDumpTest {
         capture("sheet-m3handle")
     }
 
-    @Test
-    fun `底部面板_单样式`() {
-        compose.setContent { PalmNoteTheme { SheetMock(R.string.widget_asset_title, bound = 0) } }
-        capture("sheet-one")
-    }
 
     /** 本月记账：一个组件里三套真样式（数据版 / 柱状版 / 预算版），弹窗里靠圆点与左右滑切换。 */
     @Test

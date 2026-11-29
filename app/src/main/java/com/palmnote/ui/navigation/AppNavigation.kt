@@ -41,9 +41,6 @@ import com.palmnote.feature.vault.vault.VaultDetailScreen
 import com.palmnote.feature.vault.vault.VaultEditScreen
 import com.palmnote.feature.vault.vault.VaultScreen
 import com.palmnote.feature.vault.vault.VaultSettingsScreen
-import com.palmnote.ui.asset.AddAssetScreen
-import com.palmnote.ui.asset.AssetDetailScreen
-import com.palmnote.ui.asset.AssetScreen
 import com.palmnote.ui.backup.BackupScreen
 import com.palmnote.ui.bills.AccountBookManageScreen
 import com.palmnote.ui.bills.AddBillScreen
@@ -60,6 +57,7 @@ import com.palmnote.ui.dashboard.DashboardScreen
 import com.palmnote.ui.life.LifeNavHost
 import com.palmnote.ui.search.SearchScreen
 import com.palmnote.ui.settings.AboutScreen
+import com.palmnote.ui.settings.AutoBillPermissionScreen
 import com.palmnote.ui.settings.AppLockSettingsScreen
 import com.palmnote.ui.settings.CategoryScreen
 import com.palmnote.ui.settings.DataClearScreen
@@ -93,7 +91,6 @@ data class BottomNavItem(
 
 private val bottomNavItems = listOf(
     BottomNavItem(R.string.nav_dashboard, Icons.Filled.Home, Icons.Outlined.Home, ModuleHome, iconSize = 26.dp),
-    BottomNavItem(R.string.nav_asset, Icons.Filled.Inventory2, Icons.Outlined.Inventory2, ModuleItem, iconSize = 22.dp),
     BottomNavItem(R.string.nav_bill, Icons.Filled.AccountBalanceWallet, Icons.Outlined.AccountBalanceWallet, ModuleBill),
     BottomNavItem(R.string.nav_life, Icons.Filled.Favorite, Icons.Filled.FavoriteBorder, ModuleLife),
 )
@@ -160,7 +157,6 @@ private fun DemoModeBannerSlot(demoModeVm: DemoModeViewModel) {
 fun PalmNoteNavHost() {
     val navController = rememberNavController()
     val startTab: Any = when (PalmNoteApp.cachedStartPage) {
-        "asset" -> TabAsset
         "bill" -> TabBill
         "life" -> TabLife
         else -> TabDashboard
@@ -258,12 +254,6 @@ fun PalmNoteNavHost() {
                     onNavigateToReimbursement = {
                         navController.navigate(Reimbursement)
                     },
-                    onNavigateToAssetDetail = { assetId ->
-                        navController.navigate(AssetDetail(assetId))
-                    },
-                    onNavigateToAddAsset = {
-                        navController.navigate(AddAsset())
-                    },
                     onNavigateToSettings = {
                         navController.navigate(Settings)
                     },
@@ -279,29 +269,6 @@ fun PalmNoteNavHost() {
             }
 
             // ── Sub-pages (outside MainTabs, no bottom bar) ──────────
-
-            composable<AssetDetail> { backStackEntry ->
-                val assetDetail = backStackEntry.toRoute<AssetDetail>()
-                AssetDetailScreen(
-                    assetId = assetDetail.assetId,
-                    onNavigateBack = { navController.popBackStack() },
-                    onNavigateToEdit = { id ->
-                        navController.navigate(AddAsset(id))
-                    }
-                )
-            }
-
-            composable<AddAsset> { backStackEntry ->
-                val addAsset = backStackEntry.toRoute<AddAsset>()
-                AddAssetScreen(
-                    assetId = addAsset.assetId,
-                    onNavigateBack = { navController.popBackStack() },
-                    onNavigateToCategory = { categoryType ->
-                        navController.navigate(Category(categoryType))
-                    }
-                )
-            }
-
             composable<AddBill> { backStackEntry ->
                 val addBill = backStackEntry.toRoute<AddBill>()
                 AddBillScreen(
@@ -393,6 +360,7 @@ fun PalmNoteNavHost() {
                     onNavigateBack = { navController.popBackStack() },
                     onNavigateToGeneral = { navController.navigate(GeneralSettings) },
                     onNavigateToReminder = { navController.navigate(ReminderSettings) },
+                    onNavigateToAutoBill = { navController.navigate(AutoBillPermissions) },
                     onNavigateToManageCategory = { navController.navigate(ManageCategory) },
                     onNavigateToDataStorage = { navController.navigate(DataStorage) },
                     onNavigateToWidget = { navController.navigate(WidgetSettings) },
@@ -432,6 +400,10 @@ fun PalmNoteNavHost() {
                     onNavigateBack = { navController.popBackStack() },
                     viewModel = hiltViewModel()
                 )
+            }
+
+            composable<AutoBillPermissions> {
+                AutoBillPermissionScreen(onNavigateBack = { navController.popBackStack() })
             }
 
             composable<ReminderSettings> {
@@ -590,9 +562,6 @@ fun PalmNoteNavHost() {
 
             composable<Search> {
                 SearchScreen(
-                    onNavigateToAsset = { assetId ->
-                        navController.navigate(AssetDetail(assetId))
-                    },
                     onNavigateToBill = { billId ->
                         navController.navigate(BillDetail(billId))
                     },
@@ -639,8 +608,6 @@ private fun MainTabs(
     onNavigateToImportCsv: () -> Unit,
     onNavigateToAccountBook: () -> Unit,
     onNavigateToReimbursement: () -> Unit,
-    onNavigateToAssetDetail: (Long) -> Unit,
-    onNavigateToAddAsset: () -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToSearch: () -> Unit,
     onNavigateToVault: () -> Unit,
@@ -672,7 +639,6 @@ private fun MainTabs(
         val route: Any = when (target) {
             "life" -> TabLife
             "bill" -> TabBill
-            "asset" -> TabAsset
             else -> TabDashboard
         }
         tabNavController.switchTab(route)
@@ -680,7 +646,7 @@ private fun MainTabs(
     }
     val showBottomBar = lifeChildAtHome && (
         currentTabDestination?.hierarchy?.any {
-            it.hasRoute<TabDashboard>() || it.hasRoute<TabAsset>() || it.hasRoute<TabBill>() || it.hasRoute<TabLife>()
+            it.hasRoute<TabDashboard>() || it.hasRoute<TabBill>() || it.hasRoute<TabLife>()
         } ?: true
         )
 
@@ -694,8 +660,7 @@ private fun MainTabs(
         currentTabDestination?.hierarchy?.any {
             when (index) {
                 0 -> it.hasRoute<TabDashboard>()
-                1 -> it.hasRoute<TabAsset>()
-                2 -> it.hasRoute<TabBill>()
+                1 -> it.hasRoute<TabBill>()
                 else -> it.hasRoute<TabLife>()
             }
         } == true
@@ -706,20 +671,23 @@ private fun MainTabs(
     // MainTabs 离开组合（跳二级页）时；若随 tab 变化，切换瞬间会先复位再上报，
     // 横幅文案闪一帧通用口径。
     LaunchedEffect(currentTabDestination) {
-        demoModeVm.onLifeTabSelected(isTabSelected(3))
+        demoModeVm.onLifeTabSelected(isTabSelected(2))
     }
     DisposableEffect(Unit) {
         onDispose { demoModeVm.onLifeTabSelected(false) }
     }
     val onTabClick: (Int) -> Unit = { index ->
-        val target: Any = when (index) {
-            0 -> TabDashboard
-            1 -> TabAsset
-            2 -> TabBill
-            else -> TabLife
+        // 当前 tab 再次点击应保持原位；不能对当前 destination 执行 popBackStack，
+        // 否则导航组件可能将已保存的 tab 栈恢复/弹出，表现为跳回首页。
+        if (!isTabSelected(index)) {
+            val target: Any = when (index) {
+                0 -> TabDashboard
+                1 -> TabBill
+                else -> TabLife
+            }
+            tabNavController.switchTab(target)
+            lifeChildAtHome = true
         }
-        tabNavController.switchTab(target)
-        lifeChildAtHome = true
     }
 
     Scaffold(
@@ -814,9 +782,6 @@ private fun MainTabs(
                                 // (matches original behavior)
                                 // 卡片上的跳转与底栏 tab 走同一条 switchTab：入口不同、
                                 // 入栈方式相同，才不会出现「从卡片进账单后点首页没反应」
-                                onNavigateToAsset = {
-                                    tabNavController.switchTab(TabAsset)
-                                },
                                 onNavigateToBill = {
                                     tabNavController.switchTab(TabBill)
                                 },
@@ -827,7 +792,6 @@ private fun MainTabs(
                                 onNavigateToSearch = onNavigateToSearch,
                                 onNavigateToVault = onNavigateToVault,
                                 onNavigateToAddBill = { onNavigateToAddBill(System.currentTimeMillis()) },
-                                onNavigateToAddAsset = onNavigateToAddAsset,
                                 // 预警卡进预算页要带周期：预算页按周期分页签，
                                 // 周预算的预警落在月页签上等于「进去找不到那条」
                                 onNavigateToBudget = { period ->
@@ -835,18 +799,6 @@ private fun MainTabs(
                                 }
                             )
                         }
-
-                        composable<TabAsset> {
-                            AssetScreen(
-                                onNavigateToDetail = { assetId ->
-                                    onNavigateToAssetDetail(assetId)
-                                },
-                                onNavigateToAdd = {
-                                    onNavigateToAddAsset()
-                                }
-                            )
-                        }
-
                         composable<TabBill> {
                             val billViewModel: BillViewModel = hiltViewModel()
 

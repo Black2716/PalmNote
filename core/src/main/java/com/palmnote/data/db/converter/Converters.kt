@@ -1,7 +1,6 @@
 package com.palmnote.data.db.converter
 
 import androidx.room.TypeConverter
-import com.palmnote.domain.model.AssetStatus
 import com.palmnote.domain.model.BillType
 import com.palmnote.domain.model.EntityType
 import com.palmnote.domain.model.LinkType
@@ -52,12 +51,6 @@ class Converters {
 
     @TypeConverter
     fun toBillType(s: String): BillType = BillType.from(s)
-
-    @TypeConverter
-    fun fromAssetStatus(v: AssetStatus): String = v.value
-
-    @TypeConverter
-    fun toAssetStatus(s: String): AssetStatus = AssetStatus.from(s)
 
     @TypeConverter
     fun fromPaymentMethod(v: PaymentMethod): String = v.value

@@ -3,15 +3,18 @@ package com.palmnote.ui.dashboard
 import androidx.compose.runtime.Stable
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.Json
 
 /** 首页卡片类型。**枚举声明顺序 = 未自定义时的首页卡片排列顺序**（`defaults` 直接按 entries 展开），
- *  调整顺序前先对照卡片管理弹窗的既定排布（2026-11-05 定稿：物品分布排在预算预警前）。
+ *  调整顺序前先对照卡片管理弹窗的既定排布。
  *  注意：配置按枚举**名字**序列化，改顺序不影响已保存的自定义排列。 */
 enum class CardType {
     NET_WORTH,
     QUICK_ACTIONS,
-    ASSET_DISTRIBUTION,
     BUDGET_ALERT,
     ANNIVERSARIES,
     TODAY,
@@ -50,7 +53,13 @@ data class DashboardCardConfig(
 
         fun fromJson(jsonStr: String): List<DashboardCardConfig> {
             return try {
-                json.decodeFromString<List<DashboardCardConfig>>(jsonStr)
+                // Existing installs may still have the retired item-distribution card in their saved order.
+                // Filter it before enum decoding so other card visibility/order preferences survive upgrade.
+                val entries = Json.parseToJsonElement(jsonStr) as? JsonArray ?: return defaults
+                val currentEntries = JsonArray(entries.filterNot { entry ->
+                    (entry as? JsonObject)?.get("type")?.jsonPrimitive?.content == "ASSET_DISTRIBUTION"
+                })
+                json.decodeFromJsonElement<List<DashboardCardConfig>>(currentEntries)
             } catch (_: Exception) {
                 defaults
             }

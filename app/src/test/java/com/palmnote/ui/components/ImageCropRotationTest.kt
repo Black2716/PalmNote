@@ -84,7 +84,7 @@ class ImageCropRotationTest {
         assertEquals("重解码拿到的是未旋转原图（横图）", 40, decoded!!.width)
 
         val oriented = rotateBitmapQuarter(decoded, 1)
-        val spec = cropSpecOf(CropPurpose.ASSET_DETAIL)
+        val spec = cropSpecOf(CropPurpose.BILL)
         val path = cropBitmapToFile(context, oriented, spec, Rect(0f, 0f, 1f, 1f))
         assertTrue("应落盘成功", path != null)
 

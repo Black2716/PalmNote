@@ -2,14 +2,11 @@ package com.palmnote.data.repository
 
 import com.palmnote.data.datastore.PreferencesManager
 import com.palmnote.data.db.dao.AccountBookDao
-import com.palmnote.data.db.dao.AssetDao
 import com.palmnote.data.db.dao.BillDao
 import com.palmnote.data.db.dao.WalletDao
 import com.palmnote.data.db.entity.AccountBook
-import com.palmnote.data.db.entity.Asset
 import com.palmnote.data.db.entity.Bill
 import com.palmnote.data.db.entity.Wallet
-import com.palmnote.domain.model.AssetStatus
 import com.palmnote.domain.model.BillType
 import com.palmnote.domain.model.DemoOrigin
 import io.mockk.every
@@ -60,34 +57,6 @@ class DemoScopeFilterTest {
         assertEquals(listOf(1L), ids)
     }
 
-    private fun assets() = listOf(
-        Asset(id = 1, name = "我的相机", category = "DIGITAL", purchasePrice = 100L, status = AssetStatus.HELD),
-        Asset(
-            id = 2, name = "示例相机", category = "DIGITAL", purchasePrice = 200L,
-            status = AssetStatus.HELD, isDemo = true
-        )
-    )
-
-    private fun assetRepo(demo: Boolean): AssetRepositoryImpl {
-        val dao = mockk<AssetDao>(relaxUnitFun = true)
-        every { dao.getAllAssetsSortedByStatus() } returns flowOf(assets())
-        return AssetRepositoryImpl(
-            dao, mockk(), mockk(), mockk(), prefs(demo)
-        )
-    }
-
-    @Test
-    fun `演示模式下物品列表只剩示例物品`() = runBlocking {
-        val ids = assetRepo(demo = true).getAllAssetsSortedByStatus().first().map { it.id }
-        assertEquals(listOf(2L), ids)
-    }
-
-    @Test
-    fun `关演示后残留的示例物品同样不显示`() = runBlocking {
-        val ids = assetRepo(demo = false).getAllAssetsSortedByStatus().first().map { it.id }
-        assertEquals(listOf(1L), ids)
-    }
-
     private fun wallets() = listOf(
         Wallet(id = 1, name = "我的零钱", type = "E_WALLET", currentBalance = 100L),
         Wallet(id = 2, name = "示例零钱", type = "E_WALLET", currentBalance = 200L, isDemo = true)
@@ -114,45 +83,6 @@ class DemoScopeFilterTest {
     // ==== 编辑口径：演示模式下编辑示例行必须原地保持示例身份 ====
 
     /** 建一个对齐测试仓库：`demo=true` 时预置库中已有行 [existing]，写库参数收进返回的列表。 */
-    private fun assetRepoForUpdate(demo: Boolean, existing: Asset?): Pair<AssetRepositoryImpl, MutableList<Asset>> {
-        val dao = mockk<AssetDao>(relaxUnitFun = true)
-        if (demo) coEvery { dao.getAssetById(existing?.id ?: 0) } returns existing
-        val saved = mutableListOf<Asset>()
-        coEvery { dao.updateAsset(any()) } answers { saved.add(firstArg()) }
-        return AssetRepositoryImpl(dao, mockk(), mockk(), mockk(), prefs(demo)) to saved
-    }
-
-    @Test
-    fun `演示模式下编辑示例物品保持示例身份`() = runBlocking {
-        val (repo, saved) = assetRepoForUpdate(
-            demo = true,
-            existing = Asset(id = 2, name = "示例相机", category = "DIGITAL", isDemo = true, demoOrigin = DemoOrigin.SEED)
-        )
-        repo.updateAsset(Asset(id = 2, name = "改名了", category = "DIGITAL"))
-        assertEquals(true, saved.single().isDemo)
-        assertEquals(DemoOrigin.SEED, saved.single().demoOrigin)
-        assertEquals("改名了", saved.single().name)
-    }
-
-    @Test
-    fun `演示模式下编辑真实物品不翻成示例`() = runBlocking {
-        val (repo, saved) = assetRepoForUpdate(
-            demo = true,
-            existing = Asset(id = 1, name = "我的相机", category = "DIGITAL")
-        )
-        repo.updateAsset(Asset(id = 1, name = "改名了", category = "DIGITAL"))
-        assertEquals(false, saved.single().isDemo)
-        assertEquals(DemoOrigin.NONE, saved.single().demoOrigin)
-    }
-
-    @Test
-    fun `关演示后编辑物品不做演示对齐`() = runBlocking {
-        val (repo, saved) = assetRepoForUpdate(demo = false, existing = null)
-        val edited = Asset(id = 1, name = "改名了", category = "DIGITAL")
-        repo.updateAsset(edited)
-        assertEquals(edited, saved.single())
-    }
-
     @Test
     fun `演示模式下编辑示例账单保持示例身份`() = runBlocking {
         val dao = mockk<BillDao>(relaxUnitFun = true)

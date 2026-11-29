@@ -48,9 +48,9 @@ class ImageCropOwnershipTest {
     @Test
     fun `整图裁剪不回收调用方的位图`() = runBlocking {
         val src = opaqueBitmap(60, 40)
-        // ASSET_DETAIL 是自由比例、长边 1600：60x40 不会被缩放，裁剪区域又正好是整图，
+        // BILL 是自由比例、长边 1600：60x40 不会被缩放，裁剪区域又正好是整图，
         // 正是 createBitmap 原样返回入参的那条路径
-        val path = cropBitmapToFile(context, src, cropSpecOf(CropPurpose.ASSET_DETAIL), Rect(0f, 0f, 1f, 1f))
+        val path = cropBitmapToFile(context, src, cropSpecOf(CropPurpose.BILL), Rect(0f, 0f, 1f, 1f))
 
         assertTrue("应落盘成功", path != null)
         assertFalse("不能回收调用方还在显示的位图", src.isRecycled)
@@ -61,7 +61,7 @@ class ImageCropOwnershipTest {
     @Test
     fun `整图裁剪的产物内容正确`() = runBlocking {
         val src = opaqueBitmap(60, 40, Color.GREEN)
-        val path = cropBitmapToFile(context, src, cropSpecOf(CropPurpose.ASSET_DETAIL), Rect(0f, 0f, 1f, 1f))!!
+        val path = cropBitmapToFile(context, src, cropSpecOf(CropPurpose.BILL), Rect(0f, 0f, 1f, 1f))!!
         val out = BitmapFactory.decodeFile(path)
         assertTrue("产物应能解码", out != null)
         assertEquals("尺寸应保持原图（不缩放）", 60, out!!.width)
@@ -73,8 +73,8 @@ class ImageCropOwnershipTest {
     @Test
     fun `需要缩放时也不回收调用方的位图`() = runBlocking {
         val src = opaqueBitmap(60, 40)
-        // 物品首图 1:1 / 1024：既要裁剪又要放大，走 scaled !== cropped 的另一条路径
-        val path = cropBitmapToFile(context, src, cropSpecOf(CropPurpose.ASSET), Rect(0.1f, 0.1f, 0.9f, 0.9f))
+        // 密码本头像 1:1 / 512：既要裁剪又要放大，走 scaled !== cropped 的另一条路径
+        val path = cropBitmapToFile(context, src, cropSpecOf(CropPurpose.VAULT_AVATAR), Rect(0.1f, 0.1f, 0.9f, 0.9f))
 
         assertTrue("应落盘成功", path != null)
         assertFalse("缩放路径同样不能回收入参", src.isRecycled)

@@ -411,7 +411,6 @@ private fun exportScopeLabel(scope: ExportScope): String = stringResource(
     when (scope) {
         ExportScope.ALL -> R.string.data_exchange_scope_all
         ExportScope.BILL -> R.string.data_exchange_scope_bill
-        ExportScope.ASSET -> R.string.data_exchange_scope_asset
         ExportScope.LIFE -> R.string.data_exchange_scope_life
     }
 )
@@ -422,7 +421,6 @@ private fun exportScopeSummary(scope: ExportScope): String = stringResource(
     when (scope) {
         ExportScope.ALL -> R.string.data_exchange_scope_all_desc
         ExportScope.BILL -> R.string.data_exchange_scope_bill_desc
-        ExportScope.ASSET -> R.string.data_exchange_scope_asset_desc
         ExportScope.LIFE -> R.string.data_exchange_scope_life_desc
     }
 )
@@ -430,20 +428,18 @@ private fun exportScopeSummary(scope: ExportScope): String = stringResource(
 /**
  * 选择器里每个选项的图标与配色。
  *
- * 三个单模块范围直接用各自的**模块色**（`ModuleBill` / `ModuleItem` / `ModuleLife`）——
+ * 单模块范围直接用各自的**模块色**（`ModuleBill` / `ModuleLife`）——
  * 用户在整个 App 里已经把这些颜色和「记账 / 物品 / 生活」绑定了，这里不必再教一遍。
  * 「全部」不指向任何单个模块，用中性蓝。
  */
 private fun exportScopeIcon(scope: ExportScope): ImageVector = when (scope) {
     ExportScope.ALL -> Icons.Outlined.SelectAll
     ExportScope.BILL -> Icons.Outlined.AccountBalanceWallet
-    ExportScope.ASSET -> Icons.Outlined.Inventory2
     ExportScope.LIFE -> Icons.Outlined.FavoriteBorder
 }
 
 private fun exportScopeTint(scope: ExportScope): Color = when (scope) {
     ExportScope.ALL -> InfoBlue
     ExportScope.BILL -> ModuleBill
-    ExportScope.ASSET -> ModuleItem
     ExportScope.LIFE -> ModuleLife
 }

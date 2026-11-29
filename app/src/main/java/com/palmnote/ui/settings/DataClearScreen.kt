@@ -33,7 +33,7 @@ fun DataClearScreen(
 ) {
     var showConfirmDialog by remember { mutableStateOf(false) }
     var clearTarget by remember { mutableStateOf("") }
-    var clearLabelResId by remember { mutableIntStateOf(R.string.data_clear_asset) }
+    var clearLabelResId by remember { mutableIntStateOf(R.string.data_clear_bill) }
     val clearContext = LocalContext.current
     val clearState by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -84,15 +84,6 @@ fun DataClearScreen(
             Spacer(Modifier.height(8.dp))
 
             ClearCard(
-                icon = Icons.Outlined.Inventory2,
-                title = stringResource(R.string.data_clear_asset),
-                subtitle = stringResource(R.string.data_clear_asset_desc),
-                color = InfoBlue
-            ) {
-                clearTarget = "asset"; clearLabelResId = R.string.data_clear_asset; showConfirmDialog = true
-            }
-
-            ClearCard(
                 icon = Icons.Outlined.AccountBalanceWallet,
                 title = stringResource(R.string.data_clear_bill),
                 subtitle = stringResource(R.string.data_clear_bill_desc),
@@ -131,7 +122,6 @@ fun DataClearScreen(
             confirmButton = {
                 TextButton(onClick = {
                     when (clearTarget) {
-                        "asset" -> viewModel.clearAssets()
                         "bill" -> viewModel.clearBills()
                         "life" -> viewModel.clearLife()
                         "all" -> viewModel.clearAll()

@@ -372,7 +372,6 @@ class MainActivity : AppCompatActivity() {
         PalmNoteApp.cachedStartPage = when (tab) {
             WidgetDeepLink.TAB_BILL, WidgetDeepLink.TAB_ADD_BILL,
             WidgetDeepLink.TAB_REPORT, WidgetDeepLink.TAB_BUDGET -> "bill"
-            WidgetDeepLink.TAB_ASSET -> "asset"
             WidgetDeepLink.TAB_LIFE -> "life"
             else -> "dashboard"
         }

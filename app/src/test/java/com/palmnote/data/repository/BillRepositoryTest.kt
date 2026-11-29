@@ -105,8 +105,6 @@ class BillRepositoryTest {
         location = "",
         tags = "",
         images = "",
-        linkedAssetId = null,
-        linkType = null,
         recurringId = null,
         recurringFrequency = RecurringFrequency.MONTHLY,
         splitGroupId = "",

@@ -29,7 +29,6 @@ data class Moment(
     val isPinned: Boolean = false, // 置顶
     val isFavorite: Boolean = false, // 收藏
     val wordCount: Int = 0, // 字数统计
-    val linkedAssetId: Long? = null,
     val linkedAnniversaryId: Long? = null,
     /**
      * ⚠️ **无写入方、无读方**（2026-10-15）：目标并入生活模板体系（v1.4.2 起目标 = 目标模板下的条目），

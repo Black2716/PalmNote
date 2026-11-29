@@ -12,8 +12,6 @@ class MomentRepositoryImpl @Inject constructor(
 
     override suspend fun getMomentById(id: Long): Moment? = momentDao.getMomentById(id)
 
-    override fun getMomentsByAsset(assetId: Long): Flow<List<Moment>> = momentDao.getMomentsByAsset(assetId)
-
     override fun getMomentsByAnniversary(anniversaryId: Long): Flow<List<Moment>> =
         momentDao.getMomentsByAnniversary(anniversaryId)
 

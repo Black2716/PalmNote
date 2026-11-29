@@ -8,14 +8,14 @@ import com.palmnote.ui.theme.AppIcon
 
 /**
  * 可自定义的分类配置
- * 支持资产分类、账单分类、目标分类、纪念日类型、瞬间分类
+ * 支持账单分类、目标分类、纪念日类型、瞬间分类
  */
 @Entity(tableName = "category_configs")
 @Immutable
 data class CategoryConfig(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
-    val type: String, // ASSET, BILL_EXPENSE, BILL_INCOME, GOAL, ANNIVERSARY, MOMENT, TAG
+    val type: String, // BILL_EXPENSE, BILL_INCOME, GOAL, ANNIVERSARY, MOMENT, TAG
     val name: String, // 分类名称
     @ColumnInfo(defaultValue = "Settings")
     val icon: AppIcon = AppIcon.Settings, // 图标
@@ -42,7 +42,7 @@ data class CustomTag(
     @ColumnInfo(defaultValue = "Flag")
     val icon: AppIcon = AppIcon.Flag, // 标签图标
     val usageCount: Int = 0, // 使用次数
-    val applicableTypes: String = "", // JSON array: ["ASSET", "BILL", "MOMENT"]
+    val applicableTypes: String = "", // JSON array: ["BILL", "MOMENT"]
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis()
 )

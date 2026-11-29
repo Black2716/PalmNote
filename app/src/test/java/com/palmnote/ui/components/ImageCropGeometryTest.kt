@@ -43,7 +43,6 @@ class ImageCropGeometryTest {
 
     @Test
     fun `输出尺寸按场景反推`() {
-        assertEquals(1024 to 1024, outputSizeOf(400, 400, cropSpecOf(CropPurpose.ASSET)))
         assertEquals(512 to 512, outputSizeOf(300, 300, cropSpecOf(CropPurpose.VAULT_AVATAR)))
         assertEquals(1080 to 1920, outputSizeOf(540, 960, cropSpecOf(CropPurpose.WALLPAPER)))
         // 自由比例：长边压到上限，短边等比
@@ -142,11 +141,8 @@ class ImageCropGeometryTest {
     }
 
     @Test
-    fun `规格表：首图锁比例，附加图与账单允许用原图`() {
-        assertEquals(1f, cropSpecOf(CropPurpose.ASSET).aspect ?: 0f, 0.001f)
-        assertEquals(false, cropSpecOf(CropPurpose.ASSET).optionalCrop)
-        assertEquals(null, cropSpecOf(CropPurpose.ASSET_DETAIL).aspect)
-        assertEquals(true, cropSpecOf(CropPurpose.ASSET_DETAIL).optionalCrop)
+    fun `规格表：账单附件允许用原图，头像与壁纸保持锁定规格`() {
+        assertEquals(null, cropSpecOf(CropPurpose.BILL).aspect)
         assertEquals(true, cropSpecOf(CropPurpose.BILL).optionalCrop)
         assertEquals(false, cropSpecOf(CropPurpose.VAULT_AVATAR).optionalCrop)
         assertEquals("wallpaper_custom.jpg", cropSpecOf(CropPurpose.WALLPAPER).fixedFileName)
@@ -159,7 +155,6 @@ class ImageCropGeometryTest {
         // 遮罩形状跟随最终显示形态：头像按圆形显示 → 圆形遮罩；其余方形
         assertEquals(CropMaskShape.CIRCLE, cropSpecOf(CropPurpose.VAULT_AVATAR).maskShape)
         assertEquals(CropMaskShape.CIRCLE, cropSpecOf(CropPurpose.PROFILE_AVATAR).maskShape)
-        assertEquals(CropMaskShape.RECTANGLE, cropSpecOf(CropPurpose.ASSET).maskShape)
         assertEquals(CropMaskShape.RECTANGLE, cropSpecOf(CropPurpose.BILL).maskShape)
         assertEquals(CropMaskShape.RECTANGLE, cropSpecOf(CropPurpose.WALLPAPER).maskShape)
     }

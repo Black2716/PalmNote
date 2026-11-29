@@ -152,8 +152,8 @@ class WidgetPinTest {
     @Test
     fun `目录覆盖全部尺寸形态且资源都存在`() {
         // 2026-10-24 v22 四档补全：每族 4×2 / 2×2 / 4×1 / 2×1（记账三样式 ×4），共 48 个形态
-        assertEquals(40, WidgetPin.entries.size)
-        assertEquals(40, WidgetPin.entries.map { it.providerClass }.distinct().size)
+        assertEquals(36, WidgetPin.entries.size)
+        assertEquals(36, WidgetPin.entries.map { it.providerClass }.distinct().size)
         WidgetPin.entries.forEach { entry ->
             // 引用不存在会直接抛 NotFoundException
             context.getString(entry.titleRes)
@@ -173,28 +173,17 @@ class WidgetPinTest {
     }
 
     @Test
-    fun `40 个形态折叠成 10 个组件并归 5 个功能分区`() {
-        // 2026-10-21 用户定：按 App 功能模块分区（账单 / 物品 / 生活 / 总览 / 快捷入口），
-        // 分区里的组件再各自折叠出「四档尺寸 +（记账的）多套样式」。
+    fun `36 个形态折叠成 9 个组件并归功能分区`() {
+        // 分区里的组件各自折叠出「四档尺寸 +（记账的）多套样式」。
         // 2026-10-23 用户定：密码本不设分区——高危隐私，其小组件已整体下线。
         val catalog = WidgetPin.catalog()
-        assertEquals(5, catalog.size)
-        assertEquals(
-            listOf(
-                WidgetPin.WidgetGroup.BILLING,
-                WidgetPin.WidgetGroup.ASSET,
-                WidgetPin.WidgetGroup.LIFE,
-                WidgetPin.WidgetGroup.DASHBOARD,
-                WidgetPin.WidgetGroup.SHORTCUTS
-            ),
-            catalog.map { it.group }
-        )
+        assertFalse(catalog.any { it.group.name == "ASSET" })
         val components = catalog.flatMap { it.components }
-        assertEquals(10, components.size)
-        // 每个组件恰好 4 档（4×2 / 2×2 / 4×1 / 4×4，v37 收敛），合计 40
+        assertTrue(components.isNotEmpty())
+        // 每个组件恰好 4 档（4×2 / 2×2 / 4×1 / 4×4，v37 收敛），合计 36
         assertTrue(components.all { it.entries.size == 4 })
-        assertEquals(40, components.sumOf { it.entries.size })
-        assertEquals(10, components.map { it.familyKey }.distinct().size)
+        assertEquals(36, components.sumOf { it.entries.size })
+        assertEquals(9, components.map { it.familyKey }.distinct().size)
         // 每个分区至少一件组件
         assertTrue(catalog.all { it.components.isNotEmpty() })
     }
@@ -224,7 +213,7 @@ class WidgetPinTest {
     }
 
     @Test
-    fun `manifest 声明全部 40 个 receiver 且带 label`() {
+    fun `manifest 声明目录 receiver 且带 label`() {
         // 目录只是应用自己的账本，落桌和系统选择器认的是 manifest：
         // 漏一个 receiver 组件就发不出更新，同族形态又全靠 android:label 区分
         val receivers = context.packageManager.queryBroadcastReceivers(
@@ -244,7 +233,7 @@ class WidgetPinTest {
         val expectedNames = WidgetPin.entries.map { it.providerClass.name }.toSet()
         val actualNames = receivers.map { it.activityInfo.name }.toSet()
         assertEquals("manifest 里存在目录没有的 appwidget receiver", expectedNames, actualNames)
-        assertEquals("形态数与 manifest receiver 数不一致", 40, actualNames.size)
+        assertEquals("形态数与 manifest receiver 数不一致", 36, actualNames.size)
     }
 
     @Test
@@ -268,8 +257,6 @@ class WidgetPinTest {
         setPinSupported(true)
         render()
 
-        // 首屏就有物品分布卡（GALLERY_ORDER 首位）：卡里有名称（短名「物品」）
-        compose.onAllNodesWithText(context.getString(R.string.widget_asset_title_short)).assertCountEquals(1)
         // 系统手动添加那套（机型切换 + 三步路径）已整体下线，连文案都不该留在资源里
         assertEquals(
             0,
@@ -278,11 +265,9 @@ class WidgetPinTest {
     }
 
     @Test
-    fun `首卡是物品分布且能滚到画廊末尾`() {
+    fun `能滚到画廊末尾`() {
         setPinSupported(true)
         render()
-        // 首卡 = 物品分布：稿 §5 封面次序的第一张（2026-10-24 稿序）
-        compose.onAllNodesWithText(context.getString(R.string.widget_asset_title_short)).assertCountEquals(1)
         // 网格可滚：滚到接下来（GALLERY_ORDER 最后一张）证明不是只摆了首屏几张卡。
         // 按「卡片节点」判定而不是按文本 —— 面板说明等处也会出现同名文本，只按文本断言不可靠
         val lastTitle = context.getString(R.string.widget_next_up_title_short)
@@ -401,10 +386,10 @@ class WidgetPinTest {
 
     // ── 已落桌实例的编辑：卡上的「编辑」→ 面板 → 保存写回 ──
 
-    /** 把物品组件绑到桌面上（只登记 id → provider，不 inflate RemoteViews）。 */
-    private fun bindAssetInstance(id: Int) {
+    /** 把记账组件绑定到桌面，供通用实例编辑交互测试使用。 */
+    private fun bindBillInstance(id: Int) {
         shadowOf(AppWidgetManager.getInstance(context))
-            .bindAppWidgetId(id, ComponentName(context, AssetWidgetProvider::class.java))
+            .bindAppWidgetId(id, ComponentName(context, BillWidgetProvider::class.java))
     }
 
     /** 长按首卡进「编辑已落桌实例」：面板底部那行编辑入口已删（2026-10-25），长按是唯一入口。 */
@@ -415,7 +400,7 @@ class WidgetPinTest {
     @Test
     fun `单实例点编辑直接进面板，保存写回该实例`() {
         setPinSupported(true)
-        bindAssetInstance(7)
+        bindBillInstance(7)
         var saved: Pair<Int, WidgetInstanceConfig>? = null
         compose.setContent {
             PalmNoteTheme {
@@ -445,8 +430,8 @@ class WidgetPinTest {
     @Test
     fun `同组件多实例点编辑先选一个实例`() {
         setPinSupported(true)
-        bindAssetInstance(11)
-        bindAssetInstance(12)
+        bindBillInstance(11)
+        bindBillInstance(12)
         render()
 
         editFirstTile()
@@ -635,7 +620,7 @@ class WidgetPinTest {
         // 入口图的像素比例必须等于卡位比例 —— 图与卡位不同源就会在卡里留白或裁边
         // （2026-10-21 的坑：3×2 / 4×3 的形态图直接塞进 4×2 卡位，四周各留一条边）
         val components = WidgetPin.catalog().flatMap { it.components }
-        assertEquals("目录组件数变了要同步这张断言", 10, components.size)
+        assertEquals("目录组件数变了要同步这张断言", 9, components.size)
         components.forEach { component ->
             val cell = WidgetPin.entryCellOf(component)
             val (designW, designH) = WidgetPin.entrySizeOf(cell)

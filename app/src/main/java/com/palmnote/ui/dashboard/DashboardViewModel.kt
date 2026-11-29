@@ -6,7 +6,6 @@ import androidx.compose.runtime.Stable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.palmnote.AppStartupState
-import com.palmnote.data.db.dao.CategoryCount
 import com.palmnote.data.db.dao.LIFE_DEMO_META
 import com.palmnote.data.db.dao.LifeItemDao
 import com.palmnote.data.db.dao.LifeTemplateDao
@@ -54,16 +53,9 @@ private const val MAX_DAY_TICK_MS = 60_000L
 
 @Stable
 data class DashboardState(
-    /** 信用卡以外钱包的余额合计（issue #51 前后口径不变，即「资产」）。 */
     val totalAssetValue: Long = 0,
-    /**
-     * 信用卡钱包「欠款」合计（正数 = 欠钱）。净资产卡主数字 = 资产 − 欠款；
-     * [hasCreditCardWallet] 为 false 时恒为 0，卡面与旧版一致。
-     */
     val totalLiability: Long = 0,
-    /** 是否存在启用的信用卡钱包：决定净资产卡是否显示「资产 · 负债」构成行。 */
     val hasCreditCardWallet: Boolean = false,
-    val activeAssetCount: Int = 0,
     val monthlyExpense: Long = 0,
     val monthlyIncome: Long = 0,
     /**
@@ -78,7 +70,6 @@ data class DashboardState(
     val budgetReminderEnabled: Boolean = true,
     val anniversaryCount: Int = 0,
     val upcomingAnniversaries: List<Anniversary> = emptyList(),
-    val assetDistribution: List<CategoryCount> = emptyList(),
     val vaultCount: Int = 0,
     val habitTotal: Int = 0,
     val habitChecked: Int = 0,
@@ -110,7 +101,6 @@ data class HabitTodayRow(
 @HiltViewModel
 @Suppress("LongParameterList")
 class DashboardViewModel @Inject constructor(
-    private val assetRepository: AssetRepository,
     private val billRepository: BillRepository,
     private val budgetRepository: BudgetRepository,
     private val accountBookRepository: AccountBookRepository,
@@ -423,10 +413,9 @@ class DashboardViewModel @Inject constructor(
                     }
                     _state.update { s -> s.copy(
                         loaded = true,
-                        totalAssetValue = c.assetData.balance,
-                        totalLiability = c.assetData.creditDebt ?: 0L,
-                        hasCreditCardWallet = c.assetData.creditDebt != null,
-                        activeAssetCount = c.assetData.assetCount,
+                        totalAssetValue = c.walletData.first,
+                        totalLiability = c.walletData.second ?: 0L,
+                        hasCreditCardWallet = c.walletData.second != null,
                         monthlyExpense = c.billData.first,
                         monthlyIncome = c.billData.second,
                         bookNames = c.billData.third,
@@ -436,7 +425,6 @@ class DashboardViewModel @Inject constructor(
                         budgetStatus = pickBudgetStatus(c.budgetProgress.orEmpty(), configs),
                         anniversaryCount = c.gaData.anniversaryCount,
                         upcomingAnniversaries = c.gaData.anniversaries.sortedBy { it.daysUntil }.take(3),
-                        assetDistribution = c.assetData.distribution,
                         habitTotal = c.habitData.total,
                         habitChecked = c.habitData.checked,
                         habitRows = c.habitData.rows,
@@ -471,17 +459,7 @@ class DashboardViewModel @Inject constructor(
         Flow<Triple<CoreData, List<SubscriptionDueItem>, List<DashboardCardConfig>>> = dayTickFlow().flatMapLatest {
         // 月/今日的边界此前在 VM 创建时算死，跨天后预算/今日打卡一直是旧值
         val currentYearMonth = DateUtils.getCurrentYearMonth()
-        // 净资产卡数据源（issue #51）：资产 = 启用中的非信用卡钱包余额合计；
-        // 信用卡钱包存「欠款」（正数=欠钱），单独求和后由卡面做 净值 = 资产 − 欠款。
-        // creditDebt 为 null = 没有启用的信用卡钱包（SUM 空集），卡面不显示构成行。
-        val assetFlow = combine(
-            walletRepository.getTotalBalance(),
-            walletRepository.getTotalCreditCardBalance(),
-            assetRepository.getTotalAssetCount(),
-            assetRepository.getCategoryDistribution()
-        ) { balance, creditDebt, count, distribution ->
-            AssetData(balance ?: 0L, creditDebt, count, distribution)
-        }
+        val walletFlow = combine(walletRepository.getTotalBalance(), walletRepository.getTotalCreditCardBalance()) { balance, debt -> Pair(balance ?: 0L, debt) }
         val billFlow = combine(
             billRepository.getMonthlyExpense(currentYearMonth),
             billRepository.getMonthlyIncome(currentYearMonth),
@@ -528,8 +506,8 @@ class DashboardViewModel @Inject constructor(
         val habitFlow = buildHabitFlow()
         val budgetFlow = budgetRepository.getProgresses()
         val subFlow = lifeItemRepository.getSubscriptionsDueWithin(7)
-        val core = combine(assetFlow, billFlow, gaFlow, budgetFlow, habitFlow) { assetData, billData, gaData, budgetProgress, habitData ->
-            CoreData(assetData, billData, gaData, budgetProgress, habitData)
+        val core = combine(walletFlow, billFlow, gaFlow, budgetFlow, habitFlow) { walletData, billData, gaData, budgetProgress, habitData ->
+            CoreData(walletData, billData, gaData, budgetProgress, habitData)
         }
         combine(core, subFlow, _cardConfigs) { c, subs, configs -> Triple(c, subs, configs) }
     }
@@ -558,17 +536,9 @@ private data class HabitData(
 )
 
 private data class CoreData(
-    val assetData: AssetData,
+    val walletData: Pair<Long, Long?>,
     val billData: Triple<Long, Long, Map<Long, String>>,
     val gaData: GoalAnnivData,
     val budgetProgress: List<BudgetProgress>,
     val habitData: HabitData
-)
-
-/** 净资产卡资产侧数据源。[creditDebt] 为 null 表示没有启用的信用卡钱包（与 0 欠款区分）。 */
-private data class AssetData(
-    val balance: Long,
-    val creditDebt: Long?,
-    val assetCount: Int,
-    val distribution: List<CategoryCount>
 )

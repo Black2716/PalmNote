@@ -159,7 +159,10 @@ object DatabaseModule {
                 com.palmnote.data.db.migration.MIGRATION_17_18,
                 com.palmnote.data.db.migration.MIGRATION_18_19,
                 com.palmnote.data.db.migration.MIGRATION_19_20,
-                com.palmnote.data.db.migration.MIGRATION_20_21
+                com.palmnote.data.db.migration.MIGRATION_20_21,
+                com.palmnote.data.db.migration.MIGRATION_21_22,
+                com.palmnote.data.db.migration.MIGRATION_22_23,
+                com.palmnote.data.db.migration.MIGRATION_23_24
             )
             .addCallback(object : androidx.room.RoomDatabase.Callback() {
                 override fun onCreate(db: SupportSQLiteDatabase) {
@@ -179,13 +182,9 @@ object DatabaseModule {
             })
             .build()
     }
-
-    @Provides fun provideAssetDao(db: AppDatabase): AssetDao = db.assetDao()
     @Provides fun provideBillDao(db: AppDatabase): BillDao = db.billDao()
     @Provides fun provideAnniversaryDao(db: AppDatabase): AnniversaryDao = db.anniversaryDao()
     @Provides fun provideMomentDao(db: AppDatabase): MomentDao = db.momentDao()
-    @Provides fun provideCategoryMappingDao(db: AppDatabase): CategoryMappingDao = db.categoryMappingDao()
-    @Provides fun provideUsageRecordDao(db: AppDatabase): UsageRecordDao = db.usageRecordDao()
     @Provides fun provideBudgetDao(db: AppDatabase): BudgetDao = db.budgetDao()
     @Provides fun provideRecurringTemplateDao(db: AppDatabase): RecurringTemplateDao = db.recurringTemplateDao()
     @Provides fun provideCategoryConfigDao(db: AppDatabase): CategoryConfigDao = db.categoryConfigDao()
@@ -207,7 +206,6 @@ object DatabaseModule {
     @Provides fun provideLifeMomentDao(db: AppDatabase): LifeMomentDao = db.lifeMomentDao()
     @Provides fun provideFieldValueDao(db: AppDatabase): FieldValueDao = db.fieldValueDao()
     @Provides fun provideBillRecycleBinDao(db: AppDatabase): BillRecycleBinDao = db.billRecycleBinDao()
-    @Provides fun provideAssetRecycleBinDao(db: AppDatabase): AssetRecycleBinDao = db.assetRecycleBinDao()
     @Provides fun provideLifeRecycleBinDao(db: AppDatabase): LifeRecycleBinDao = db.lifeRecycleBinDao()
 }
 
@@ -254,17 +252,6 @@ object VaultDatabaseModule {
 object RepositoryModule {
 
     @Provides @Singleton
-    fun provideAssetRepository(
-        dao: AssetDao,
-        assetRecycleBinDao: AssetRecycleBinDao,
-        appDatabase: AppDatabase,
-        eventBus: com.palmnote.domain.event.EventBus
-    ,
-        preferencesManager: com.palmnote.data.datastore.PreferencesManager
-    ): AssetRepository =
-        AssetRepositoryImpl(dao, assetRecycleBinDao, appDatabase, eventBus, preferencesManager)
-
-    @Provides @Singleton
     fun provideBillRepository(
         dao: BillDao,
         walletDao: WalletDao,
@@ -302,14 +289,6 @@ object RepositoryModule {
         preferencesManager: com.palmnote.data.datastore.PreferencesManager
     ): CategoryConfigRepository =
         CategoryConfigRepositoryImpl(context, dao, customTagDao, appDatabase, preferencesManager)
-
-    @Provides @Singleton
-    fun provideCategoryMappingRepository(dao: CategoryMappingDao): CategoryMappingRepository =
-        CategoryMappingRepositoryImpl(dao)
-
-    @Provides @Singleton
-    fun provideUsageRecordRepository(dao: UsageRecordDao): UsageRecordRepository =
-        UsageRecordRepositoryImpl(dao)
 
     @Provides @Singleton
     fun provideWalletRepository(

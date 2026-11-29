@@ -89,9 +89,7 @@ object WidgetPin {
      * 每个分区内的组件（本月记账、总资产…）再各自折叠出「一件主样式 + 多件备选样式」。
      */
     enum class WidgetGroup(val titleRes: Int) {
-        BILLING(R.string.widget_group_billing),
-        ASSET(R.string.widget_group_asset),
-        LIFE(R.string.widget_group_life),
+        BILLING(R.string.widget_group_billing),        LIFE(R.string.widget_group_life),
         DASHBOARD(R.string.widget_group_dashboard),
         SHORTCUTS(R.string.widget_group_shortcuts),
 
@@ -287,24 +285,6 @@ object WidgetPin {
             accentEditable = true
         ),
         Entry(
-            AssetWidgetProvider::class.java,
-            R.drawable.widget_preview_asset,
-            R.string.widget_asset_title,
-            R.string.widget_asset_desc,
-        ),
-        Entry(
-            AssetSquare::class.java,
-            R.drawable.widget_preview_asset_square,
-            R.string.widget_asset_title,
-            R.string.widget_asset_desc,
-        ),
-        Entry(
-            AssetBar::class.java,
-            R.drawable.widget_preview_asset_bar,
-            R.string.widget_asset_title,
-            R.string.widget_asset_desc,
-        ),
-        Entry(
             ShortcutsWidgetProvider::class.java,
             R.drawable.widget_preview_shortcuts,
             R.string.widget_shortcuts_title,
@@ -376,12 +356,6 @@ object WidgetPin {
             R.string.widget_subscription_desc,
         ),
         Entry(
-            AssetTall::class.java,
-            R.drawable.widget_preview_asset_tall,
-            R.string.widget_asset_title,
-            R.string.widget_asset_desc,
-        ),
-        Entry(
             ShortcutsTall::class.java,
             R.drawable.widget_preview_shortcuts_tall,
             R.string.widget_shortcuts_title,
@@ -419,9 +393,6 @@ object WidgetPin {
         DashboardWidgetProvider::class.java to "4×2",
         DashboardSquare::class.java to "2×2",
         DashboardBar::class.java to "4×1",
-        AssetWidgetProvider::class.java to "4×2",
-        AssetSquare::class.java to "2×2",
-        AssetBar::class.java to "4×1",
         ShortcutsWidgetProvider::class.java to "2×2",
         ShortcutsFull::class.java to "4×2",
         ShortcutsWide::class.java to "4×1",
@@ -433,7 +404,6 @@ object WidgetPin {
         NextUpTall::class.java to "4×4",
         NetWorthTall::class.java to "4×4",
         SubscriptionTall::class.java to "4×4",
-        AssetTall::class.java to "4×4",
         ShortcutsTall::class.java to "4×4",
     )
 
@@ -457,9 +427,6 @@ object WidgetPin {
         SubscriptionWidgetProvider::class.java to WidgetGroup.BILLING,
         SubscriptionSquare::class.java to WidgetGroup.BILLING,
         SubscriptionBar::class.java to WidgetGroup.BILLING,
-        AssetWidgetProvider::class.java to WidgetGroup.ASSET,
-        AssetSquare::class.java to WidgetGroup.ASSET,
-        AssetBar::class.java to WidgetGroup.ASSET,
         TodoWidgetProvider::class.java to WidgetGroup.LIFE,
         TodoWide::class.java to WidgetGroup.LIFE,
         TodoSquare::class.java to WidgetGroup.LIFE,
@@ -486,7 +453,6 @@ object WidgetPin {
         NextUpTall::class.java to WidgetGroup.LIFE,
         NetWorthTall::class.java to WidgetGroup.BILLING,
         SubscriptionTall::class.java to WidgetGroup.BILLING,
-        AssetTall::class.java to WidgetGroup.ASSET,
         ShortcutsTall::class.java to WidgetGroup.SHORTCUTS,
     )
 
@@ -504,7 +470,6 @@ object WidgetPin {
      * 稿 §5 里 2×2 是成对夹在 4×2 中间的,按尺寸分组反而对不上稿。
      */
     val GALLERY_ORDER: List<Int> = listOf(
-        R.string.widget_asset_title,
         R.string.widget_bill_title,
         R.string.widget_net_worth_title,
         R.string.widget_shortcuts_title,
@@ -602,9 +567,6 @@ object WidgetPin {
         DashboardWidgetProvider::class.java to (340 to 148),
         DashboardSquare::class.java to (160 to 160),
         DashboardBar::class.java to (340 to 74),
-        AssetWidgetProvider::class.java to (340 to 148),
-        AssetSquare::class.java to (160 to 160),
-        AssetBar::class.java to (340 to 74),
         ShortcutsWidgetProvider::class.java to (160 to 160),
         ShortcutsFull::class.java to (340 to 148),
         ShortcutsWide::class.java to (340 to 74),
@@ -616,7 +578,6 @@ object WidgetPin {
         NextUpTall::class.java to (340 to 340),
         NetWorthTall::class.java to (340 to 340),
         SubscriptionTall::class.java to (340 to 340),
-        AssetTall::class.java to (340 to 340),
         ShortcutsTall::class.java to (340 to 340),
     )
 
@@ -696,7 +657,6 @@ object WidgetPin {
         SubscriptionWidgetProvider::class.java to R.drawable.widget_entry_subscription,
         // 概览：4×2（左 hero + 右三胶囊，v22 构图）
         DashboardWidgetProvider::class.java to R.drawable.widget_entry_dashboard,
-        AssetWidgetProvider::class.java to R.drawable.widget_entry_asset,
         ShortcutsWidgetProvider::class.java to R.drawable.widget_entry_shortcuts
     )
 

@@ -151,7 +151,7 @@ open class ShortcutsWidgetProvider : ScopedWidgetProvider() {
         const val SMALL_WIDTH_DP = 110
 
         /**
-         * 八格（稿内顺序与取色）：记账 c5 / 待办 c1 / 打卡 c2 / 物品 c4 /
+         * 七格（稿内顺序与取色）：记账 / 待办 / 打卡 /
          * 净资产 c6 / 订阅 c3 / 计数 c7 / 日历 c8。
          * segment 是深链请求码的错开量（同一 PendingIntent 家族里互不覆盖）。
          */
@@ -159,7 +159,6 @@ open class ShortcutsWidgetProvider : ScopedWidgetProvider() {
             Entry(R.drawable.widget_ic_wallet_white, R.string.widget_shortcut_bill, 4, 0, WidgetDeepLink.TAB_ADD_BILL),
             Entry(R.drawable.widget_ic_check_white, R.string.widget_shortcut_todo, 0, 1, WidgetDeepLink.TAB_LIFE, listMode = "AGENDA"),
             Entry(R.drawable.widget_ic_calendar_white, R.string.widget_shortcut_habit, 1, 2, WidgetDeepLink.TAB_LIFE),
-            Entry(R.drawable.widget_ic_box_white, R.string.widget_shortcut_asset, 3, 3, WidgetDeepLink.TAB_ASSET),
             Entry(R.drawable.widget_ic_yuan_white, R.string.widget_shortcut_net, 5, 4, WidgetDeepLink.TAB_BILL),
             Entry(R.drawable.widget_ic_refresh_white, R.string.widget_shortcut_sub, 2, 5, WidgetDeepLink.TAB_LIFE),
             Entry(R.drawable.widget_ic_hash_white, R.string.widget_shortcut_counter, 6, 6, WidgetDeepLink.TAB_LIFE),

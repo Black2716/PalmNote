@@ -47,18 +47,14 @@ data class SettingsState(
     val defaultStartPage: String = "dashboard",
     val language: String = "SYSTEM",
     val receiptStyle: String = PreferencesManager.RECEIPT_STYLE_DETAIL,
-    /** 网格视图物品卡样式（小图 / 大图）；只影响物品页网格，列表视图不跟它走。 */
-    val assetGridCardStyle: String = PreferencesManager.ASSET_GRID_STYLE_SMALL,
-    val assetCount: Int = 0,
     val goalCount: Int = 0,
     val momentCount: Int = 0,
     val anniversaryCount: Int = 0,
 
-    /** 生日 / 纪念日 / 物品保质期统一提前几天提醒。 */
+    /** 生日 / 纪念日提醒提前天数。 */
     val reminderAdvanceDays: Int = 3,
     val dailyReminderEnabled: Boolean = true,
     val billReminderEnabled: Boolean = true,
-    val assetExpiryReminderEnabled: Boolean = true,
     val dailyReminderHour: Int = 9,
     val dailyReminderMinute: Int = 0,
     val biometricEnabled: Boolean = false,
@@ -86,7 +82,6 @@ class SettingsViewModel @Inject constructor(
     private val preferencesManager: PreferencesManager,
     private val csvDataExporter: CsvDataExporter,
     private val calendarSyncManager: CalendarSyncManager,
-    private val assetRepository: AssetRepository,
     private val lifeItemDao: LifeItemDao,
     private val momentRepository: MomentRepository,
     private val anniversaryRepository: AnniversaryRepository,
@@ -125,7 +120,6 @@ class SettingsViewModel @Inject constructor(
                 preferencesManager.reminderAdvanceDays,
                 preferencesManager.dailyReminderEnabled,
                 preferencesManager.billReminderEnabled,
-                preferencesManager.assetExpiryReminderEnabled,
                 preferencesManager.dailyReminderHour,
                 preferencesManager.dailyReminderMinute,
                 preferencesManager.biometricEnabled,
@@ -143,7 +137,6 @@ class SettingsViewModel @Inject constructor(
                 preferencesManager.wallpaperCustomUri,
                 preferencesManager.wallpaperCustomGen,
                 preferencesManager.wallpaperCustomColor,
-                assetRepository.getTotalAssetCount(),
                 // 目标已并入生活模板：设置页「目标」计数 = 目标类模板下的生活条目数
                 lifeItemDao.getItemCountByTemplateKind(LifeTemplateKind.GOAL.name),
                 momentRepository.getMomentCount(),
@@ -151,7 +144,6 @@ class SettingsViewModel @Inject constructor(
                 preferencesManager.autoLockTimeoutMinutes,
                 preferencesManager.lifeDemoMode,
                 preferencesManager.receiptStyle,
-                preferencesManager.assetGridCardStyle,
                 preferencesManager.budgetNotifyEnabled
             ) { args ->
                 val i = { idx: Int -> args.getOrNull(idx) }
@@ -166,33 +158,30 @@ class SettingsViewModel @Inject constructor(
                         reminderAdvanceDays = (i(6) as? Int) ?: 3,
                         dailyReminderEnabled = (i(7) as? Boolean) ?: true,
                         billReminderEnabled = (i(8) as? Boolean) ?: true,
-                        assetExpiryReminderEnabled = (i(9) as? Boolean) ?: true,
-                        dailyReminderHour = (i(10) as? Int) ?: 9,
-                        dailyReminderMinute = (i(11) as? Int) ?: 0,
-                        biometricEnabled = (i(12) as? Boolean) ?: false,
-                        autoLockMode = (i(13) as? String) ?: com.palmnote.data.datastore.PreferencesManager.AUTO_LOCK_MODE_SYSTEM,
-                        appLockEnabled = (i(14) as? Boolean) ?: false,
-                        profileNickname = (i(15) as? String) ?: "",
-                        profileSignature = (i(16) as? String) ?: "",
-                        profileAvatar = (i(17) as? String) ?: "Spa",
-                        profileAvatarPath = (i(18) as? String) ?: "",
-                        appIconStyle = (i(19) as? String) ?: PreferencesManager.DEFAULT_APP_ICON_STYLE,
-                        themeColor = (i(20) as? String) ?: PreferencesManager.DEFAULT_THEME_COLOR,
-                        wallpaperStyle = (i(21) as? String) ?: PreferencesManager.DEFAULT_WALLPAPER_STYLE,
-                        wallpaperBlur = (i(22) as? Float) ?: PreferencesManager.DEFAULT_WALLPAPER_BLUR,
-                        wallpaperOpacity = (i(23) as? Float) ?: PreferencesManager.DEFAULT_WALLPAPER_OPACITY,
-                        wallpaperCustomUri = (i(24) as? String) ?: "",
-                        wallpaperCustomGen = (i(25) as? Int) ?: PreferencesManager.DEFAULT_WALLPAPER_CUSTOM_GEN,
-                        wallpaperCustomColor = (i(26) as? String) ?: PreferencesManager.DEFAULT_WALLPAPER_CUSTOM_COLOR,
-                        assetCount = (i(27) as? Int) ?: 0,
-                        goalCount = (i(28) as? Int) ?: 0,
-                        momentCount = (i(29) as? Int) ?: 0,
-                        anniversaryCount = (i(30) as? Int) ?: 0,
-                        autoLockTimeoutMinutes = (i(31) as? Int) ?: 5,
-                        demoModeEnabled = (i(32) as? Boolean) ?: true,
-                        receiptStyle = (i(33) as? String) ?: PreferencesManager.RECEIPT_STYLE_DETAIL,
-                        assetGridCardStyle = (i(34) as? String) ?: PreferencesManager.ASSET_GRID_STYLE_SMALL,
-                        budgetNotifyEnabled = (i(35) as? Boolean) ?: true
+                        dailyReminderHour = (i(9) as? Int) ?: 9,
+                        dailyReminderMinute = (i(10) as? Int) ?: 0,
+                        biometricEnabled = (i(11) as? Boolean) ?: false,
+                        autoLockMode = (i(12) as? String) ?: com.palmnote.data.datastore.PreferencesManager.AUTO_LOCK_MODE_SYSTEM,
+                        appLockEnabled = (i(13) as? Boolean) ?: false,
+                        profileNickname = (i(14) as? String) ?: "",
+                        profileSignature = (i(15) as? String) ?: "",
+                        profileAvatar = (i(16) as? String) ?: "Spa",
+                        profileAvatarPath = (i(17) as? String) ?: "",
+                        appIconStyle = (i(18) as? String) ?: PreferencesManager.DEFAULT_APP_ICON_STYLE,
+                        themeColor = (i(19) as? String) ?: PreferencesManager.DEFAULT_THEME_COLOR,
+                        wallpaperStyle = (i(20) as? String) ?: PreferencesManager.DEFAULT_WALLPAPER_STYLE,
+                        wallpaperBlur = (i(21) as? Float) ?: PreferencesManager.DEFAULT_WALLPAPER_BLUR,
+                        wallpaperOpacity = (i(22) as? Float) ?: PreferencesManager.DEFAULT_WALLPAPER_OPACITY,
+                        wallpaperCustomUri = (i(23) as? String) ?: "",
+                        wallpaperCustomGen = (i(24) as? Int) ?: PreferencesManager.DEFAULT_WALLPAPER_CUSTOM_GEN,
+                        wallpaperCustomColor = (i(25) as? String) ?: PreferencesManager.DEFAULT_WALLPAPER_CUSTOM_COLOR,
+                        goalCount = (i(26) as? Int) ?: 0,
+                        momentCount = (i(27) as? Int) ?: 0,
+                        anniversaryCount = (i(28) as? Int) ?: 0,
+                        autoLockTimeoutMinutes = (i(29) as? Int) ?: 5,
+                        demoModeEnabled = (i(30) as? Boolean) ?: true,
+                        receiptStyle = (i(31) as? String) ?: PreferencesManager.RECEIPT_STYLE_DETAIL,
+                        budgetNotifyEnabled = (i(32) as? Boolean) ?: true
                     )
                 }
             }.catch { AppLogger.w("SettingsVM", "Settings flow failed", it) }.collect()
@@ -209,11 +198,6 @@ class SettingsViewModel @Inject constructor(
 
     fun setReceiptStyle(style: String) {
         viewModelScope.launch { preferencesManager.setReceiptStyle(style) }
-    }
-
-    /** 网格物品卡样式：切换即刻落盘，物品页订阅同一偏好，返回时已是新样式。 */
-    fun setAssetGridCardStyle(style: String) {
-        viewModelScope.launch { preferencesManager.setAssetGridCardStyle(style) }
     }
 
     fun setBudgetReminderEnabled(enabled: Boolean) {
@@ -367,9 +351,7 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { preferencesManager.setReminderAdvanceDays(days) }
     }
 
-    fun setAssetExpiryReminderEnabled(enabled: Boolean) {
-        viewModelScope.launch { preferencesManager.setAssetExpiryReminderEnabled(enabled) }
-    }
+
 
     fun setDailyReminderEnabled(enabled: Boolean) {
         viewModelScope.launch {

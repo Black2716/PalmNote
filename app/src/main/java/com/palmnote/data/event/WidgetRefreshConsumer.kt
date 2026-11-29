@@ -41,13 +41,6 @@ class WidgetRefreshConsumer @Inject constructor() : EventConsumer {
                     // 发不出 WalletBalanceChanged），净值合计含钱包余额，这里补上
                     WidgetUpdateHelper.refreshNetWorthWidgets()
                 }
-
-                // 资产事件
-                is DomainEvent.AssetCreated,
-                is DomainEvent.AssetStatusChanged -> {
-                    WidgetUpdateHelper.refreshAssetWidgets()
-                }
-
                 // 生活事件
                 is DomainEvent.LifeItemCreated,
                 is DomainEvent.SavingDeposit,

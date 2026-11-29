@@ -10,19 +10,10 @@ data object MainTabs
 data object TabDashboard
 
 @Serializable
-data object TabAsset
-
-@Serializable
 data object TabBill
 
 @Serializable
 data object TabLife
-
-@Serializable
-data class AssetDetail(val assetId: Long)
-
-@Serializable
-data class AddAsset(val assetId: Long? = null)
 
 @Serializable
 data class AddBill(val billId: Long? = null, val selectedDate: Long? = null)
@@ -65,7 +56,7 @@ data object BillExport
 data object Reimbursement
 
 @Serializable
-data class Category(val type: String = "ASSET")
+data class Category(val type: String = "EXPENSE")
 
 @Serializable
 data object Settings
@@ -112,6 +103,9 @@ data object GeneralSettings
 /** 小票样式选择：两种纸样全尺寸展示，点选切换。 */
 @Serializable
 data object ReceiptStyleSettings
+
+@Serializable
+data object AutoBillPermissions
 
 @Serializable
 data object ReminderSettings

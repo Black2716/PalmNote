@@ -2,7 +2,6 @@ package com.palmnote.data.worker
 
 import com.palmnote.domain.model.ReminderSpec
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 /**
@@ -33,14 +32,5 @@ class ReminderNotifyIdTest {
         assertEquals("id 必须两两不同", ids.size, ids.distinct().size)
     }
 
-    @Test
-    fun `生活提醒与物品到期提醒的号段不重叠`() {
-        kinds.forEach { kind ->
-            assertNotEquals(
-                "kind=$kind 与物品到期提醒撞号了",
-                assetExpiryNotifyId(1L),
-                lifeReminderNotifyId(kind, 1L)
-            )
-        }
-    }
+
 }

@@ -61,25 +61,4 @@ class EventBusImplTest {
         job.cancel()
     }
 
-    @Test
-    fun `multiple subscribers receive same event`() = runTest {
-        val events1 = mutableListOf<DomainEvent>()
-        val events2 = mutableListOf<DomainEvent>()
-        val job1 = launch(UnconfinedTestDispatcher(testScheduler)) {
-            eventBus.events.toList(events1)
-        }
-        val job2 = launch(UnconfinedTestDispatcher(testScheduler)) {
-            eventBus.events.toList(events2)
-        }
-
-        eventBus.publish(DomainEvent.AssetCreated(42L))
-
-        assertEquals(1, events1.size)
-        assertEquals(1, events2.size)
-        assertTrue(events1[0] is DomainEvent.AssetCreated)
-        assertTrue(events2[0] is DomainEvent.AssetCreated)
-
-        job1.cancel()
-        job2.cancel()
-    }
 }

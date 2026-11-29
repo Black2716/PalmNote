@@ -42,8 +42,6 @@ class DataClearViewModel @Inject constructor(
         if (!_state.value.clearing) _state.value = DataClearUiState()
     }
 
-    fun clearAssets() = launchClear { db.assetDao().deleteAll(); clearImagesDir() }
-
     fun clearBills() = launchClear {
         db.billDao().deleteAll(); db.budgetDao().deleteAll(); db.walletDao().deleteAll()
         db.recurringTemplateDao().deleteAll(); clearImagesDir()

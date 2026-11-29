@@ -10,7 +10,6 @@ import android.widget.TextView
 import androidx.test.platform.app.InstrumentationRegistry
 import com.palmnote.app.R
 import com.palmnote.ui.widget.WidgetPrivacy
-import com.palmnote.data.db.dao.HeldCategoryCount
 import com.palmnote.data.db.entity.Budget
 import com.palmnote.data.db.entity.LifeItem
 import com.palmnote.domain.model.BudgetPeriod
@@ -251,73 +250,6 @@ class WidgetRemoteViewsRenderTest {
     fun `计数器无目标给空态`() {
         val root = render(LifeCounterWidgetProvider().bindViews(context, 1, emptyList(), 340, 148))
         assertTrue(texts(root).contains("暂无目标"))
-    }
-
-    // ── 物品（v22） ──
-
-    private fun assetCategories() = listOf(
-        HeldCategoryCount("DIGITAL", 4),
-        HeldCategoryCount("SPORTS", 3),
-        HeldCategoryCount("FURNITURE", 1),
-        HeldCategoryCount("BOOKS", 1),
-        HeldCategoryCount("MUSICAL", 1),
-        HeldCategoryCount("PHOTOGRAPHY", 1)
-    )
-
-    @Test
-    fun `物品 4x2 六格图例与总数`() {
-        val root = renderFixed(AssetWidgetProvider().bindViews(context, 1, assetCategories(), 340, 148), 1020, 444)
-        assertEquals("11 件", findById<TextView>(root, R.id.widget_asset_total)?.text)
-        val labels = texts(root)
-        assertTrue(labels.contains("数码"))
-        assertTrue(labels.contains("运动"))
-    }
-
-    @Test
-    fun `物品分类超限时第 6 格是聚合槽`() {
-        val many = List(8) { HeldCategoryCount("CAT$it", it + 1) } + HeldCategoryCount("OTHER", 3)
-        val cells = buildCells(many, 6)
-        assertEquals(6, cells.size)
-        assertTrue("第 6 格应是聚合槽", cells.last().isMore)
-        assertEquals("落选 4 类(CAT6/7/8/OTHER)共 24 件", 24, cells.last().count)
-        assertEquals("聚合槽用第 6 色", MORE_FAMILY, cells.last().familyIdx)
-        // 列出的件数之和 = 全部件数（与头部总数对得上）
-        assertEquals(many.sumOf { it.count }, cells.sumOf { it.count })
-        // 真「其他」排在前面时按自己的名字显示，不参与聚合
-        val withOtherFirst = listOf(HeldCategoryCount("OTHER", 9)) + List(8) { HeldCategoryCount("CAT$it", it + 1) }
-        assertTrue("真其他应占一格", buildCells(withOtherFirst, 6).any { !it.isMore && it.key == "OTHER" })
-    }
-
-    @Test
-    fun `物品 2x2 是四行纯文本列表`() {
-        val few = listOf(
-            HeldCategoryCount("DIGITAL", 4),
-            HeldCategoryCount("SPORTS", 3),
-            HeldCategoryCount("FURNITURE", 1)
-        )
-        val root = renderFixed(AssetWidgetProvider().bindViews(context, 1, few, 160, 160), 480, 480)
-        // 稿 §2-4：2×2 = 分段条 + **纯文本列表**（色点+类名+件数，无胶囊底色），
-        // 「最多」行在 v37 里已被四行列表取代
-        assertEquals(View.GONE, findById<View>(root, R.id.widget_asset_most_row)?.visibility)
-        val host = findById<ViewGroup>(root, R.id.widget_asset_grid_host)
-        assertEquals("三类就排三行", 3, host?.childCount)
-        val first = host!!.getChildAt(0)
-        assertEquals("数码", findById<TextView>(first, R.id.widget_asset_text_name)?.text)
-        assertEquals("4", findById<TextView>(first, R.id.widget_asset_text_value)?.text)
-    }
-
-    @Test
-    fun `物品 4x1 三列读数`() {
-        val root = render(AssetWidgetProvider().bindViews(context, 1, assetCategories(), 340, 74))
-        assertEquals("11 件", findById<TextView>(root, R.id.widget_asset_bar_total)?.text)
-        assertEquals("6", findById<TextView>(root, R.id.widget_asset_bar_cats)?.text)
-        assertEquals("数码 4", findById<TextView>(root, R.id.widget_asset_bar_most)?.text)
-    }
-
-    @Test
-    fun `物品空态`() {
-        val root = render(AssetWidgetProvider().bindViews(context, 1, emptyList(), 340, 148))
-        assertTrue(texts(root).contains("暂无物品记录"))
     }
 
     // ── 订阅（v22） ──

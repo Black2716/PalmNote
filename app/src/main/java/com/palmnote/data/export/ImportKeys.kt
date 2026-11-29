@@ -92,10 +92,6 @@ object ImportKeys {
     /** 标签键：名称。 */
     fun customTag(name: String): String = join("tag", name)
 
-    /** 分类映射键：物品分类 + 账单分类。 */
-    fun categoryMapping(assetCategory: String, billCategory: String): String =
-        join("map", assetCategory, billCategory)
-
     /**
      * 生活模板键：名称 + 分类。
      *

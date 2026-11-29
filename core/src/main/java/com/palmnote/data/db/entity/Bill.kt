@@ -1,4 +1,4 @@
-﻿package com.palmnote.data.db.entity
+package com.palmnote.data.db.entity
 
 import androidx.compose.runtime.Immutable
 import androidx.room.ColumnInfo
@@ -42,8 +42,6 @@ data class Bill(
     val location: String = "", // 消费地点
     val tags: String = "", // JSON array of tags
     val images: String = "", // 发票/小票照片
-    val linkedAssetId: Long? = null,
-    val linkType: String? = null, // 保持 String（LinkType 枚举用于 CrossLink）
     val recurringId: Long? = null, // 关联的周期性模板ID
     val recurringFrequency: RecurringFrequency = RecurringFrequency.MONTHLY, // DAILY, WEEKLY, MONTHLY, YEARLY
     val splitGroupId: String = "", // 拆分组ID

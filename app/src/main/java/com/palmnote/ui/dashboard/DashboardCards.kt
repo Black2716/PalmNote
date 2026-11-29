@@ -3,7 +3,6 @@ package com.palmnote.ui.dashboard
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -54,7 +53,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.palmnote.app.R
-import com.palmnote.data.db.dao.CategoryCount
 import com.palmnote.domain.model.BudgetPeriod
 import com.palmnote.domain.model.BudgetProgress
 import com.palmnote.domain.model.toMoney
@@ -62,8 +60,6 @@ import com.palmnote.domain.util.CurrencyUtils
 import com.palmnote.domain.util.DateUtils
 import com.palmnote.ui.components.*
 import com.palmnote.ui.theme.*
-import com.palmnote.ui.asset.getCategoryDisplayName
-import com.palmnote.ui.asset.getCategoryIcon
 import com.palmnote.ui.widget.WidgetData
 import com.palmnote.ui.bills.budgetLabel
 
@@ -74,12 +70,10 @@ import com.palmnote.ui.bills.budgetLabel
 internal fun DashboardCardContent(
     type: CardType,
     state: DashboardState,
-    onNavigateToAsset: () -> Unit,
     onNavigateToBill: () -> Unit,
     onNavigateToLife: () -> Unit,
     onNavigateToVault: () -> Unit = {},
     onNavigateToAddBill: () -> Unit = {},
-    onNavigateToAddAsset: () -> Unit = {},
     /** 预算预警卡的去向：带上是哪一期被预警。 */
     onNavigateToBudget: (BudgetPeriod) -> Unit = {},
     onHabitCheckIn: (Long) -> Unit = {},
@@ -102,10 +96,9 @@ internal fun DashboardCardContent(
             amountsHidden = amountsHidden,
             onToggleAmounts = onToggleAmounts
         )
-        CardType.QUICK_ACTIONS -> QuickActionsCard(onNavigateToAddBill, onNavigateToAddAsset, onNavigateToLife)
+        CardType.QUICK_ACTIONS -> QuickActionsCard(onNavigateToAddBill, onNavigateToLife)
         CardType.BUDGET_ALERT -> BudgetAlertCard(state, onNavigateToBudget, amountsHidden)
         CardType.ANNIVERSARIES -> AnniversariesCard(state, onNavigateToLife)
-        CardType.ASSET_DISTRIBUTION -> AssetDistributionCard(state, onNavigateToAsset, presetCategoryOverrides, categoryConfigs)
         CardType.TODAY -> TodayCard(state, onNavigateToLife)
         CardType.VAULT -> VaultCard(state, onNavigateToVault)
         CardType.HABIT_TODAY -> HabitTodayCard(state, onNavigateToLife, onHabitCheckIn)
@@ -366,8 +359,6 @@ internal fun NetWorthCard(
                         )
                     }
                     Spacer(modifier = Modifier.width(8.dp))
-                    // 「N 件」徽标按新稿挪到最后一行右端，右上角只留「账单 ›」与眼睛
-                    ItemCountBadge(count = state.activeAssetCount)
                 }
             }
         }
@@ -447,28 +438,6 @@ private fun BillEntryLink(onClick: () -> Unit) {
     }
 }
 
-/** 物品件数徽标（新稿从右上角挪到卡片最后一行右端）。 */
-@Composable
-private fun ItemCountBadge(count: Int) {
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.2f)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(Icons.Outlined.Inventory2, null, Modifier.size(14.dp), MaterialTheme.colorScheme.onPrimary)
-            Spacer(modifier = Modifier.width(4.dp))
-            Text(
-                pluralStringResource(R.plurals.dashboard_items_count, count, count),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onPrimary
-            )
-        }
-    }
-}
-
 /**
  * 金额隐私小眼睛：点一下遮住净资产卡上的四组数字。
  *
@@ -499,7 +468,6 @@ private fun AmountPrivacyToggle(hidden: Boolean, onToggle: () -> Unit) {
 @Composable
 internal fun QuickActionsCard(
     onNavigateToAddBill: () -> Unit,
-    onNavigateToAddAsset: () -> Unit,
     onNavigateToLife: () -> Unit
 ) {
     Card(
@@ -515,9 +483,8 @@ internal fun QuickActionsCard(
                 .padding(vertical = 16.dp),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            // 快捷卡直达创建动作：记账/物品一步进表单，目标/纪念日进生活模块
+            // 快捷卡直达创建动作：记账、目标与纪念日。
             QuickActionButton(Icons.Outlined.AddCircle, stringResource(R.string.dashboard_quick_bill), AccentOrange, onNavigateToAddBill)
-            QuickActionButton(Icons.Outlined.Inventory2, stringResource(R.string.dashboard_quick_asset), ModuleItem, onNavigateToAddAsset)
             QuickActionButton(Icons.Outlined.Flag, stringResource(R.string.dashboard_quick_goal), StatusHeld, onNavigateToLife)
             QuickActionButton(Icons.Outlined.Celebration, stringResource(R.string.dashboard_quick_anniversary), ModuleLife, onNavigateToLife)
         }
@@ -748,277 +715,6 @@ internal fun AnniversariesCard(state: DashboardState, onNavigateToLife: () -> Un
 }
 
 @Composable
-internal fun AssetDistributionCard(
-    state: DashboardState,
-    onNavigateToAsset: () -> Unit,
-    presetCategoryOverrides: Map<String, String>,
-    categoryConfigs: List<com.palmnote.data.db.entity.CategoryConfig>
-) {
-    // 按数量降序：第一页永远是最重要的分类（环形图扇区顺序随之对齐）
-    val items = remember(state.assetDistribution) {
-        state.assetDistribution.sortedByDescending { it.count }
-    }
-    if (items.isEmpty()) return
-
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val rows = remember(items, presetCategoryOverrides, categoryConfigs) {
-        buildDistributionRows(items) { getCategoryDisplayName(it.category, context, presetCategoryOverrides) }
-    }
-    // 页 = 4 行；只有一页时行数自适应，多页时页高恒定
-    val rowsPerPage = 4
-    val pages = maxOf(1, (rows.size + rowsPerPage - 1) / rowsPerPage)
-    val pagerState = rememberPagerState(pageCount = { pages })
-    val gridRows = if (pages > 1) rowsPerPage else rows.size
-    // 分页区高度必须跟着胶囊高与间距走，否则末行被裁
-    val pagerHeight = DistributionChipHeight * gridRows + DistributionChipGap * (gridRows - 1)
-
-    val cardSurface = MaterialTheme.colorScheme.surface
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = cardSurface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-            Text(
-                stringResource(R.string.dashboard_asset_distribution),
-                fontSize = TypeScale.headlineS,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.clickable(onClick = onNavigateToAsset)
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.Top) {
-                AssetDonutWithTotal(items, presetCategoryOverrides, categoryConfigs)
-                Spacer(modifier = Modifier.width(DistributionDonutGap))
-                DistributionPager(
-                    rows = rows,
-                    rowsPerPage = rowsPerPage,
-                    pagerState = pagerState,
-                    presetCategoryOverrides = presetCategoryOverrides,
-                    categoryConfigs = categoryConfigs,
-                    modifier = Modifier.weight(1f).height(pagerHeight)
-                )
-            }
-            // 不放页点指示器（2026-11-02 定案）：卡面越干净越好，多页只靠右缘渐隐在滑动时提示。
-            // 代价是静止状态没有「还有一页」的线索——要补就别再放常驻点，先考虑滑动时淡入。
-        }
-    }
-}
-
-/**
- * 把分类按名称长度折成行：名称 ≤4 字（半宽 chip 的可读上限）的两个配成一行，更长的独占整行。
- *
- * V4 稿的等宽两列只对两字名称成立——名称可用宽度 = 胶囊宽 − 内边距 18 − 小圆点 5
- * − 两处 5dp 间隔 −「N 件」计数：360dp 屏上两列各 88dp，扣完约 2 个字（412dp 屏约 3 个），
- * 所以自建的 3–4 字名即使配成一行也会省略。配对按数量降序贪心进行，
- * [nameOf] 由调用方注入以隔离「拿显示名」的本地化细节。
- */
-private fun buildDistributionRows(
-    items: List<CategoryCount>,
-    nameOf: (CategoryCount) -> String
-): List<List<CategoryCount>> {
-    val rows = mutableListOf<List<CategoryCount>>()
-    var i = 0
-    while (i < items.size) {
-        val a = items[i]
-        val b = items.getOrNull(i + 1)
-        if (b != null && nameOf(a).length <= 4 && nameOf(b).length <= 4) {
-            rows.add(listOf(a, b)); i += 2
-        } else {
-            rows.add(listOf(a)); i += 1
-        }
-    }
-    return rows
-}
-
-/** 边缘渐隐带宽度；≤ [DistributionEdgePad] 时静止内容不被遮罩咬到。 */
-private val DistributionEdgeFade = 16.dp
-
-/**
- * 页两侧留白，同时是 pager 外扩量——必须与物品分布卡片的横向内边距（16dp）相等：
- * pager 外扩后铺到卡片内缘，渐隐带落在卡片留白区上，页宽恢复为槽位原宽，
- * chip 长度与未分页的旧版完全一致。
- */
-private val DistributionEdgePad = 16.dp
-
-/**
- * 把布局向左右各外扩 [extra]：按加宽后的约束测量子级，绘制整体回移 extra，
- * 对外仍报告原宽度。物品分布卡用它让 pager 铺到卡片内缘、渐隐带不挤占内容。
- */
-private fun Modifier.expandWidthBy(extra: Dp): Modifier = layout { measurable, constraints ->
-    val e = extra.roundToPx()
-    val w = constraints.maxWidth
-    if (w == Constraints.Infinity) {
-        val p = measurable.measure(constraints)
-        layout(p.width, p.height) { p.placeRelative(0, 0) }
-    } else {
-        val p = measurable.measure(constraints.copy(minWidth = w + 2 * e, maxWidth = w + 2 * e))
-        layout(w, p.height) { p.placeRelative(-e, 0) }
-    }
-}
-
-/**
- * 标签分页器：HorizontalPager + 固定边缘渐隐遮罩。
- *
- * 渐隐绑在「位置」而非「页」上：标签全程不透明、正常滑动，只有进入容器左右
- * [DistributionEdgeFade] 渐隐带的内容逐渐溶解——观感是标签层从卡片边缘下方滑过。
- * 几何：容器经 [expandWidthBy] 外扩 [DistributionEdgePad] 铺到卡片内缘，
- * 渐隐带正好覆盖卡片留白区，页宽不变；contentPadding 与页间距同为
- * [DistributionEdgePad]，静止时内容起于渐隐带末端、完全落在不透明区。
- * 两个配套约束（缺一不可）：
- * 1. Pager 不裁切内容（1.8.3 源码无 clip），容器必须显式 clipToBounds，否则
- *    滑出的 chip 会画到渐隐带之外、被卡片右缘硬切；
- * 2. 遮罩用 Offscreen 图层 + DstIn，只对本层（pager 内容）做 alpha 渐变——
- *    直接画会连下层卡片底色一起按 DstIn 擦出透明洞。
- */
-@Composable
-private fun DistributionPager(
-    rows: List<List<CategoryCount>>,
-    rowsPerPage: Int,
-    pagerState: PagerState,
-    presetCategoryOverrides: Map<String, String>,
-    categoryConfigs: List<com.palmnote.data.db.entity.CategoryConfig>,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .expandWidthBy(DistributionEdgePad)
-            .clipToBounds()
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-            .drawWithContent {
-                drawContent()
-                val ramp = DistributionEdgeFade.toPx()
-                drawRect(
-                    brush = Brush.horizontalGradient(
-                        0f to Color.Transparent,
-                        (ramp / size.width) to Color.Black,
-                        ((size.width - ramp) / size.width) to Color.Black,
-                        1f to Color.Transparent
-                    ),
-                    blendMode = BlendMode.DstIn
-                )
-            }
-    ) {
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = DistributionEdgePad),
-            pageSpacing = DistributionEdgePad,
-            //Pager 默认把页内容垂直居中，末页不满 4 行会悬在中间，必须显式靠上
-            verticalAlignment = Alignment.Top
-        ) { page ->
-            Column(verticalArrangement = Arrangement.spacedBy(DistributionChipGap)) {
-                rows.drop(page * rowsPerPage).take(rowsPerPage).forEach { rowItems ->
-                    // 行距与列距同为 8dp（原左右 10 / 上下 6）。左右让出的 2dp 不清零，
-                    // 由 weight(1f) 均分给两枚胶囊各 +1dp（87→88），环图维持 Ø102 不参与，
-                    // 所以外层没有需要额外安置的余量。
-                    Row(horizontalArrangement = Arrangement.spacedBy(DistributionChipGap)) {
-                        rowItems.forEach { item ->
-                            DistributionChip(item, Modifier.weight(1f), presetCategoryOverrides, categoryConfigs)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** 环形图 + 中心总数：现状的 Chart 只画环、中心是空的，总数与「物品总数」说明是本次新增。 */
-@Composable
-private fun AssetDonutWithTotal(
-    items: List<CategoryCount>,
-    presetCategoryOverrides: Map<String, String>,
-    categoryConfigs: List<com.palmnote.data.db.entity.CategoryConfig>
-) {
-    val total = items.sumOf { it.count }
-    // Ø102：与右侧间隙一起决定每页胶囊能多宽——加大环径就是压窄胶囊
-    Box(modifier = Modifier.size(DistributionDonutSize)) {
-        AssetDistributionChart(items, Modifier.fillMaxSize(), presetCategoryOverrides, categoryConfigs)
-        Column(
-            // 中心块整体下移 2dp：数字无下延部，几何居中会显得偏高（光学修正）
-            modifier = Modifier.align(Alignment.Center).offset(y = 2.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(total.toString(), fontSize = TypeScale.displayS, fontWeight = FontWeight.Bold)
-            Text(
-                stringResource(R.string.dashboard_asset_total),
-                fontSize = TypeScale.labelS,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-/** 单页图例：等宽两列、名称单行省略；超长分类不再独占一行（旧「长短分行」算法随分页作废）。 */
-@Composable
-private fun DistributionChip(
-    item: CategoryCount,
-    modifier: Modifier = Modifier,
-    presetCategoryOverrides: Map<String, String>,
-    categoryConfigs: List<com.palmnote.data.db.entity.CategoryConfig>
-) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val color = remember(presetCategoryOverrides, categoryConfigs, item.category) {
-        val customItems = categoryConfigs.filter { it.type == "ASSET" && it.isEnabled }
-            .map { com.palmnote.ui.components.CategoryItem(it.name, it.icon.imageVector, it.color.toComposeColor()) }
-        getCategoryIcon(item.category, customItems).color
-    }
-    Row(
-        modifier = modifier
-            .height(DistributionChipHeight)
-            .background(color.copy(alpha = 0.35f), RoundedCornerShape(percent = 50))
-            .padding(horizontal = 9.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp)
-    ) {
-        Box(Modifier.size(5.dp).clip(CircleShape).background(color))
-        Text(
-            getCategoryDisplayName(item.category, context, presetCategoryOverrides),
-            fontSize = TypeScale.bodyS,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
-        Text(
-            pluralStringResource(R.plurals.dashboard_items_count, item.count, item.count),
-            fontSize = TypeScale.labelM,
-            fontWeight = FontWeight.Medium
-        )
-    }
-}
-
-/** 环图直径与其到分页列的间隙：间隙同时是页宽口径，动它会连带改变胶囊宽度。 */
-private val DistributionDonutSize = 102.dp
-private val DistributionDonutGap = 10.dp
-
-/**
- * 胶囊网格：行高 25dp，上下左右间距同值 8dp（2026-11-02 定案，原左右 10 / 上下 6）。
- *
- * 间距改成同值后左右让出的 2dp 由 `weight(1f)` 均分给两枚胶囊（87→88），环图不参与；
- * 纵向从 6 提到 8 使四行内容区 118→124dp。三个数一起动才是同一套口径，别只改间距。
- */
-private val DistributionChipHeight = 25.dp
-private val DistributionChipGap = 8.dp
-
-@Composable
-private fun JumpCapsule(label: String, color: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier
-            .clip(MaterialTheme.shapes.small)
-            .background(color.copy(alpha = 0.08f))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-            // 纵向触达从约 22dp 提到 32dp：6 处卡片的主导航入口，误触重灾区；
-            // 不上 48dp 是为了不让卡片头部被撑高
-            .padding(horizontal = 8.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = color, maxLines = 1)
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = color, modifier = Modifier.size(14.dp))
-    }
-}
-
-@Composable
 internal fun HabitTodayCard(
     state: DashboardState,
     onNavigateToLife: () -> Unit,
@@ -1238,7 +934,7 @@ internal fun TodayCard(state: DashboardState, onNavigateToLife: () -> Unit) {
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(stringResource(R.string.dashboard_recorded), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                val recorded = state.activeAssetCount + state.anniversaryCount
+                val recorded = state.anniversaryCount
                 Text(
                     pluralStringResource(R.plurals.dashboard_items_recorded, recorded, recorded),
                     style = MaterialTheme.typography.titleMedium,
@@ -1308,58 +1004,6 @@ internal fun AlertCard(
 }
 
 @Composable
-fun AssetDistributionChart(
-    distribution: List<CategoryCount>,
-    modifier: Modifier = Modifier,
-    presetCategoryOverrides: Map<String, String>,
-    categoryConfigs: List<com.palmnote.data.db.entity.CategoryConfig>
-) {
-    val total = distribution.sumOf { it.count }.toFloat()
-    if (total == 0f) {
-        Box(modifier.clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
-            Icon(Icons.Outlined.Inventory2, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f), modifier = Modifier.size(32.dp))
-        }
-        return
-    }
-    val chartPresetVer = presetCategoryOverrides
-    val chartCustomCfg = categoryConfigs
-    val chartCustomItems = remember(chartCustomCfg, chartPresetVer) {
-        chartCustomCfg.filter { it.type == "ASSET" && it.isEnabled }
-            .map { com.palmnote.ui.components.CategoryItem(it.name, it.icon.imageVector, it.color.toComposeColor()) }
-    }
-    val chartColors = remember(chartPresetVer, chartCustomItems, distribution) {
-        distribution.map { item ->
-            getCategoryIcon(item.category, chartCustomItems).color
-        }
-    }
-    // 入场扫入：进首页（重新组合）时 0→1 跑一次约 800ms；数据变化不重播
-    val sweepProgress = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        sweepProgress.animateTo(1f, tween(durationMillis = 800, easing = FastOutSlowInEasing))
-    }
-    Canvas(modifier = modifier) {
-        val strokeWidth = 12.dp.toPx()
-        val radius = (size.minDimension - strokeWidth) / 2
-        val center = Offset(size.width / 2, size.height / 2)
-        var startAngle = -90f
-        distribution.forEachIndexed { index, item ->
-            val sweepAngle = (item.count / total) * 360f * sweepProgress.value
-            val catColor = chartColors.getOrElse(index) { com.palmnote.ui.theme.Gray400 }
-            drawArc(
-                color = catColor,
-                startAngle = startAngle,
-                sweepAngle = sweepAngle,
-                useCenter = false,
-                topLeft = Offset(center.x - radius, center.y - radius),
-                size = Size(radius * 2, radius * 2),
-                style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-            )
-            startAngle += sweepAngle
-        }
-    }
-}
-
-@Composable
 @Suppress("LongMethod", "CyclomaticComplexMethod", "LongParameterList")
 internal fun CardManagementDialog(
     allConfigs: List<DashboardCardConfig>,
@@ -1409,7 +1053,6 @@ internal fun CardManagementDialog(
                                 CardType.QUICK_ACTIONS -> stringResource(R.string.dashboard_card_quick_actions)
                                 CardType.BUDGET_ALERT -> stringResource(R.string.dashboard_card_budget_alert)
                                 CardType.ANNIVERSARIES -> stringResource(R.string.dashboard_card_anniversaries)
-                                CardType.ASSET_DISTRIBUTION -> stringResource(R.string.dashboard_card_asset_distribution)
                                 CardType.TODAY -> stringResource(R.string.dashboard_card_today)
                                 CardType.VAULT -> stringResource(R.string.dashboard_card_vault)
                                 CardType.HABIT_TODAY -> stringResource(R.string.dashboard_card_habit_today)
@@ -1491,3 +1134,21 @@ internal fun CardManagementDialog(
     )
 }
 
+
+@Composable
+private fun JumpCapsule(label: String, color: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .clip(MaterialTheme.shapes.small)
+            .background(color.copy(alpha = 0.08f))
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+            // 纵向触达从约 22dp 提到 32dp：6 处卡片的主导航入口，误触重灾区；
+            // 不上 48dp 是为了不让卡片头部被撑高
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = color, maxLines = 1)
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = color, modifier = Modifier.size(14.dp))
+    }
+}

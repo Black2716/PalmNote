@@ -13,7 +13,6 @@ import com.palmnote.app.R
 import com.palmnote.data.db.entity.CategoryConfig
 import com.palmnote.data.datastore.PreferencesManager
 import com.palmnote.domain.repository.CategoryConfigRepository
-import com.palmnote.ui.asset.assetCategoryItems
 import com.palmnote.ui.bills.expenseCategoryItems
 import com.palmnote.ui.bills.incomeCategoryItems
 import com.palmnote.ui.theme.ColorResolver
@@ -46,7 +45,6 @@ data class CategoryEntry(
 @Stable
 data class CategoryState(
     val categoryTypes: List<CategoryType> = listOf(
-        CategoryType("ASSET", R.string.recycle_tab_assets),
         CategoryType("BILL_EXPENSE", R.string.bill_expense),
         CategoryType("BILL_INCOME", R.string.bill_income),
         CategoryType("ANNIVERSARY", R.string.recycle_tab_anniversaries),
@@ -58,7 +56,7 @@ data class CategoryState(
     val customEntries: List<CategoryEntry> = emptyList()
 ) {
     val currentType: String
-        get() = categoryTypes.getOrNull(selectedTypeIndex)?.key ?: "ASSET"
+        get() = categoryTypes.getOrNull(selectedTypeIndex)?.key ?: "BILL_EXPENSE"
 }
 
 @HiltViewModel
@@ -66,7 +64,6 @@ class CategoryViewModel @Inject constructor(
     private val cachedCategoryConfigs: @JvmSuppressWildcards StateFlow<List<CategoryConfig>>,
     private val repository: CategoryConfigRepository,
     private val preferencesManager: PreferencesManager,
-    private val assetRepository: com.palmnote.domain.repository.AssetRepository,
     private val billRepository: com.palmnote.domain.repository.BillRepository
 ) : ViewModel() {
 
@@ -86,7 +83,7 @@ class CategoryViewModel @Inject constructor(
         preferencesManager.presetCategoryOverrides
     ) { index, configs, presetOverrides ->
         val types = CategoryState().categoryTypes
-        val currentType = types.getOrNull(index)?.key ?: "ASSET"
+        val currentType = types.getOrNull(index)?.key ?: "BILL_EXPENSE"
 
         val customEntries = configs
             .filter { it.type == currentType }
@@ -117,7 +114,6 @@ class CategoryViewModel @Inject constructor(
 
     private fun loadPresetCategories(type: String, overrides: Map<String, String>): List<CategoryEntry> {
         val source = when (type) {
-            "ASSET" -> assetCategoryItems.map { it.name to it }
             "BILL_EXPENSE" -> expenseCategoryItems.map { "EXPENSE_${it.name}" to it }
             "BILL_INCOME" -> incomeCategoryItems.map { "INCOME_${it.name}" to it }
             else -> return emptyList()
@@ -241,7 +237,6 @@ class CategoryViewModel @Inject constructor(
                     return@launch
                 }
                 billRepository.updateCategoryNameInBills(old.name, category.name)
-                assetRepository.updateCategoryNameInAssets(old.name, category.name)
             }
             repository.updateCategory(category.copy(updatedAt = System.currentTimeMillis()))
         }
@@ -265,7 +260,6 @@ class CategoryViewModel @Inject constructor(
         val presetEntries = when (type) {
             "BILL_EXPENSE" -> expenseCategoryItems.map { "preset_EXPENSE_${it.name}" to it.name }
             "BILL_INCOME" -> incomeCategoryItems.map { "preset_INCOME_${it.name}" to it.name }
-            "ASSET" -> assetCategoryItems.map { "preset_${it.name}" to it.name }
             else -> return false
         }
         if (presetEntries.any { (_, builtIn) -> builtIn == name }) return true
@@ -284,16 +278,11 @@ class CategoryViewModel @Inject constructor(
         }
     }
 
-    suspend fun getCategoryUsageCount(name: String): Pair<Int, Int> {
-        val bills = billRepository.countByCategory(name)
-        val assets = assetRepository.countByCategory(name)
-        return bills to assets
-    }
+    suspend fun getCategoryUsageCount(name: String): Int = billRepository.countByCategory(name)
 
     fun deleteCategoryWithData(categoryName: String, categoryId: Long) {
         viewModelScope.launch {
             billRepository.deleteByCategory(categoryName)
-            assetRepository.deleteByCategory(categoryName)
             repository.deleteCategoryById(categoryId)
         }
     }

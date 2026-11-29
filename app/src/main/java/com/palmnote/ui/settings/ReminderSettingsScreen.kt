@@ -162,17 +162,6 @@ fun ReminderSettingsScreen(
                         )
                     }
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                    SettingRow {
-                        SettingRowContent(
-                            title = stringResource(R.string.settings_asset_expiry_reminder),
-                            subtitle = stringResource(R.string.settings_asset_expiry_reminder_subtitle)
-                        )
-                        CapsuleSwitch(
-                            checked = state.assetExpiryReminderEnabled,
-                            onCheckedChange = { viewModel.setAssetExpiryReminderEnabled(it) },
-                            checkedTrackColor = MaterialTheme.colorScheme.primary
-                        )
-                    }
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                     SettingRow {
                         SettingRowContent(

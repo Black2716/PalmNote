@@ -114,12 +114,5 @@ class WidgetV4AlignRenderTest {
         assertTrue(texts(root).contains("记一笔"))
     }
 
-    // ── 族色板 c6 粉是聚合槽专用色 ──
 
-    @Test
-    fun `聚合槽族色是第 6 色粉`() {
-        assertEquals(5, MORE_FAMILY)
-        val pink = WidgetV22.family(context, MORE_FAMILY).d
-        assertEquals(context.getColor(R.color.widget_v22_c6), pink)
-    }
 }

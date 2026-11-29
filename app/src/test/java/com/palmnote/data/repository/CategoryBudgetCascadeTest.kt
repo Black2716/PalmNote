@@ -71,11 +71,11 @@ class CategoryBudgetCascadeTest {
     }
 
     @Test
-    fun `只删同名资产分类时支出预算不受影响`() = runBlocking {
-        val assetId = db.categoryConfigDao().insert(category("ASSET", "餐饮"))
+    fun `只删同名目标分类时支出预算不受影响`() = runBlocking {
+        val goalId = db.categoryConfigDao().insert(category("GOAL", "餐饮"))
         db.budgetDao().insertBudget(categoryBudget("餐饮"))
 
-        repository.deleteCategoryById(assetId)
+        repository.deleteCategoryById(goalId)
 
         assertEquals(1, db.budgetDao().getAllBudgetsOnce().size)
     }

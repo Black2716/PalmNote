@@ -14,19 +14,14 @@ import com.palmnote.ui.notification.NotificationHelper
 import com.palmnote.ui.life.parseLunarFlag
 import com.palmnote.data.db.entity.LifeReport
 import com.palmnote.data.db.entity.LifeTemplate
-import com.palmnote.data.db.entity.nearestExpiry
 import com.palmnote.data.datastore.PreferencesManager
-import com.palmnote.domain.model.ExpiryKind
-import com.palmnote.domain.model.ExpiryReminderKind
 import com.palmnote.domain.model.ReminderSpec
-import com.palmnote.domain.repository.AssetRepository
 import com.palmnote.domain.repository.BillRepository
 import com.palmnote.domain.repository.FocusRecordRepository
 import com.palmnote.domain.repository.LifeItemRepository
 import com.palmnote.domain.repository.LifeReportRepository
 import com.palmnote.domain.repository.LifeTemplateRepository
 import com.palmnote.domain.util.BuiltinTemplates
-import com.palmnote.domain.util.expiryReminderKind
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.flow.first
@@ -49,7 +44,6 @@ class LifeDailyCheckWorker @AssistedInject constructor(
     private val focusRepo: FocusRecordRepository,
     private val reportRepo: LifeReportRepository,
     private val billRepo: BillRepository,
-    private val assetRepo: AssetRepository,
     private val pm: PreferencesManager,
 ) : CoroutineWorker(context, params) {
 
@@ -107,8 +101,6 @@ class LifeDailyCheckWorker @AssistedInject constructor(
             checkCountUpMilestones()
             if (overBudget()) return Result.success()
             checkCountdownExpiry()
-            if (overBudget()) return Result.success()
-            checkAssetExpiry()
             if (overBudget()) return Result.success()
             checkBirthdayReminders()
             if (overBudget()) return Result.success()
@@ -233,64 +225,6 @@ class LifeDailyCheckWorker @AssistedInject constructor(
             }
         }
     }
-
-    /**
-     * 物品到期提醒。
-     *
-     * 提醒对象是**质保与保质期里更紧迫的那个**（`Asset.nearestExpiry`）——与列表卡、网格卡、
-     * 详情页头部同一套判定，否则会出现「卡片上橙着质保 1 天、却一条通知都不发」的矛盾。
-     * 窗口是以到期日为中心的对称区间：提前 N 天起、过期后 N 天止（[expiryReminderKind]）。
-     *
-     * 通知用**每件物品固定的 id**：同一条就地更新，所以「连着几天提醒」不会在通知栏堆成一摞，
-     * 过期之后也才敢继续提醒。
-     */
-    private suspend fun checkAssetExpiry() {
-        if (!pm.assetExpiryReminderEnabled.first()) return
-        val advanceDays = pm.reminderAdvanceDays.first()
-        val today = LocalDate.now()
-        assetRepo.getHeldAssetsWithExpiry().first().forEach { asset ->
-            try {
-                val (kind, expireAt) = asset.nearestExpiry ?: return@forEach
-                val daysLeft = ChronoUnit.DAYS.between(today, millisToLocalDate(expireAt))
-                val reminder = expiryReminderKind(daysLeft, advanceDays) ?: return@forEach
-                val titleRes = when (kind) {
-                    ExpiryKind.WARRANTY -> R.string.notification_asset_expiry_warranty_title
-                    ExpiryKind.SHELF_LIFE -> R.string.notification_asset_expiry_shelf_life_title
-                }
-                val message = when (reminder) {
-                    ExpiryReminderKind.TODAY -> applicationContext.getString(
-                        R.string.notification_asset_expiry_today_message, asset.name
-                    )
-                    ExpiryReminderKind.SOON -> applicationContext.resources.getQuantityString(
-                        R.plurals.notification_asset_expiry_soon_message, daysLeft.toInt(), asset.name, daysLeft
-                    )
-                    ExpiryReminderKind.EXPIRED -> applicationContext.resources.getQuantityString(
-                        R.plurals.notification_asset_expiry_expired_message, (-daysLeft).toInt(), asset.name, -daysLeft
-                    )
-                }
-                NotificationHelper.show(
-                    applicationContext,
-                    NotificationHelper.Channel.ASSET_EXPIRY,
-                    applicationContext.getString(titleRes),
-                    message,
-                    contentIntent = assetTabPendingIntent(),
-                    id = assetExpiryNotifyId(asset.id)
-                )
-            } catch (e: Exception) {
-                AppLogger.e("LifeDailyCheck", "asset expiry check failed for " + asset.name, e)
-            }
-        }
-    }
-
-    /** 物品到期提醒的落点：打开「物品」标签页（物品没有像生活记录那样的详情深链）。 */
-    private fun assetTabPendingIntent(): PendingIntent =
-        PendingIntent.getActivity(
-            applicationContext,
-            7_400_200,
-            Intent(applicationContext, com.palmnote.MainActivity::class.java)
-                .putExtra("WIDGET_TAB", "asset"),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
 
     private suspend fun checkBirthdayReminders() {
         val today = LocalDate.now()
@@ -519,8 +453,7 @@ internal fun assetExpiryNotifyId(assetId: Long): Int = 7_500_000 + (assetId % 50
  * 我们没有按分钟调度的精确闹钟，只有这一个每天跑的任务，所以不能用「只在某两天各发一条」
  * 那种里程碑写法：那天没跑到就永远漏了；天天算 + 原地更新，两头都不吃亏。
  *
- * 号段与 [assetExpiryNotifyId]（7_500_000 段）错开，并按提醒种类再分段，避免不同提醒撞号。
+ * 按提醒种类分段，避免不同提醒撞号。
  */
 internal fun lifeReminderNotifyId(kind: ReminderSpec.Kind, itemId: Long): Int =
     8_000_000 + kind.ordinal * 1_000_000 + (itemId % 1_000_000).toInt()
-

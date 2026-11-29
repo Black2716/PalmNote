@@ -9,6 +9,8 @@
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
@@ -182,17 +184,6 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/next_up_widget_info" />
-        </receiver>
-        <receiver
-            android:name="com.palmnote.ui.widget.AssetWidgetProvider"
-            android:exported="true"
-            android:label="@string/widget_asset_title">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/asset_widget_medium_info" />
         </receiver>
         <receiver
             android:name="com.palmnote.ui.widget.NetWorthWidgetProvider"
@@ -370,14 +361,6 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/dashboard_bar_widget_info" />
         </receiver>
-        <receiver android:name="com.palmnote.ui.widget.AssetSquare" android:exported="true" android:label="@string/widget_asset_title">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/asset_square_widget_info" />
-        </receiver>
-        <receiver android:name="com.palmnote.ui.widget.AssetBar" android:exported="true" android:label="@string/widget_asset_title">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/asset_bar_widget_info" />
-        </receiver>
             <receiver android:name="com.palmnote.ui.widget.DashboardTall" android:exported="true" android:label="@string/widget_dashboard_title">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/dashboard_tall_widget_info" />
@@ -410,13 +393,27 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/subscription_tall_widget_info" />
         </receiver>
-        <receiver android:name="com.palmnote.ui.widget.AssetTall" android:exported="true" android:label="@string/widget_asset_title">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/asset_tall_widget_info" />
-        </receiver>
         <receiver android:name="com.palmnote.ui.widget.ShortcutsTall" android:exported="true" android:label="@string/widget_shortcuts_title">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/shortcuts_tall_widget_info" />
         </receiver>
+        <service
+            android:name="com.palmnote.feature.autobill.PayNotificationListener"
+            android:exported="true"
+            android:label="@string/auto_bill_notification_listener"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
+        </service>
+        <receiver android:name="com.palmnote.feature.autobill.SmsPaymentReceiver" android:exported="true">
+            <intent-filter android:priority="999"><action android:name="android.provider.Telephony.SMS_RECEIVED" /></intent-filter>
+        </receiver>
+        <service
+            android:name="com.palmnote.feature.autobill.PaymentConfirmAccessibilityService"
+            android:exported="false"
+            android:label="@string/auto_bill_accessibility_service"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/payment_accessibility" />
+        </service>
     </application>
 </manifest>

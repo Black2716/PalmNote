@@ -28,18 +28,12 @@ import kotlin.math.roundToInt
  * - 拖角松手后图片放大到所选区域、选框按**用户拖出的比例**回到该比例的最大居中框
  *   （[settleToMaxFrame]）——框选是临时取景，收口后框比例不变、拖图时框不动。
  * - 选区永不越出图片；最小边长 = 显示短边的 20%，且不小于 64dp。
- * - 锁定比例的场景（物品 / 头像 1:1、壁纸 9:16）四角缩放保持比例，对角固定。
+ * - 锁定比例的场景（头像 1:1、壁纸 9:16）四角缩放保持比例，对角固定。
  * - 取消：直接返回上一页，不落任何文件。
  * - 确认：按选区在原图上的对应区域裁切，缩放到目标尺寸后写盘；确认前可「重置」回到初始选区。
  * - 确认保存后不保留原图，需要换图就重新从相册选（避免存储翻倍，也不会二次裁切损画质）。
  */
 enum class CropPurpose {
-    /** 物品首图（卡片缩略图）：1:1，长边 1024，写入 files/images/asset_*.jpg */
-    ASSET,
-
-    /** 物品附加图（详情画廊，非首图）：自由比例，可裁剪，也可直接原图，长边 1600，前缀 asset_ */
-    ASSET_DETAIL,
-
     /** 账单附件：自由比例，可裁剪，也可直接原图，长边 1600，写入 files/images/bill_*.jpg */
     BILL,
 
@@ -85,10 +79,6 @@ data class CropSpec(
 )
 
 fun cropSpecOf(purpose: CropPurpose): CropSpec = when (purpose) {
-    CropPurpose.ASSET -> CropSpec(aspect = 1f, maxOutputPx = 1024, dirName = "images", filePrefix = "asset_")
-    CropPurpose.ASSET_DETAIL -> CropSpec(
-        aspect = null, maxOutputPx = 1600, dirName = "images", filePrefix = "asset_", optionalCrop = true
-    )
     CropPurpose.BILL -> CropSpec(
         aspect = null, maxOutputPx = 1600, dirName = "images", filePrefix = "bill_", optionalCrop = true
     )

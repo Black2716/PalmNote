@@ -15,7 +15,6 @@ import android.widget.RemoteViews
 import android.widget.TextView
 import androidx.test.platform.app.InstrumentationRegistry
 import com.palmnote.app.R
-import com.palmnote.data.db.dao.HeldCategoryCount
 import com.palmnote.data.db.entity.Budget
 import com.palmnote.domain.model.BudgetPeriod
 import com.palmnote.data.db.entity.LifeItem
@@ -91,7 +90,6 @@ class WidgetPreviewPngGenerator {
         render("counter", 1020, 444, counterViews())
         render("next_up", 1020, 444, nextUpViews())
         render("subscription", 1020, 444, subscriptionViews())
-        render("asset", 1020, 444, assetViews())
         render("shortcuts", 480, 480, shortcutsViews())
         render("net_worth", 480, 480, netWorthSquareViews())
         // 4×1 档：快捷横排四格
@@ -108,7 +106,6 @@ class WidgetPreviewPngGenerator {
         // 只出**内容层**：卡底由画廊按主题垫。
         renderEntry("bill", 1020, 444, billViews())
         renderEntry("subscription", 1020, 444, subscriptionViews())
-        renderEntry("asset", 1020, 444, assetViews())
         renderEntry("counter", 480, 480, counterSquareViews())
         renderEntry("next_up", 480, 480, nextUpSquareViews())
         renderEntry("todo", 1020, 444, todoViews())
@@ -141,10 +138,7 @@ class WidgetPreviewPngGenerator {
             "subscription_tall", 1020, 1020,
             SubscriptionWidgetProvider().bindViews(context, 1, emptyList(), 340, 340, entries = subEntries())
         )
-        render(
-            "asset_tall", 1020, 1020,
-            AssetWidgetProvider().bindViews(context, 1, assetCategoriesTall(), 340, 340, recent = assetRecent())
-        )
+
         render("shortcuts_tall", 1020, 1020, ShortcutsWidgetProvider().bindViews(context, 1, 340, 340))
     }
 
@@ -163,8 +157,6 @@ class WidgetPreviewPngGenerator {
         render("next_up_square", 480, 480, nextUpSquareViews())
         render("subscription_square", 480, 480, subscriptionSquareViews())
         render("subscription_bar", 1020, 222, subscriptionBarViews())
-        render("asset_square", 480, 480, assetSquareViews())
-        render("asset_bar", 1020, 222, assetBarViews())
         render("dashboard_square", 480, 480, dashboardSquareViews())
         render("dashboard_bar", 1020, 222, dashboardBarViews())
         render("net_worth_wide", 1020, 444, netWorthWideViews())
@@ -423,47 +415,6 @@ class WidgetPreviewPngGenerator {
 
     private fun subscriptionBarViews(): RemoteViews =
         SubscriptionWidgetProvider().bindViews(context, 1, renewals(), 340, 74)
-
-
-    /** 物品（v22）：4 个分类共 11 件，分布对齐设计稿 §5 样例（5/3/2/1 → seg 46/27/18/9%）。 */
-    private fun assetCategories(): List<HeldCategoryCount> = listOf(
-        HeldCategoryCount("DIGITAL", 5),
-        HeldCategoryCount("SPORTS", 3),
-        HeldCategoryCount("FURNITURE", 2),
-        HeldCategoryCount("BOOKS", 1)
-    )
-
-    /**
-     * 物品 4×4 样例（稿 §02，日期按生成当天）：38 件 · 12 类，最多 数码 8；
-     * 分段条 = 前五（21/16/13/11/8%）+ 其余灰（31%）；12 格 = 数码8/服饰6/家具5/图书4/
-     * 家电3/美妆3/厨具2/工具2/运动1/文具1/宠物1/交通2。
-     */
-    private fun assetCategoriesTall(): List<HeldCategoryCount> = listOf(
-        HeldCategoryCount("DIGITAL", 8),
-        HeldCategoryCount("CLOTHING", 6),
-        HeldCategoryCount("FURNITURE", 5),
-        HeldCategoryCount("BOOKS", 4),
-        HeldCategoryCount("APPLIANCE", 3),
-        HeldCategoryCount("COSMETICS", 3),
-        HeldCategoryCount("FOOD", 2),
-        HeldCategoryCount("TOOLS", 2),
-        HeldCategoryCount("SPORTS", 1),
-        HeldCategoryCount("STATIONERY", 1),
-        HeldCategoryCount("PET", 1),
-        HeldCategoryCount("TRANSPORT", 2)
-    )
-
-    /** 物品 4×4 的 footer「最近添加」样例（稿 §02：iPhone 充电线 10/22）。 */
-    private fun assetRecent() = AssetRecent("iPhone 充电线", "10/22")
-
-    private fun assetViews(): RemoteViews =
-        AssetWidgetProvider().bindViews(context, 1, assetCategories(), 340, 148)
-
-    private fun assetSquareViews(): RemoteViews =
-        AssetWidgetProvider().bindViews(context, 1, assetCategories(), 160, 160)
-
-    private fun assetBarViews(): RemoteViews =
-        AssetWidgetProvider().bindViews(context, 1, assetCategories(), 340, 74)
 
 
     private fun shortcutsViews(): RemoteViews =

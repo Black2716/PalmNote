@@ -167,6 +167,14 @@ android {
     }
 }
 
+tasks.withType<Test>().configureEach {
+    systemProperty("robolectric.dependency.repo.url", "https://maven.aliyun.com/repository/central")
+    systemProperty("robolectric.dependency.repo.id", "aliyun-central")
+    providers.gradleProperty("robolectricOfflineDir").orNull?.let { dir ->
+        systemProperty("robolectric.offline", "true")
+        systemProperty("robolectric.dependency.dir", dir)
+    }
+}
 // CI 诊断开关：测试 JVM 被原生库打死（exit 134）时，Gradle 只留一个空的 results 目录，
 // 看不到崩在哪个用例。加 `-PtestLoggingStarted` 后逐用例打印 STARTED，
 // 崩溃前最后一行 STARTED 就是罪魁。默认关闭，避免日常输出被刷屏。

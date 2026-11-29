@@ -78,23 +78,14 @@ class ImportKeysTest {
     fun `each entity kind keeps its own namespace`() {
         val keys = listOf(
             ImportKeys.wallet("x", "CASH"),
-            ImportKeys.asset("x", null),
             ImportKeys.anniversary("x", null),
             ImportKeys.moment(0L, "x"),
             ImportKeys.recurringTemplate("x", "EXPENSE", "MONTHLY"),
             ImportKeys.categoryConfig("x", "y"),
             ImportKeys.customTag("x"),
             ImportKeys.budget("MONTH", "TOTAL", null, null),
-            ImportKeys.categoryMapping("x", "y"),
-            ImportKeys.usageRecord(0L, "x")
         )
         assertEquals(keys.size, keys.toSet().size)
     }
 
-    @Test
-    fun `usage record key is deterministic for the same tap`() {
-        assertEquals(ImportKeys.usageRecord(1000L, "喝咖啡"), ImportKeys.usageRecord(1000L, "喝咖啡"))
-        assertNotEquals(ImportKeys.usageRecord(1000L, "喝咖啡"), ImportKeys.usageRecord(1000L, "喝茶"))
-        assertNotEquals(ImportKeys.usageRecord(1000L, "喝咖啡"), ImportKeys.usageRecord(1001L, "喝咖啡"))
-    }
 }

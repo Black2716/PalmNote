@@ -6,7 +6,6 @@ import kotlinx.coroutines.flow.Flow
 interface MomentRepository {
     fun getAllMoments(): Flow<List<Moment>>
     suspend fun getMomentById(id: Long): Moment?
-    fun getMomentsByAsset(assetId: Long): Flow<List<Moment>>
     fun getMomentsByAnniversary(anniversaryId: Long): Flow<List<Moment>>
     fun getMomentsByTag(tag: String): Flow<List<Moment>>
     fun getMomentCount(): Flow<Int>

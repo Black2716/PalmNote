@@ -79,7 +79,7 @@ class TriggerEngineTest {
         createEngine(this).evaluate(TriggerEvent.DEPOSIT_MADE, item)
         advanceUntilIdle()
         coVerify { itemRepo.updateStatus(1, "COMPLETED") }
-        // 这条规则**不该**建关联。旧实现里那条 `CreateAutoLink(ASSET, targetId = item.id)`
+        // 这条规则**不该**建关联。旧实现里那条 `CreateAutoLink(removed-module, targetId = item.id)`
         // 拿「条目 id」当「资产 id」，会造出指向**不存在资产**的幽灵关联（详情页关联计数凭空 +1）；
         // 而引擎的自关联守卫只拦 `EntityType.ITEM`，拦不住它。
         // 旧测试恰好用 item#1 / asset#1 的同号数据把这个 bug 固化了下来，现已改为断言正确行为。

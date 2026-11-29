@@ -45,9 +45,6 @@ object NotificationHelper {
         /** 倒计时到期。 */
         COUNTDOWN("life_countdown", R.string.notification_channel_countdown, R.string.notification_channel_countdown_desc, true),
 
-        /** 物品保质期 / 质保到期。 */
-        ASSET_EXPIRY("life_asset", R.string.notification_channel_asset, R.string.notification_channel_asset_desc, true),
-
         /** 生日与纪念日。 */
         EVENTS("life_events", R.string.notification_channel_events, R.string.notification_channel_events_desc, true),
 

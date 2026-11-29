@@ -25,7 +25,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.palmnote.app.R
 import com.palmnote.data.db.entity.Anniversary
-import com.palmnote.data.db.entity.Asset
 import com.palmnote.data.db.entity.Bill
 import com.palmnote.data.db.entity.LifeItem
 import com.palmnote.data.db.entity.Moment
@@ -37,7 +36,6 @@ import com.palmnote.ui.theme.*
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(
-    onNavigateToAsset: (Long) -> Unit = {},
     onNavigateToBill: (Long) -> Unit = {},
     onNavigateToGoal: (Long) -> Unit = {},
     onNavigateToAnniversary: (Long) -> Unit = {},
@@ -121,8 +119,6 @@ fun SearchScreen(
             }
         } else {
             val sections = mutableListOf<SearchSection>()
-            if (state.assets.isNotEmpty())
-                sections.add(SearchSection("ASSETS", stringResource(R.string.search_section_assets), Icons.Outlined.Inventory2, InfoBlue))
             if (state.bills.isNotEmpty())
                 sections.add(SearchSection("BILLS", stringResource(R.string.search_section_bills), Icons.Outlined.AccountBalanceWallet, AccentOrange))
             if (state.goals.isNotEmpty())
@@ -165,9 +161,6 @@ fun SearchScreen(
                             }
                         }
                         when (sectionTile.key) {
-                            "ASSETS" -> items(state.assets, key = { "asset_${it.id}" }) { asset ->
-                                AssetSearchItem(asset, onClick = { onNavigateToAsset(asset.id) })
-                            }
                             "BILLS" -> items(state.bills, key = { "bill_${it.id}" }) { bill ->
                                 BillSearchItem(bill, onClick = { onNavigateToBill(bill.id) })
                             }
@@ -195,32 +188,6 @@ private data class SearchSection(
     val icon: androidx.compose.ui.graphics.vector.ImageVector,
     val color: androidx.compose.ui.graphics.Color
 )
-
-@Composable
-private fun AssetSearchItem(asset: Asset, onClick: () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Text(asset.name, fontWeight = FontWeight.Medium)
-            if (asset.brand.isNotEmpty() || asset.model.isNotEmpty()) {
-                Text(
-                    "${asset.brand} ${asset.model}".trim(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            if (asset.serialNumber.isNotEmpty()) {
-                Text(
-                    asset.serialNumber,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
-}
 
 @Composable
 private fun BillSearchItem(bill: Bill, onClick: () -> Unit) {

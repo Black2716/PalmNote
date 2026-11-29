@@ -116,28 +116,8 @@ class CategoryConfigRepositoryImpl @Inject constructor(
     // ========== 初始化默认分类 ==========
     override suspend fun initDefaultCategories() {
         appDatabase.withTransaction {
-        val existing = categoryConfigDao.getCategoryByName("ASSET", context.getString(R.string.asset_category_digital))
+        val existing = categoryConfigDao.getCategoryByName("BILL_EXPENSE", context.getString(R.string.category_food))
         if (existing != null) return@withTransaction
-
-        // 资产分类
-        val assetCategories = listOf(
-            Triple(context.getString(R.string.asset_category_digital), AppIcon.Devices, "#4285F4"),
-            Triple(context.getString(R.string.asset_category_appliance), AppIcon.Kitchen, "#34A853"),
-            Triple(context.getString(R.string.asset_category_furniture), AppIcon.Chair, "#FBBC04"),
-            Triple(context.getString(R.string.asset_category_clothing), AppIcon.Checkroom, "#EA4335"),
-            Triple(context.getString(R.string.asset_category_sports), AppIcon.SportsBasketball, "#FF6D00"),
-            Triple(context.getString(R.string.asset_category_books), AppIcon.MenuBook, "#9C27B0"),
-            Triple(context.getString(R.string.asset_category_cosmetics), AppIcon.Face, "#E91E63"),
-            Triple(context.getString(R.string.asset_category_food), AppIcon.Restaurant, "#795548"),
-            Triple(context.getString(R.string.asset_category_tools), AppIcon.Build, "#607D8B"),
-            Triple(context.getString(R.string.asset_category_other), AppIcon.Inventory2, "#9E9E9E")
-        )
-        assetCategories.forEachIndexed { index, (name, icon, color) ->
-            categoryConfigDao.insert(CategoryConfig(
-                type = "ASSET", name = name, icon = icon,
-                color = color, sortOrder = index, isDefault = true
-            ))
-        }
 
         // 支出分类
         val expenseCategories = listOf(
@@ -149,9 +129,9 @@ class CategoryConfigRepositoryImpl @Inject constructor(
             context.getString(R.string.category_medical) to AppIcon.LocalHospital,
             context.getString(R.string.category_education) to AppIcon.School,
             context.getString(R.string.category_communication) to AppIcon.PhoneAndroid,
-            context.getString(R.string.asset_category_clothing) to AppIcon.Checkroom,
-            context.getString(R.string.asset_category_sports) to AppIcon.SportsBasketball,
-            context.getString(R.string.asset_category_other) to AppIcon.MoreHoriz
+            context.getString(R.string.category_clothing) to AppIcon.Checkroom,
+            context.getString(R.string.category_sports) to AppIcon.SportsBasketball,
+            context.getString(R.string.category_other) to AppIcon.MoreHoriz
         )
         expenseCategories.forEachIndexed { index, (name, icon) ->
             categoryConfigDao.insert(CategoryConfig(
@@ -168,7 +148,7 @@ class CategoryConfigRepositoryImpl @Inject constructor(
             context.getString(R.string.category_part_time) to AppIcon.Work,
             context.getString(R.string.category_red_packet) to AppIcon.CardGiftcard,
             context.getString(R.string.category_refund) to AppIcon.AutoMirrored_Outlined_Undo,
-            context.getString(R.string.asset_category_other) to AppIcon.MoreHoriz
+            context.getString(R.string.category_other) to AppIcon.MoreHoriz
         )
         incomeCategories.forEachIndexed { index, (name, icon) ->
             categoryConfigDao.insert(CategoryConfig(
@@ -235,7 +215,7 @@ class CategoryConfigRepositoryImpl @Inject constructor(
         defaultTags.forEach { name ->
             customTagDao.insert(CustomTag(
                 name = name,
-                applicableTypes = "ASSET,BILL,GOAL,MOMENT"
+                applicableTypes = "BILL,GOAL,MOMENT"
             ))
         }
         }

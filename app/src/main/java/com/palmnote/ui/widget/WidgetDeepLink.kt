@@ -19,7 +19,6 @@ object WidgetDeepLink {
     const val TAB_DASHBOARD = "dashboard"
     const val TAB_BILL = "bill"
     const val TAB_ADD_BILL = "add_bill"
-    const val TAB_ASSET = "asset"
     const val TAB_LIFE = "life"
     const val TAB_REPORT = "report"
     const val TAB_BUDGET = "budget"
@@ -30,7 +29,6 @@ object WidgetDeepLink {
     const val SEG_TODO = 200_000
     const val SEG_TODO_ADD = 2_000_000
     const val SEG_COUNTER = 300_000
-    const val SEG_ASSET = 400_000
     const val SEG_DASHBOARD = 600_000
     const val SEG_DASHBOARD_BUDGET = 610_000
     const val SEG_DASHBOARD_GOAL = 620_000
@@ -44,7 +42,6 @@ object WidgetDeepLink {
     const val SEG_NEXT_UP = 920_000
     const val SEG_SHORTCUT_ROOT = 650_000
     const val SEG_SHORTCUT_ADD = 11_000_000
-    const val SEG_SHORTCUT_ASSET = 12_000_000
     const val SEG_SHORTCUT_GOAL = 13_000_000
     const val SEG_SHORTCUT_ANNIVERSARY = 14_000_000
     const val SEG_TODO_TOGGLE = 21_000_000

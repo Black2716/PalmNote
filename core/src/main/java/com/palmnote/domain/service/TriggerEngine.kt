@@ -58,10 +58,7 @@ class TriggerEngine(
                 target > 0 && current >= target
             },
             actions = { item ->
-                // ⚠️ 这里原先还有一条 `CreateAutoLink(ASSET, targetId = item.id)` ——
-                // 那是**错的**：拿「条目的 id」当「资产的 id」去建关联，会造出一条指向
-                // 不存在资产的幽灵关联（详情页的关联计数会凭空 +1）。
-                // 存钱达标要的是"完成 + 提醒"，与资产并无确定对应关系，故去掉该动作。
+                // 存钱达标只需完成目标并提醒，不需要建立跨类型关联。
                 listOf(
                     TriggerAction.UpdateStatus("COMPLETED"),
                     TriggerAction.ShowNotification(
