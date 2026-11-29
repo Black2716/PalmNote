@@ -1,3 +1,21 @@
+1.4.3 (2026-11-29)
+-------------------
+
+About
+- PalmNote 1.4.3 stable release: removes the Assets module; captures supported payment notifications and debit SMS for review in an accessibility confirmation dialog before saving to the ledger; improves the automatic-billing dialog and permissions page, and fixes dashboard Bills/Life navigation
+
+Added
+- Automatically capture supported payment notifications and debit SMS, parse payment details, and review or edit them in an accessibility confirmation dialog before saving to the ledger
+- Import the daily plan and science-based fitness plan into dated Life entries
+
+Changed
+- Removed the Assets module, including its screens, navigation, data models, persistence, and related dependencies, while preserving the other modules
+- Improved the automatic-billing confirmation dialog and permission guidance/status
+
+Fixed
+- Fixed the dashboard Bills and Life routes so repeated taps stay on the selected destination
+- Fixed an incorrect warning indicator when accessibility access is already granted
+
 PalmNote Version History
 ========================
 

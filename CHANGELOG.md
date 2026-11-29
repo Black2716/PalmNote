@@ -1,3 +1,17 @@
+## [1.4.3] - 2026-11-29
+
+### Added
+- Automatic payment capture from supported payment notifications and debit SMS, with parsed details reviewed or edited in an accessibility confirmation dialog before saving to the ledger
+- Import of the user's daily and science-based fitness plans into the corresponding dated Life entries
+
+### Changed
+- Removed the Assets (“物品”) module, including its navigation, screens, data models, persistence, and related dependencies, while retaining the other app modules
+- Refined the automatic-billing confirmation dialog and permission status guidance
+
+### Fixed
+- Corrected the dashboard routing for Bills and Life so repeated taps remain on the selected destination
+- Fixed the granted accessibility permission being displayed as an error state
+
 # Changelog
 
 All notable changes to PalmNote will be documented in this file.
