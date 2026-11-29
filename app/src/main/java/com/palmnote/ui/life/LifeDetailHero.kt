@@ -1117,7 +1117,7 @@ private fun HeroTodo(ctx: DetailCtx, onToggle: (String, Int) -> Unit) {
         val indexed = rows.withIndex().toList()
         val pending = indexed.filter { !it.value.done }
         val doneRows = indexed.filter { it.value.done }
-        pending.take(6).forEach { (index, row) -> HeroTodoRow(ctx, cfg, row, index, deadlineDate, onToggle) }
+        pending.forEach { (index, row) -> HeroTodoRow(ctx, cfg, row, index, deadlineDate, onToggle) }
         if (doneRows.isNotEmpty()) {
             Spacer(Modifier.height(6.dp))
             Text(
@@ -1126,7 +1126,7 @@ private fun HeroTodo(ctx: DetailCtx, onToggle: (String, Int) -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(2.dp))
-            doneRows.take(4).forEach { (index, row) -> HeroTodoRow(ctx, cfg, row, index, deadlineDate, onToggle) }
+            doneRows.forEach { (index, row) -> HeroTodoRow(ctx, cfg, row, index, deadlineDate, onToggle) }
         }
     }
 }
@@ -1142,7 +1142,7 @@ private fun HeroTodoRow(
 ) {
     val haptics = LocalHapticFeedback.current
     Row(
-        modifier = Modifier.fillMaxWidth().height(30.dp),
+        modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 38.dp).padding(vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         CheckDot(done = row.done) {
@@ -1154,9 +1154,7 @@ private fun HeroTodoRow(
             row.text,
             style = MaterialTheme.typography.bodySmall,
             color = if (row.done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f).padding(vertical = 4.dp)
         )
         when {
             row.done -> Unit

@@ -21,6 +21,8 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.ScrollView
+import android.widget.Spinner
+import android.widget.ArrayAdapter
 import android.widget.FrameLayout
 import androidx.core.view.setPadding
 import com.palmnote.data.db.dao.AccountBookDao
@@ -30,6 +32,9 @@ import com.palmnote.domain.model.BillType
 import com.palmnote.domain.model.PaymentMethod
 import com.palmnote.domain.repository.BillRepository
 import com.palmnote.domain.util.DateUtils
+import com.palmnote.ui.bills.expenseCategoryItems
+import com.palmnote.ui.bills.incomeCategoryItems
+import com.palmnote.ui.bills.getLocalizedCategoryName
 import dagger.hilt.android.AndroidEntryPoint
 import java.math.BigDecimal
 import java.time.YearMonth
@@ -178,6 +183,26 @@ class PaymentConfirmAccessibilityService : AccessibilityService() {
         }
         cardContent.addView(amount, matchWidth())
 
+        val categoryLabel = TextView(this).apply {
+            text = getString(com.palmnote.app.R.string.auto_bill_category)
+            textSize = 12f; setTextColor(muted); setPadding(0, dp(14), 0, dp(5))
+        }
+        cardContent.addView(categoryLabel, matchWidth())
+        val categoryKeys = if (payment.kind == BillDirection.INCOME) incomeCategoryItems.map { it.name } else expenseCategoryItems.map { it.name }
+        val initialCategory = suggestCategory(payment, categoryKeys)
+        val categoryLabels = categoryKeys.map { key -> getLocalizedCategoryName(key)?.let { getString(it) } ?: key }
+        val categoryPicker = Spinner(this).apply {
+            adapter = ArrayAdapter(this@PaymentConfirmAccessibilityService, android.R.layout.simple_spinner_dropdown_item, categoryLabels)
+            setSelection(categoryKeys.indexOf(initialCategory).coerceAtLeast(0))
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(247, 249, 250)); cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), Color.rgb(225, 231, 235))
+            }
+            minimumHeight = dp(48)
+            setPadding(dp(10), 0, dp(10), 0)
+        }
+        cardContent.addView(categoryPicker, matchWidth())
+
         val merchant = labeledField(cardContent, getString(com.palmnote.app.R.string.auto_bill_merchant), payment.counterparty,
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, muted, ::dp)
         val time = labeledField(cardContent, getString(com.palmnote.app.R.string.auto_bill_time), DateUtils.formatDateTime(payment.time),
@@ -255,7 +280,7 @@ class PaymentConfirmAccessibilityService : AccessibilityService() {
                 }
                 isEnabled = false
                 val event = payment.copy(amountCents = cents, counterparty = merchant.text.toString().trim(), time = millis)
-                savePayment(event, selectedMethodIndex) { success ->
+                savePayment(event, selectedMethodIndex, categoryKeys.getOrElse(categoryPicker.selectedItemPosition) { "其他" }) { success ->
                     isEnabled = true
                     if (success) finishCurrent(remove = true)
                 }
@@ -306,12 +331,27 @@ class PaymentConfirmAccessibilityService : AccessibilityService() {
 
     private fun matchWidth() = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
 
+    private fun suggestCategory(payment: IncomingPayment, available: List<String>): String {
+        val text = "${payment.counterparty} ${payment.rawText}".lowercase(Locale.ROOT)
+        val rules = listOf(
+            listOf("餐饮", "餐厅", "饭", "面", "咖啡", "奶茶", "汉堡", "外卖", "美团", "饿了么") to "餐饮",
+            listOf("超市", "便利店", "商场", "淘宝", "京东", "拼多多", "购物") to "购物",
+            listOf("地铁", "公交", "打车", "滴滴", "交通", "加油", "停车") to "交通",
+            listOf("医院", "药店", "医疗", "诊所") to "医疗",
+            listOf("电影", "游戏", "娱乐", "演出") to "娱乐",
+            listOf("水电", "物业", "房租", "燃气") to "居住",
+            listOf("话费", "移动", "联通", "电信", "宽带") to "通讯"
+        )
+        val candidate = rules.firstOrNull { (words, _) -> words.any(text::contains) }?.second
+        return candidate?.takeIf { it in available } ?: "其他".takeIf { it in available } ?: available.firstOrNull().orEmpty()
+    }
+
     private fun sourceLabel(payment: IncomingPayment): String = when (payment.channel) {
         IngestChannel.NOTIFICATION -> getString(com.palmnote.app.R.string.auto_bill_source_notification)
         IngestChannel.SMS -> getString(com.palmnote.app.R.string.auto_bill_source_sms)
     }
 
-    private fun savePayment(payment: IncomingPayment, methodIndex: Int, done: (Boolean) -> Unit) {
+    private fun savePayment(payment: IncomingPayment, methodIndex: Int, category: String, done: (Boolean) -> Unit) {
         scope.launch {
             val book = accountBookDao.getDefaultBook() ?: accountBookDao.getAllBooksIncludingHidden().first().firstOrNull()
             val wallets = walletDao.getAllWallets().first()
@@ -336,7 +376,7 @@ class PaymentConfirmAccessibilityService : AccessibilityService() {
             val bill = Bill(
                 amount = payment.amountCents,
                 type = if (payment.kind == BillDirection.INCOME) BillType.INCOME else BillType.EXPENSE,
-                category = "",
+                category = category,
                 note = payment.rawText.take(300),
                 date = payment.time,
                 yearMonth = DateUtils.formatYearMonth(payment.time),

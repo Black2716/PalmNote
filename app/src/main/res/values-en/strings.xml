@@ -2188,6 +2188,7 @@
   <string name="auto_bill_accessibility_status_off">Accessibility confirmation is off</string>
   <string name="auto_bill_confirm_title">Confirm this payment</string>
   <string name="auto_bill_confirm_subtitle">Source: %1$s. Edit the details, then save the bill.</string>
+  <string name="auto_bill_category">Category</string>
   <string name="auto_bill_amount">Amount</string>
   <string name="auto_bill_merchant">Merchant</string>
   <string name="auto_bill_time">Transaction time (yyyy-MM-dd HH:mm)</string>
