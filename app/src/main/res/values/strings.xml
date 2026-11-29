@@ -2180,6 +2180,7 @@
   <string name="auto_bill_accessibility_status_off">无障碍确认未开启</string>
   <string name="auto_bill_confirm_title">确认这笔支付</string>
   <string name="auto_bill_confirm_subtitle">来源：%1$s。编辑信息后保存到账单</string>
+  <string name="auto_bill_confirm_hint">%1$s · 请核对信息后保存到账单</string>
   <string name="auto_bill_category">分类</string>
   <string name="auto_bill_amount">金额（元）</string>
   <string name="auto_bill_merchant">商户</string>

@@ -16,13 +16,11 @@ import android.os.Handler
 import android.os.Looper
 import android.text.InputType
 import android.view.inputmethod.InputMethodManager
-import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.ScrollView
-import android.widget.Spinner
-import android.widget.ArrayAdapter
+import android.widget.GridLayout
 import android.widget.FrameLayout
 import androidx.core.view.setPadding
 import com.palmnote.data.db.dao.AccountBookDao
@@ -121,23 +119,27 @@ class PaymentConfirmAccessibilityService : AccessibilityService() {
     private fun createCard(payment: IncomingPayment): View {
         val density = resources.displayMetrics.density
         fun dp(value: Int) = (value * density).toInt()
-        val navy = Color.rgb(28, 42, 56)
-        val muted = Color.rgb(104, 119, 132)
-        val teal = Color.rgb(0, 137, 123)
+        val navy = Color.rgb(30, 43, 52)
+        val muted = Color.rgb(113, 125, 132)
+        val teal = Color.rgb(0, 132, 118)
+        val tealSoft = Color.rgb(235, 248, 245)
+        val line = Color.rgb(229, 235, 234)
         val cardContent = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20))
-            background = GradientDrawable().apply {
-                setColor(Color.WHITE)
-                cornerRadius = dp(24).toFloat()
-                setStroke(dp(1), Color.rgb(225, 234, 235))
-            }
-            elevation = dp(18).toFloat()
+            setPadding(dp(22), dp(22), dp(22), dp(18))
         }
         val scroll = ScrollView(this).apply {
             isFillViewport = true
-            clipToPadding = false
+            clipToPadding = true
+            clipChildren = true
             setPadding(dp(8), dp(8), dp(8), dp(8))
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(255, 255, 253))
+                cornerRadius = dp(28).toFloat()
+                setStroke(dp(1), line)
+            }
+            clipToOutline = true
+            elevation = dp(18).toFloat()
             addView(cardContent, android.view.ViewGroup.LayoutParams(-1, -2))
         }
         val header = LinearLayout(this).apply {
@@ -146,10 +148,13 @@ class PaymentConfirmAccessibilityService : AccessibilityService() {
         }
         val mark = TextView(this).apply {
             text = "✓"
-            textSize = 18f
+            textSize = 20f
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
-            background = GradientDrawable().apply { setColor(teal); cornerRadius = dp(18).toFloat() }
+            background = GradientDrawable().apply {
+                colors = intArrayOf(Color.rgb(0, 157, 138), teal)
+                cornerRadius = dp(16).toFloat()
+            }
         }
         header.addView(mark, LinearLayout.LayoutParams(dp(38), dp(38)))
         val heading = LinearLayout(this).apply {
@@ -158,50 +163,112 @@ class PaymentConfirmAccessibilityService : AccessibilityService() {
         }
         heading.addView(TextView(this).apply {
             text = getString(com.palmnote.app.R.string.auto_bill_confirm_title)
-            textSize = 18f; setTextColor(navy); typeface = Typeface.DEFAULT_BOLD
+            textSize = 19f; setTextColor(navy); typeface = Typeface.create("sans-serif", Typeface.BOLD)
         }, matchWidth())
         heading.addView(TextView(this).apply {
-            text = getString(com.palmnote.app.R.string.auto_bill_confirm_subtitle, sourceLabel(payment))
-            textSize = 12f; setTextColor(muted); setPadding(0, dp(3), 0, 0)
+            text = getString(com.palmnote.app.R.string.auto_bill_confirm_hint, sourceLabel(payment))
+            textSize = 13f; setTextColor(muted); setPadding(0, dp(4), 0, 0)
+            maxLines = 2
         }, matchWidth())
         header.addView(heading, LinearLayout.LayoutParams(0, -2, 1f))
         cardContent.addView(header, matchWidth())
 
-        val amountLabel = TextView(this).apply {
-            text = getString(com.palmnote.app.R.string.auto_bill_amount)
-            textSize = 12f; setTextColor(muted); setPadding(0, dp(18), 0, dp(2))
-        }
+        val amountLabel = sectionLabel(getString(com.palmnote.app.R.string.auto_bill_amount), muted, ::dp)
+        amountLabel.setPadding(0, dp(22), 0, dp(7))
         cardContent.addView(amountLabel, matchWidth())
+        val amountSurface = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(3), dp(16), dp(3))
+            background = rounded(tealSoft, Color.rgb(205, 234, 228), dp(18))
+        }
+        amountSurface.addView(TextView(this).apply {
+            text = "¥"; textSize = 27f; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(teal); setPadding(0, 0, dp(7), 0)
+        }, LinearLayout.LayoutParams(-2, -2))
         val amount = field("0.00", if (payment.amountCents > 0) BigDecimal.valueOf(payment.amountCents, 2).toPlainString() else "",
             InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL).apply {
-            textSize = 28f; typeface = Typeface.DEFAULT_BOLD; setTextColor(teal)
-            background = GradientDrawable().apply {
-                setColor(Color.rgb(239, 249, 247)); cornerRadius = dp(14).toFloat()
-                setStroke(dp(1), Color.rgb(204, 232, 226))
-            }
-            setPadding(dp(12), dp(8), dp(12), dp(8))
+            textSize = 30f; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); setTextColor(teal)
+            background = null
+            setPadding(0, dp(8), 0, dp(8))
         }
-        cardContent.addView(amount, matchWidth())
+        amountSurface.addView(amount, LinearLayout.LayoutParams(0, -2, 1f))
+        cardContent.addView(amountSurface, matchWidth())
 
-        val categoryLabel = TextView(this).apply {
-            text = getString(com.palmnote.app.R.string.auto_bill_category)
-            textSize = 12f; setTextColor(muted); setPadding(0, dp(14), 0, dp(5))
-        }
-        cardContent.addView(categoryLabel, matchWidth())
         val categoryKeys = if (payment.kind == BillDirection.INCOME) incomeCategoryItems.map { it.name } else expenseCategoryItems.map { it.name }
         val initialCategory = suggestCategory(payment, categoryKeys)
         val categoryLabels = categoryKeys.map { key -> getLocalizedCategoryName(key)?.let { getString(it) } ?: key }
-        val categoryPicker = Spinner(this).apply {
-            adapter = ArrayAdapter(this@PaymentConfirmAccessibilityService, android.R.layout.simple_spinner_dropdown_item, categoryLabels)
-            setSelection(categoryKeys.indexOf(initialCategory).coerceAtLeast(0))
-            background = GradientDrawable().apply {
-                setColor(Color.rgb(247, 249, 250)); cornerRadius = dp(12).toFloat()
-                setStroke(dp(1), Color.rgb(225, 231, 235))
-            }
-            minimumHeight = dp(48)
-            setPadding(dp(10), 0, dp(10), 0)
+        var selectedCategoryIndex = categoryKeys.indexOf(initialCategory).coerceAtLeast(0)
+        val categorySectionLabel = sectionLabel(getString(com.palmnote.app.R.string.auto_bill_category), muted, ::dp)
+        categorySectionLabel.setPadding(0, dp(18), 0, dp(7))
+        cardContent.addView(categorySectionLabel, matchWidth())
+        val categoryToggle = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(13), dp(10), dp(13), dp(10)); isClickable = true; isFocusable = true
+            background = rounded(Color.rgb(248, 250, 249), line, dp(15))
         }
-        cardContent.addView(categoryPicker, matchWidth())
+        val categoryMark = TextView(this).apply {
+            textSize = 13f; gravity = Gravity.CENTER; setTextColor(teal)
+            background = rounded(tealSoft, Color.TRANSPARENT, dp(11))
+        }
+        categoryToggle.addView(categoryMark, LinearLayout.LayoutParams(dp(34), dp(34)))
+        val categoryValue = TextView(this).apply {
+            textSize = 15f; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); setTextColor(navy)
+            setPadding(dp(10), 0, 0, 0)
+        }
+        categoryToggle.addView(categoryValue, LinearLayout.LayoutParams(0, -2, 1f))
+        val categoryArrow = TextView(this).apply { text = "⌄"; textSize = 20f; setTextColor(muted) }
+        categoryToggle.addView(categoryArrow, LinearLayout.LayoutParams(-2, -2))
+        val categoryOptionGrid = GridLayout(this).apply { columnCount = 2; useDefaultMargins = false }
+        val categoryOptions = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            background = rounded(Color.rgb(250, 252, 251), line, dp(14))
+            addView(categoryOptionGrid, android.view.ViewGroup.LayoutParams(-1, -2))
+        }
+        lateinit var refreshCategory: () -> Unit
+        val categoryOptionViews = categoryLabels.mapIndexed { index, label ->
+            TextView(this).apply {
+                text = label
+                textSize = 13f
+                gravity = Gravity.CENTER
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    selectedCategoryIndex = index
+                    categoryOptions.visibility = View.GONE
+                    categoryArrow.text = "⌄"
+                    refreshCategory()
+                }
+            }.also { option ->
+                val lp = GridLayout.LayoutParams(
+                    GridLayout.spec(index / 2, 1f), GridLayout.spec(index % 2, 1f)
+                ).apply {
+                    width = 0; height = dp(42)
+                    setMargins(dp(3), dp(3), dp(3), dp(3))
+                }
+                categoryOptionGrid.addView(option, lp)
+            }
+        }
+        refreshCategory = {
+            categoryValue.text = categoryLabels.getOrElse(selectedCategoryIndex) { "其他" }
+            categoryMark.text = categoryValue.text.take(1)
+            categoryOptionViews.forEachIndexed { index, option ->
+                val selected = index == selectedCategoryIndex
+                (option as TextView).text = (if (selected) "✓  " else "") + categoryLabels[index]
+                option.setTextColor(if (selected) teal else navy)
+                option.background = rounded(if (selected) tealSoft else Color.WHITE,
+                    if (selected) Color.rgb(142, 207, 195) else line, dp(12))
+            }
+        }
+        refreshCategory()
+        categoryToggle.setOnClickListener {
+            val expanded = categoryOptions.visibility != View.VISIBLE
+            categoryOptions.visibility = if (expanded) View.VISIBLE else View.GONE
+            categoryArrow.text = if (expanded) "⌃" else "⌄"
+        }
+        cardContent.addView(categoryToggle, matchWidth())
+        cardContent.addView(categoryOptions, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(7) })
 
         val merchant = labeledField(cardContent, getString(com.palmnote.app.R.string.auto_bill_merchant), payment.counterparty,
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, muted, ::dp)
@@ -219,12 +286,16 @@ class PaymentConfirmAccessibilityService : AccessibilityService() {
             else -> 3
         }
         val methodNames = listOf("微信", "支付宝", "云闪付 / 银行卡", "其他")
-        val methodChips = mutableListOf<TextView>()
+        val methodLabels = mutableListOf<TextView>()
+        val methodChecks = mutableListOf<TextView>()
+        val methodChips = mutableListOf<LinearLayout>()
         fun refreshMethodChips() {
             methodChips.forEachIndexed { index, chip ->
                 val selected = index == selectedMethodIndex
-                chip.text = (if (selected) "✓  " else "") + methodNames[index]
-                chip.setTextColor(if (selected) teal else navy)
+                methodLabels[index].text = methodNames[index]
+                methodLabels[index].setTextColor(if (selected) teal else navy)
+                methodChecks[index].text = if (selected) "✓" else ""
+                methodChecks[index].setTextColor(teal)
                 chip.background = GradientDrawable().apply {
                     setColor(if (selected) Color.rgb(232, 247, 244) else Color.rgb(248, 249, 250))
                     cornerRadius = dp(14).toFloat()
@@ -233,21 +304,40 @@ class PaymentConfirmAccessibilityService : AccessibilityService() {
             }
         }
         val methodGrid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        listOf(0..1, 2..3).forEach { range ->
+        listOf(0..1, 2..2, 3..3).forEachIndexed { rowIndex, range ->
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             range.forEach { index ->
-                val chip = TextView(this).apply {
+                val chip = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER
-                    textSize = 13f
-                    minHeight = dp(46)
+                    setMinimumHeight(dp(46))
                     setPadding(dp(8), dp(8), dp(8), dp(8))
                     isClickable = true
                     isFocusable = true
                     setOnClickListener { selectedMethodIndex = index; refreshMethodChips() }
                 }
+                val label = TextView(this).apply {
+                    textSize = 13f
+                    gravity = Gravity.CENTER
+                    maxLines = 1
+                    setSingleLine(true)
+                }
+                val check = TextView(this).apply {
+                    textSize = 13f
+                    gravity = Gravity.CENTER
+                }
+                chip.addView(label, LinearLayout.LayoutParams(0, -2, 1f))
+                chip.addView(check, LinearLayout.LayoutParams(dp(20), -2))
+                methodLabels += label
+                methodChecks += check
                 methodChips += chip
-                row.addView(chip, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    if (index % 2 == 0) marginEnd = dp(8) else marginStart = dp(8)
+                val fullWidth = rowIndex > 0
+                row.addView(chip, LinearLayout.LayoutParams(
+                    if (fullWidth) -1 else 0, LinearLayout.LayoutParams.WRAP_CONTENT,
+                    if (fullWidth) 0f else 1f
+                ).apply {
+                    if (!fullWidth && index % 2 == 0) marginEnd = dp(8)
+                    else if (!fullWidth) marginStart = dp(8)
                     bottomMargin = dp(8)
                 })
             }
@@ -258,18 +348,22 @@ class PaymentConfirmAccessibilityService : AccessibilityService() {
 
         val actions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(18), 0, 0)
+            setPadding(0, dp(20), 0, dp(2))
         }
-        val ignore = Button(this).apply {
+        val ignore = TextView(this).apply {
             text = getString(com.palmnote.app.R.string.auto_bill_ignore)
-            setTextColor(muted)
-            setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(241, 244, 246)))
+            textSize = 15f; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            gravity = Gravity.CENTER; setTextColor(muted); minHeight = dp(50)
+            background = rounded(Color.rgb(243, 246, 245), Color.TRANSPARENT, dp(16))
+            isClickable = true; isFocusable = true
             setOnClickListener { finishCurrent(remove = true) }
         }
-        val saveButton = Button(this).apply {
+        val saveButton = TextView(this).apply {
             text = getString(com.palmnote.app.R.string.auto_bill_save)
-            setTextColor(Color.WHITE)
-            setBackgroundTintList(android.content.res.ColorStateList.valueOf(teal))
+            textSize = 15f; typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            gravity = Gravity.CENTER; setTextColor(Color.WHITE); minHeight = dp(50)
+            background = rounded(teal, Color.TRANSPARENT, dp(16))
+            isClickable = true; isFocusable = true
             setOnClickListener {
                 val cents = runCatching { BigDecimal(amount.text.toString().trim()).movePointRight(2).longValueExact() }.getOrNull()
                 val millis = DateUtils.parseDateValueOrNull(time.text.toString().trim())
@@ -279,19 +373,20 @@ class PaymentConfirmAccessibilityService : AccessibilityService() {
                     return@setOnClickListener
                 }
                 isEnabled = false
+                alpha = 0.65f
                 val event = payment.copy(amountCents = cents, counterparty = merchant.text.toString().trim(), time = millis)
-                savePayment(event, selectedMethodIndex, categoryKeys.getOrElse(categoryPicker.selectedItemPosition) { "其他" }) { success ->
-                    isEnabled = true
+                savePayment(event, selectedMethodIndex, categoryKeys.getOrElse(selectedCategoryIndex) { "其他" }) { success ->
+                    isEnabled = true; alpha = 1f
                     if (success) finishCurrent(remove = true)
                 }
             }
         }
-        actions.addView(ignore, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(8) })
-        actions.addView(saveButton, LinearLayout.LayoutParams(0, -2, 1.3f))
+        actions.addView(ignore, LinearLayout.LayoutParams(0, dp(50), 0.9f).apply { marginEnd = dp(10) })
+        actions.addView(saveButton, LinearLayout.LayoutParams(0, dp(50), 1.6f))
         cardContent.addView(actions, matchWidth())
         // Modal scrim makes it visually clear this is a confirmation step, not part of the app underneath.
         val overlay = FrameLayout(this).apply {
-            setBackgroundColor(Color.argb(112, 10, 20, 28))
+            setBackgroundColor(Color.argb(154, 12, 22, 27))
             isClickable = true
             isFocusable = true
         }
@@ -312,7 +407,7 @@ class PaymentConfirmAccessibilityService : AccessibilityService() {
         muted: Int, dp: (Int) -> Int
     ): EditText {
         parent.addView(TextView(this).apply {
-            text = label; textSize = 12f; setTextColor(muted); setPadding(0, dp(12), 0, dp(3))
+            text = label; textSize = 13f; setTextColor(muted); setPadding(0, dp(15), 0, dp(5))
         }, matchWidth())
         return field(label, value, inputType).also { edit ->
             edit.background = GradientDrawable().apply {
@@ -330,6 +425,18 @@ class PaymentConfirmAccessibilityService : AccessibilityService() {
     }
 
     private fun matchWidth() = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+
+    private fun rounded(fill: Int, stroke: Int, radius: Int) = GradientDrawable().apply {
+        setColor(fill)
+        cornerRadius = radius.toFloat()
+        if (stroke != Color.TRANSPARENT) setStroke((resources.displayMetrics.density).toInt().coerceAtLeast(1), stroke)
+    }
+
+    private fun sectionLabel(text: String, color: Int, dp: (Int) -> Int) = TextView(this).apply {
+        this.text = text; textSize = 13f; setTextColor(color)
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        setPadding(0, dp(12), 0, dp(4))
+    }
 
     private fun suggestCategory(payment: IncomingPayment, available: List<String>): String {
         val text = "${payment.counterparty} ${payment.rawText}".lowercase(Locale.ROOT)
