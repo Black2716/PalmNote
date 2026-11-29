@@ -65,6 +65,9 @@ class ImportKeysTest {
 
     @Test
     fun `null is not conflated with empty or zero`() {
+        val noDimensions = ImportKeys.budget("MONTH", "TOTAL", null, null)
+        assertNotEquals(noDimensions, ImportKeys.budget("MONTH", "TOTAL", 0L, null))
+        assertNotEquals(noDimensions, ImportKeys.budget("MONTH", "TOTAL", null, ""))
     }
 
     @Test

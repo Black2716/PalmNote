@@ -195,7 +195,11 @@ class PaymentConfirmAccessibilityService : AccessibilityService() {
         amountSurface.addView(amount, LinearLayout.LayoutParams(0, -2, 1f))
         cardContent.addView(amountSurface, matchWidth())
 
-        val categoryKeys = if (payment.kind == BillDirection.INCOME) incomeCategoryItems.map { it.name } else expenseCategoryItems.map { it.name }
+        val categoryKeys = if (payment.kind == BillDirection.INCOME) {
+            incomeCategoryItems.map { it.name }
+        } else {
+            expenseCategoryItems.map { it.name }
+        }
         val initialCategory = suggestCategory(payment, categoryKeys)
         val categoryLabels = categoryKeys.map { key -> getLocalizedCategoryName(key)?.let { getString(it) } ?: key }
         var selectedCategoryIndex = categoryKeys.indexOf(initialCategory).coerceAtLeast(0)
@@ -460,44 +464,77 @@ class PaymentConfirmAccessibilityService : AccessibilityService() {
 
     private fun savePayment(payment: IncomingPayment, methodIndex: Int, category: String, done: (Boolean) -> Unit) {
         scope.launch {
-            val book = accountBookDao.getDefaultBook() ?: accountBookDao.getAllBooksIncludingHidden().first().firstOrNull()
-            val wallets = walletDao.getAllWallets().first()
-            val desired = when (methodIndex) {
-                0 -> listOf("WECHAT", "微信")
-                1 -> listOf("ALIPAY", "支付宝")
-                2 -> listOf("BANK_CARD", "银行卡", "云闪付")
-                else -> emptyList()
-            }
-            val wallet = wallets.firstOrNull { w -> desired.any { w.type.contains(it, true) || w.name.contains(it, true) } }
-                ?: wallets.firstOrNull { it.isDefault }
+            val book = findPaymentBook()
             if (book == null) {
-                main.post { android.widget.Toast.makeText(this@PaymentConfirmAccessibilityService, com.palmnote.app.R.string.auto_bill_no_book, android.widget.Toast.LENGTH_LONG).show(); done(false) }
+                showSaveFailure(com.palmnote.app.R.string.auto_bill_no_book) { done(false) }
                 return@launch
             }
-            val paymentMethod = when (methodIndex) {
-                0 -> PaymentMethod.WECHAT
-                1 -> PaymentMethod.ALIPAY
-                2 -> PaymentMethod.CARD
-                else -> PaymentMethod.OTHER
-            }
-            val bill = Bill(
-                amount = payment.amountCents,
-                type = if (payment.kind == BillDirection.INCOME) BillType.INCOME else BillType.EXPENSE,
-                category = category,
-                note = payment.rawText.take(300),
-                date = payment.time,
-                yearMonth = DateUtils.formatYearMonth(payment.time),
-                accountBookId = book.id,
-                walletId = wallet?.id,
-                paymentMethod = paymentMethod,
-                merchant = payment.counterparty,
-                transactionId = payment.refNo ?: payment.sourceKey.orEmpty()
-            )
+            val wallet = findPaymentWallet(methodIndex)
+            val bill = createPaymentBill(payment, methodIndex, category, book.id, wallet?.id)
             val result = runCatching { billRepository.createBillWithWalletAdjustment(bill) }.isSuccess
             main.post {
-                if (!result) android.widget.Toast.makeText(this@PaymentConfirmAccessibilityService, com.palmnote.app.R.string.auto_bill_save_failed, android.widget.Toast.LENGTH_LONG).show()
+                if (!result) {
+                    android.widget.Toast.makeText(
+                        this@PaymentConfirmAccessibilityService,
+                        com.palmnote.app.R.string.auto_bill_save_failed,
+                        android.widget.Toast.LENGTH_LONG
+                    ).show()
+                }
                 done(result)
             }
+        }
+    }
+
+    private suspend fun findPaymentBook() =
+        accountBookDao.getDefaultBook() ?: accountBookDao.getAllBooksIncludingHidden().first().firstOrNull()
+
+    private suspend fun findPaymentWallet(methodIndex: Int) = walletDao.getAllWallets().first().let { wallets ->
+        val aliases = when (methodIndex) {
+            0 -> listOf("WECHAT", "微信")
+            1 -> listOf("ALIPAY", "支付宝")
+            2 -> listOf("BANK_CARD", "银行卡", "云闪付")
+            else -> emptyList()
+        }
+        wallets.firstOrNull { wallet ->
+            aliases.any { alias ->
+                wallet.type.contains(alias, true) || wallet.name.contains(alias, true)
+            }
+        } ?: wallets.firstOrNull { it.isDefault }
+    }
+
+    private fun createPaymentBill(
+        payment: IncomingPayment,
+        methodIndex: Int,
+        category: String,
+        bookId: Long,
+        walletId: Long?
+    ) = Bill(
+        amount = payment.amountCents,
+        type = if (payment.kind == BillDirection.INCOME) BillType.INCOME else BillType.EXPENSE,
+        category = category,
+        note = payment.rawText.take(300),
+        date = payment.time,
+        yearMonth = DateUtils.formatYearMonth(payment.time),
+        accountBookId = bookId,
+        walletId = walletId,
+        paymentMethod = when (methodIndex) {
+            0 -> PaymentMethod.WECHAT
+            1 -> PaymentMethod.ALIPAY
+            2 -> PaymentMethod.CARD
+            else -> PaymentMethod.OTHER
+        },
+        merchant = payment.counterparty,
+        transactionId = payment.refNo ?: payment.sourceKey.orEmpty()
+    )
+
+    private fun showSaveFailure(messageRes: Int, afterToast: () -> Unit) {
+        main.post {
+            android.widget.Toast.makeText(
+                this@PaymentConfirmAccessibilityService,
+                messageRes,
+                android.widget.Toast.LENGTH_LONG
+            ).show()
+            afterToast()
         }
     }
 

@@ -1,0 +1,72 @@
+version: 2.1
+
+jobs:
+  android-verify:
+    docker:
+      - image: cimg/android:2026.11
+    resource_class: large
+    environment:
+      GRADLE_USER_HOME: /home/circleci/.gradle
+    steps:
+      - checkout
+
+      - restore_cache:
+          keys:
+            - palmnote-gradle-v1-{{ checksum "gradle/wrapper/gradle-wrapper.properties" }}-{{ checksum "gradle/libs.versions.toml" }}-{{ checksum "build.gradle.kts" }}-{{ checksum "app/build.gradle.kts" }}-{{ checksum "core/build.gradle.kts" }}
+            - palmnote-gradle-v1-
+
+      - run:
+          name: Prepare JDK 21 and Android SDK 36
+          command: |
+            if ! java -version 2>&1 | grep -q 'version "21'; then
+              sudo apt-get update
+              sudo apt-get install -y openjdk-21-jdk
+            fi
+            export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+            echo 'export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64' >> "$BASH_ENV"
+            echo 'export PATH="$JAVA_HOME/bin:$PATH"' >> "$BASH_ENV"
+            "$JAVA_HOME/bin/java" -version
+            set +e
+            yes | sdkmanager --licenses >/dev/null
+            sdk_status=${PIPESTATUS[1]}
+            set -e
+            test "$sdk_status" -eq 0
+            sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
+
+      - run:
+          name: Lint, Detekt, unit tests, and Room schema check
+          command: |
+            ./gradlew lintDebug detekt testDebugUnitTest --continue --max-workers=2
+            changed="$(git status --porcelain app/schemas core/schemas)"
+            if [ -n "$changed" ]; then
+              echo "Room schema JSON changed. Commit the generated schema files:"
+              echo "$changed"
+              git diff -- app/schemas core/schemas
+              exit 1
+            fi
+
+      - run:
+          name: Build debug and release APKs
+          command: ./gradlew assembleDebug assembleRelease -x app:generateReleaseBaselineProfile -x app:generateBaselineProfile --max-workers=2
+
+      - store_test_results:
+          path: app/build/test-results/testDebugUnitTest
+
+      - store_artifacts:
+          path: app/build/reports
+          destination: gradle-reports
+
+      - store_artifacts:
+          path: app/build/outputs/apk
+          destination: apks
+
+      - save_cache:
+          key: palmnote-gradle-v1-{{ checksum "gradle/wrapper/gradle-wrapper.properties" }}-{{ checksum "gradle/libs.versions.toml" }}-{{ checksum "build.gradle.kts" }}-{{ checksum "app/build.gradle.kts" }}-{{ checksum "core/build.gradle.kts" }}
+          paths:
+            - /home/circleci/.gradle/caches
+            - /home/circleci/.gradle/wrapper
+
+workflows:
+  palmnote-ci:
+    jobs:
+      - android-verify

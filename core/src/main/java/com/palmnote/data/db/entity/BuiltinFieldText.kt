@@ -128,6 +128,7 @@ object BuiltinFieldText {
         "下次体检" to "Next checkup",
         "更换日期" to "Replaced on",
         "更换周期" to "Replace every",
+        "用品" to "Supply",
         "目标值" to "Target",
         "当前值" to "Current",
         "起始值" to "Starting value",
