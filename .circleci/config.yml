@@ -36,7 +36,7 @@ jobs:
       - run:
           name: Lint, Detekt, unit tests, and Room schema check
           command: |
-            ./gradlew lintDebug detekt testDebugUnitTest --continue --max-workers=2
+            ./gradlew lintDebug detekt testDebugUnitTest --no-parallel --max-workers=1 -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" -Pkotlin.compiler.execution.strategy=in-process
             changed="$(git status --porcelain app/schemas core/schemas)"
             if [ -n "$changed" ]; then
               echo "Room schema JSON changed. Commit the generated schema files:"
@@ -47,7 +47,7 @@ jobs:
 
       - run:
           name: Build debug and release APKs
-          command: ./gradlew assembleDebug assembleRelease -x app:generateReleaseBaselineProfile -x app:generateBaselineProfile --max-workers=2
+          command: ./gradlew assembleDebug assembleRelease -x app:generateReleaseBaselineProfile -x app:generateBaselineProfile --no-parallel --max-workers=1 -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" -Pkotlin.compiler.execution.strategy=in-process
 
       - store_test_results:
           path: app/build/test-results/testDebugUnitTest
