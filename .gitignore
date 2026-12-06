@@ -42,3 +42,13 @@ Thumbs.db
 /screenshots/en/life.jpg
 /screenshots/en/life_board_month.jpg
 /screenshots/en/life_stats.jpg
+
+# 本地工具链（不进仓库）：
+# MinGit 2.47.1 —— niubash 便携版 git 在本机沙箱里 schannel 拿不到凭据句柄
+# （SEC_E_NO_CREDENTIALS），且该构建未编译 OpenSSL 后端，无法访问 GitHub。
+# .tools/mingit 自带 libssl，可正常 TLS；约 47MB，只在本机使用。
+/.tools/
+
+# 凭据与临时脚本：绝不入库
+/build/cred.txt
+/build/cred2.ps1
