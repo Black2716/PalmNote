@@ -14,9 +14,11 @@ import com.palmnote.data.db.entity.*
         AccountBook::class, PlanList::class, PlanListItem::class, Plan::class,
         LifeTemplate::class, LifeItem::class, CrossLink::class, Achievement::class,
         LifeReport::class, TodoItem::class, LifeMoment::class, MoodDiary::class, FocusRecord::class,
-        BillRecycleBin::class, FieldValue::class, LifeRecycleBin::class
+        BillRecycleBin::class, FieldValue::class, LifeRecycleBin::class,
+        FitnessSession::class, FitnessSet::class, FitnessTemplate::class,
+        FitnessWeight::class
     ],
-    version = 24,
+    version = 29,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -45,6 +47,12 @@ abstract class AppDatabase : RoomDatabase() {    abstract fun billDao(): BillDao
     abstract fun fieldValueDao(): FieldValueDao
 
     abstract fun billRecycleBinDao(): BillRecycleBinDao    abstract fun lifeRecycleBinDao(): LifeRecycleBinDao
+
+    abstract fun fitnessSessionDao(): FitnessSessionDao
+
+    abstract fun fitnessTemplateDao(): FitnessTemplateDao
+
+    abstract fun fitnessWeightDao(): FitnessWeightDao
 
     companion object {
         const val DATABASE_NAME = "palmnote_db"

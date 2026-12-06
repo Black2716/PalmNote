@@ -2,6 +2,7 @@ package com.palmnote.ui.theme
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import com.palmnote.domain.util.BuiltinGoalTemplate
 
 // ============================================================
@@ -131,6 +132,16 @@ val ModuleLife = Color(0xFFC2185B)
 val ModuleSettings = Color(0xFF607D8B)
 val ModuleItem = Color(0xFF2A6BAB)
 
+/**
+ * 健身训练的归属色。
+ *
+ * 选**橄榄绿**（#5C7A52）：既有模块色已经占掉了青（首页）/ 琥珀（账单）/ 玫红（生活）/
+ * 灰蓝（设置）/ 蓝（物品），而健身在语义上离「生活」最近却又必须一眼分开——
+ * 橄榄绿在浅色底 #F8F6F3 上对比 4.4:1、深色底 #121212 上 5.1:1，两边都过正文可读线，
+ * 且与 AccentOrange（记账强调）和 StatusHeld（收入绿）的色相距离足够远，不会被看混。
+ */
+val ModuleFitness = Color(0xFF5C7A52)
+
 // ----- Life Module Category Colors -----
 // 蓝 / 紫 / 绿三色系，主色提亮增艳；浅辅助底见 design-spec §1.7.1。
 val LifePlan = Color(0xFF2B6FE0)    // 亮蓝：计划/蓝图
@@ -258,6 +269,27 @@ fun goalTint() = if (LocalIsDarkTheme.current) GoalTintDark else GoalTint
 fun anniversaryTint() = if (LocalIsDarkTheme.current) AnniversaryTintDark else AnniversaryTint
 @Composable
 fun momentTint() = if (LocalIsDarkTheme.current) MomentTintDark else MomentTint
+
+/**
+ * 健身模块主色，深色主题下提亮。
+ *
+ * **与上面几个 `XxxTint` 语义不同**：那几个返回的是**浅色底**（如 [AssetTint] = #E8EFF5，
+ * 用作 chip/卡片背景）；这里返回的是**主色本身**（橄榄绿 #5C7A52），用于文字和图标。
+ *
+ * 为什么需要它：`ModuleFitness` 在深色底 #121212 上只有 **3.89:1**，低于 WCAG 正文线 4.5:1 ——
+ * 深色首页的「向导 / 新建计划」两个文字按钮因此发暗、读起来吃力。
+ * 向白色插值 0.3 后为 #8DA286，深色底上 **6.82:1**，过线且仍明显是绿色系。
+ *
+ * 系数取 0.3 而不是另调一个值：与 [com.palmnote.ui.bills.BudgetScreen] 的深色提亮同一系数，
+ * 全仓只有一种「深色下把主色提亮」的规则，后来人不用记两个数。
+ *
+ * 用法边界：**只用于压在深色底上的文字与图标**。
+ * 实心色块（进度条、完成圈填充、圆点、描边）继续用 `ModuleFitness` —— 色块不承担文字对比度，
+ * 提亮反而会让它和白色图标之间的对比变差。
+ */
+@Composable
+fun fitnessTint(): Color =
+    if (LocalIsDarkTheme.current) lerp(ModuleFitness, Color.White, 0.3f) else ModuleFitness
 
 // ----- Life Module Tint Colors -----
 @Composable

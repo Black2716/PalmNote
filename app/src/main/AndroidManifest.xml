@@ -2,9 +2,20 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- 显式移除网络权限，确保纯离线 -->
-    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+    <!--
+      网络权限：仅用于「动作演示视频」的按需下载（见 FitnessMediaRepositoryImpl）。
+
+      本 App 的**业务数据**仍是纯本地：账单、生活、健身记录、体重的读写全在 SQLCipher 库里，
+      不经网络。这里放开 INTERNET 只服务一件事 —— 用户点开某个动作时，
+      从原始素材站拉那一个 mp4（平均 1MB）并缓存到 filesDir，之后离线可看。
+
+      为什么不在 APK 里内置：整套素材 662MB（592 视频 + 592 海报），
+      内置会让安装包从 38MB 涨到 700MB，而单个用户一次训练只看 5–6 个动作。
+
+      从未联网时的一切形态：缓存没有 → 播放器显示"需要联网下载"，其余功能不受影响。
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />

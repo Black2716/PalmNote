@@ -162,7 +162,12 @@ object DatabaseModule {
                 com.palmnote.data.db.migration.MIGRATION_20_21,
                 com.palmnote.data.db.migration.MIGRATION_21_22,
                 com.palmnote.data.db.migration.MIGRATION_22_23,
-                com.palmnote.data.db.migration.MIGRATION_23_24
+                com.palmnote.data.db.migration.MIGRATION_23_24,
+                com.palmnote.data.db.migration.MIGRATION_24_25,
+                com.palmnote.data.db.migration.MIGRATION_25_26,
+                com.palmnote.data.db.migration.MIGRATION_26_27,
+                com.palmnote.data.db.migration.MIGRATION_27_28,
+                com.palmnote.data.db.migration.MIGRATION_28_29
             )
             .addCallback(object : androidx.room.RoomDatabase.Callback() {
                 override fun onCreate(db: SupportSQLiteDatabase) {
@@ -207,6 +212,23 @@ object DatabaseModule {
     @Provides fun provideFieldValueDao(db: AppDatabase): FieldValueDao = db.fieldValueDao()
     @Provides fun provideBillRecycleBinDao(db: AppDatabase): BillRecycleBinDao = db.billRecycleBinDao()
     @Provides fun provideLifeRecycleBinDao(db: AppDatabase): LifeRecycleBinDao = db.lifeRecycleBinDao()
+    @Provides fun provideFitnessSessionDao(db: AppDatabase): FitnessSessionDao = db.fitnessSessionDao()
+    @Provides fun provideFitnessTemplateDao(db: AppDatabase): FitnessTemplateDao = db.fitnessTemplateDao()
+    @Provides fun provideFitnessWeightDao(db: AppDatabase): FitnessWeightDao = db.fitnessWeightDao()
+
+    /**
+     * 健身素材专用的 Coil loader（带 Referer），进程级单例。
+     *
+     * 必须由 DI 提供而不是在 Composable 里 new：
+     * 每次重组都建一个 OkHttpClient（连接池 + 线程池）会把主线程拖垮，
+     * 之前直接在组合里调用 get() 就观察到过接近 ANR 的卡顿。
+     */
+    @Provides
+    @Singleton
+    fun provideFitnessImageLoader(
+        @ApplicationContext context: Context
+    ): com.palmnote.ui.fitness.FitnessImageLoader =
+        com.palmnote.ui.fitness.FitnessImageLoader.create(context)
 }
 
 @Module
@@ -380,4 +402,14 @@ abstract class EventModule {
 
     @Binds @IntoSet @Singleton
     abstract fun bindWidgetRefreshConsumer(impl: com.palmnote.data.event.WidgetRefreshConsumer): com.palmnote.domain.event.EventConsumer
+
+    @Binds @Singleton
+    abstract fun bindFitnessRepository(
+        impl: com.palmnote.data.repository.FitnessRepositoryImpl
+    ): com.palmnote.domain.repository.FitnessRepository
+
+    @Binds @Singleton
+    abstract fun bindFitnessMediaRepository(
+        impl: com.palmnote.data.repository.FitnessMediaRepositoryImpl
+    ): com.palmnote.domain.repository.FitnessMediaRepository
 }

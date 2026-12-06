@@ -70,6 +70,11 @@ class PalmNoteApp : Application(), Configuration.Provider {
         // 记一笔的来源账本：BillScreen FAB 设置，AddBill 的 resetForm 消费（跨 VM 实例传递，
         // 因为 BillScreen 与 AddBillScreen 的 BillViewModel 分属不同 backStackEntry）
         var pendingAddBillBookId: Long? = null
+
+        /** 健身素材图 loader 是否已初始化成功（失败时 UI 回落到 Coil 默认单例）。 */
+        @Volatile
+        var imageLoaderReady: Boolean = false
+            internal set
         private const val MAX_CRASH_LOG_CHARS = 100_000
         // 崩溃日志最多保留份数，超出按文件名时间戳删除最旧，避免 cacheDir 只增不减
         private const val MAX_CRASH_LOG_FILES = 10
@@ -90,6 +95,14 @@ class PalmNoteApp : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        // 健身素材图 loader：同步建一次（OkHttpClient + Coil），之后 UI 只读字段。
+        // 放在 Application 而不是 Composable 里，是因为在组合期创建连接池会拖主线程。
+        runCatching {
+            com.palmnote.ui.fitness.FitnessImageLoaderHolder.init(this)
+            imageLoaderReady = true
+        }.onFailure {
+            android.util.Log.e("PalmNote", "fitness image loader init failed", it)
+        }
         com.palmnote.ui.widget.WidgetUpdateHelper.init(this)
         installCrashHandler()
         try {

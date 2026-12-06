@@ -30,6 +30,18 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.palmnote.ui.fitness.FitnessScreen
+import com.palmnote.ui.fitness.FitnessTrainScreen
+import com.palmnote.ui.fitness.ExerciseDetailScreen
+import com.palmnote.ui.fitness.ExerciseLibraryScreen
+import com.palmnote.ui.fitness.FitnessMineScreen
+import com.palmnote.ui.fitness.FitnessProfileScreen
+import com.palmnote.ui.fitness.FitnessStatsScreen
+import com.palmnote.ui.fitness.FitnessWizardScreen
+import com.palmnote.ui.fitness.SessionReportScreen
+import com.palmnote.ui.fitness.FitnessPlanEditScreen
+import com.palmnote.ui.fitness.FitnessWeightScreen
+import com.palmnote.ui.fitness.FitnessSessionScreen
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
@@ -89,10 +101,23 @@ data class BottomNavItem(
 // README 截图用 `-PhideDemoBanner=true` 构建时隐藏「示例模式」状态条（见 build.gradle.kts）。
 // 发布包必须是 false —— 状态条是产品刻意保留的状态指示（本次会话内可关，重启复现），别把它关掉。
 
+/**
+ * 底部 tab 索引。加第 4 个 tab 后，索引不能再散落成字面量 ——
+ * 之前「生活 tab 是 2」写在三处 when 的 else 分支里，加一个 tab 就会让它们全部错位。
+ */
+private const val LIFE_TAB_INDEX = 2
+
 private val bottomNavItems = listOf(
     BottomNavItem(R.string.nav_dashboard, Icons.Filled.Home, Icons.Outlined.Home, ModuleHome, iconSize = 26.dp),
     BottomNavItem(R.string.nav_bill, Icons.Filled.AccountBalanceWallet, Icons.Outlined.AccountBalanceWallet, ModuleBill),
     BottomNavItem(R.string.nav_life, Icons.Filled.Favorite, Icons.Filled.FavoriteBorder, ModuleLife),
+    // 第 4 个 tab：训练页（原版 pages/train 的布局）。索引 3，与下面三处 when 分支必须一致。
+    BottomNavItem(
+        R.string.nav_fitness,
+        Icons.Filled.FitnessCenter,
+        Icons.Outlined.FitnessCenter,
+        ModuleFitness
+    ),
 )
 
 /**
@@ -366,6 +391,111 @@ fun PalmNoteNavHost() {
                     onNavigateToWidget = { navController.navigate(WidgetSettings) },
                     onNavigateToAbout = { navController.navigate(About) },
                     onNavigateToAppLock = { navController.navigate(AppLockSettings) }
+                )
+            }
+
+            // ── 健身训练 ────────────────────────────────────────────
+            composable<Fitness> {
+                FitnessScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenSession = { sessionId ->
+                        navController.navigate(FitnessSession(sessionId))
+                    },
+                    onEditPlan = { templateId ->
+                        navController.navigate(FitnessPlanEdit(templateId))
+                    },
+                    onNewPlan = { navController.navigate(FitnessPlanEdit(0L)) },
+                    onOpenMine = { navController.navigate(FitnessMine) },
+                    onOpenWizard = { navController.navigate(FitnessWizard) }
+                )
+            }
+
+            composable<FitnessSession> { backStackEntry ->
+                val route = backStackEntry.toRoute<FitnessSession>()
+                FitnessSessionScreen(
+                    sessionId = route.sessionId,
+                    onBack = { navController.popBackStack() },
+                    onOpenMediaDetail = { id ->
+                        navController.navigate(FitnessExerciseDetail(id))
+                    },
+                    // 结束训练 → 总结页；把训练页从回退栈移除，
+                    // 否则从总结页返回会回到"已结束的训练"这个没有意义的状态。
+                    onFinished = { id ->
+                        navController.navigate(FitnessReport(id)) {
+                            popUpTo<FitnessSession> { inclusive = true }
+                        }
+                    }
+                )
+            }
+
+            composable<FitnessStats> {
+                FitnessStatsScreen(onBack = { navController.popBackStack() })
+            }
+
+            composable<FitnessProfile> {
+                FitnessProfileScreen(onBack = { navController.popBackStack() })
+            }
+
+            composable<FitnessMine> {
+                FitnessMineScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenWeight = { navController.navigate(FitnessWeight) },
+                    onOpenStats = { navController.navigate(FitnessStats) },
+                    onOpenProfile = { navController.navigate(FitnessProfile) },
+                    onOpenLibrary = { navController.navigate(FitnessLibraryBrowse) },
+                    onOpenPrivacy = { navController.navigate(PrivacyPolicy) },
+                    // 「我的计划」进的是计划管理页（Fitness = 三段式旧首页，
+                    // 里面承载 Custom plan / New plan / 计划列表）。
+                    onOpenPlans = { navController.navigate(Fitness) }
+                )
+            }
+
+            // 浏览模式：点卡片进详情，不回调选中
+            composable<FitnessLibraryBrowse> {
+                ExerciseLibraryScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenDetail = { id -> navController.navigate(FitnessExerciseDetail(id)) }
+                )
+            }
+
+            composable<FitnessWizard> {
+                FitnessWizardScreen(
+                    onCancel = { navController.popBackStack() },
+                    onGenerated = { navController.popBackStack() }
+                )
+            }
+
+            composable<FitnessReport> { backStackEntry ->
+                val route = backStackEntry.toRoute<FitnessReport>()
+                SessionReportScreen(
+                    sessionId = route.sessionId,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable<FitnessExerciseDetail> { backStackEntry ->
+                val route = backStackEntry.toRoute<FitnessExerciseDetail>()
+                ExerciseDetailScreen(
+                    exerciseId = route.exerciseId,
+                    onBack = { navController.popBackStack() },
+                    // START：由详情页自己的 ViewModel 建训练，成功后回调这里跳转。
+                    onStartQuick = { sessionId ->
+                        navController.navigate(FitnessSession(sessionId))
+                    },
+                    // RESUME：回到当前进行中的训练。
+                    onOpenSession = { navController.navigate(FitnessSession(-1L)) }
+                )
+            }
+
+            composable<FitnessWeight> {
+                FitnessWeightScreen(onBack = { navController.popBackStack() })
+            }
+
+            composable<FitnessPlanEdit> { backStackEntry ->
+                val route = backStackEntry.toRoute<FitnessPlanEdit>()
+                FitnessPlanEditScreen(
+                    templateId = route.templateId,
+                    onBack = { navController.popBackStack() }
                 )
             }
 
@@ -646,7 +776,8 @@ private fun MainTabs(
     }
     val showBottomBar = lifeChildAtHome && (
         currentTabDestination?.hierarchy?.any {
-            it.hasRoute<TabDashboard>() || it.hasRoute<TabBill>() || it.hasRoute<TabLife>()
+            it.hasRoute<TabDashboard>() || it.hasRoute<TabBill>() ||
+                it.hasRoute<TabLife>() || it.hasRoute<TabFitness>()
         } ?: true
         )
 
@@ -661,7 +792,8 @@ private fun MainTabs(
             when (index) {
                 0 -> it.hasRoute<TabDashboard>()
                 1 -> it.hasRoute<TabBill>()
-                else -> it.hasRoute<TabLife>()
+                2 -> it.hasRoute<TabLife>()
+                else -> it.hasRoute<TabFitness>()
             }
         } == true
     }
@@ -671,7 +803,8 @@ private fun MainTabs(
     // MainTabs 离开组合（跳二级页）时；若随 tab 变化，切换瞬间会先复位再上报，
     // 横幅文案闪一帧通用口径。
     LaunchedEffect(currentTabDestination) {
-        demoModeVm.onLifeTabSelected(isTabSelected(2))
+        // 生活 tab 是索引 2；加第 4 个 tab 后这个数字不变，但用具名常量避免再次踩坑。
+        demoModeVm.onLifeTabSelected(isTabSelected(LIFE_TAB_INDEX))
     }
     DisposableEffect(Unit) {
         onDispose { demoModeVm.onLifeTabSelected(false) }
@@ -683,7 +816,8 @@ private fun MainTabs(
             val target: Any = when (index) {
                 0 -> TabDashboard
                 1 -> TabBill
-                else -> TabLife
+                2 -> TabLife
+                else -> TabFitness
             }
             tabNavController.switchTab(target)
             lifeChildAtHome = true
@@ -796,7 +930,12 @@ private fun MainTabs(
                                 // 周预算的预警落在月页签上等于「进去找不到那条」
                                 onNavigateToBudget = { period ->
                                     appNavController.navigate(Budget(period.name))
-                                }
+                                },
+                                // 健身入口直接用 MainTabs 已经拿到的 appNavController：
+                                // 再加一个 nav lambda 参数会把 MainTabs 的签名推出 detekt 阈值。
+                                // 首页快捷入口直接切到第 4 个 tab，而不是压二级页 ——
+                                // 训练页已经是常驻 tab，从首页进来应该是「切过去」而不是「叠一层」。
+                                onNavigateToFitness = { tabNavController.switchTab(TabFitness) }
                             )
                         }
                         composable<TabBill> {
@@ -844,6 +983,18 @@ private fun MainTabs(
                                 onPendingDetailConsumed = { pendingLifeDetailId = null },
                                 pendingListMode = pendingLifeListTarget,
                                 onPendingListConsumed = { pendingLifeListTarget = null }
+                            )
+                        }
+
+                        // 第 4 个 tab：训练页（原版 pages/train 布局）。
+                        // 动作库与我的收进这一页顶栏 —— 它们在原版是独立 tabBar 项，
+                        // 我们合成一页，所以降级为二级入口。
+                        composable<TabFitness> {
+                            FitnessTrainScreen(
+                                onOpenLibrary = { appNavController.navigate(FitnessLibraryBrowse) },
+                                onOpenMine = { appNavController.navigate(FitnessMine) },
+                                onOpenSession = { id: Long -> appNavController.navigate(FitnessSession(id)) },
+                                onOpenPlanList = { appNavController.navigate(Fitness) }
                             )
                         }
                     }

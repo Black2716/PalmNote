@@ -21,6 +21,22 @@ import javax.inject.Singleton
 
 val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "palmnote_preferences")
 
+/**
+ * 健身画像的原始偏好（未解析成枚举）。
+ *
+ * 全部字段可空：null = 用户没设过，此时由 [com.palmnote.domain.util.FitnessPlans]
+ * 用中性默认值兜底。用"未设置"而不是"设成默认值"，是为了让
+ * 「用户主动选了男性」与「用户没选」在语义上可区分 —— 前者不该被后者的默认值覆盖。
+ */
+data class FitnessProfilePrefs(
+    val genderKey: String? = null,
+    val age: Int? = null,
+    val pushUpLevelKey: String? = null,
+    /** 用户手动覆盖的体重；null = 跟随最近一次体重记录。 */
+    val bodyWeightKg: Float? = null,
+    val experienced: Boolean = false
+)
+
 @Singleton
 class PreferencesManager @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -115,6 +131,49 @@ class PreferencesManager @Inject constructor(
         val LIFE_PLAN_EXPANDED = booleanPreferencesKey("life_plan_expanded")
         val LIFE_TIME_EXPANDED = booleanPreferencesKey("life_time_expanded")
         val LIFE_RECORD_EXPANDED = booleanPreferencesKey("life_record_expanded")
+
+        /** 健身：是否已有系统训练经验（半年以上）。默认 false = 按新手估算起始重量。 */
+        val FITNESS_EXPERIENCED = booleanPreferencesKey("fitness_experienced")
+
+        // ── 健身画像 ────────────────────────────────────────────────
+        // 这些值全部参与起始重量估算（见 FitnessPlans.estimateWeight）。
+        // 存偏好而不是每次问：估算是"一次设定、长期复用"的信息，
+        // 每次都让用户在向导里重答一遍，等于把设置页该做的事推给向导。
+        //
+        // 空串 = 未设置，此时用 FitnessPlans 的中性默认值。
+        val FITNESS_GENDER = stringPreferencesKey("fitness_gender")
+        val FITNESS_AGE = intPreferencesKey("fitness_age")
+        val FITNESS_PUSHUP_LEVEL = stringPreferencesKey("fitness_pushup_level")
+        /** 体重以"最近一次记录"为准，这里只存用户手动覆盖的值；0 = 未覆盖。 */
+        val FITNESS_BODY_WEIGHT = floatPreferencesKey("fitness_body_weight")
+
+        /**
+         * 收藏的动作 id，逗号分隔。
+         *
+         * 存偏好而不是建表：收藏是**纯客户端的用户偏好**，没有历史价值、
+         * 不需要按时间查询、也不会与其他表 join。为它开一张表反而要背上
+         * 迁移与级联删除的维护成本。
+         *
+         * 用逗号分隔的字符串而不是 JSON：动作 id 都是稳定短串（"0025" / "drv-xxx"），
+         * 不含逗号，解析一行 split 就够，不必为一个 Set 引序列化。
+         */
+        /**
+         * 向导答案（编码见 FitnessWizard.encodeAnswers）。
+         *
+         * 此前完全没有这个 key —— 用户跑完向导、重开 App 后再进向导，
+         * 九个字段全部回到默认值（真机 QA 报告 B-1）。
+         */
+        val FITNESS_PLAN_PREFS = stringPreferencesKey("fitness_plan_prefs")
+
+        val FITNESS_FAVORITE_IDS = stringPreferencesKey("fitness_favorite_ids")
+
+        /**
+         * 目标体重（kg）；0 = 未设置。
+         *
+         * 存 Float 而不是字符串：它只参与数值比较与进度计算，
+         * 不需要和"格式化的显示值"保持同步。
+         */
+        val FITNESS_TARGET_WEIGHT = floatPreferencesKey("fitness_target_weight")
 
         val PROFILE_NICKNAME = stringPreferencesKey("profile_nickname")
         val PROFILE_SIGNATURE = stringPreferencesKey("profile_signature")
@@ -559,6 +618,104 @@ class PreferencesManager @Inject constructor(
 
     suspend fun setLifeDemoMode(enabled: Boolean) {
         context.dataStore.edit { it[LIFE_DEMO_MODE] = enabled }
+    }
+
+    /**
+     * 健身：是否已有系统训练经验。**默认 false（按新手估算）**。
+     *
+     * 默认值刻意保守：估算偏轻只是"先试试够不够"，估算偏重则会让人第一组就举不动、
+     * 甚至受伤。宁可让人往上加，不要让人往下减。
+     * `distinctUntilChanged` 的理由同 [lifeDemoMode]：无关偏好写入不该触发重算。
+     */
+    val fitnessExperienced: Flow<Boolean> =
+        prefsFlow.map { it[FITNESS_EXPERIENCED] ?: false }.distinctUntilChanged()
+
+    /**
+     * 向导答案原始串（未存过时 null）。
+     *
+     * 只在向导 ViewModel 里用：读时交给 FitnessWizard.decodeAnswers 解析，
+     * 写时交给 encodeAnswers 编码。不外泄成领域对象，避免 core 的
+     * PreferencesManager 依赖 domain.util。
+     */
+    fun observeFitnessPlanPrefs(): Flow<String?> =
+        prefsFlow.map { it[FITNESS_PLAN_PREFS] }.distinctUntilChanged()
+
+    suspend fun setFitnessPlanPrefs(value: String) {
+        context.dataStore.edit { it[FITNESS_PLAN_PREFS] = value }
+    }
+
+    suspend fun setFitnessExperienced(value: Boolean) {
+        context.dataStore.edit { it[FITNESS_EXPERIENCED] = value }
+    }
+
+    /**
+     * 健身画像的原始偏好（字符串/数值，未做枚举解析）。
+     *
+     * 不解成领域枚举是刻意的：PreferencesManager 在 core 里，
+     * 而枚举属于 domain 语义；让 datastore 只负责"存取原始值"，
+     * 解析与默认值交给 FitnessPlans，层次更清楚。
+     */
+    val fitnessProfilePrefs: Flow<FitnessProfilePrefs> = prefsFlow.map { p ->
+        FitnessProfilePrefs(
+            genderKey = p[FITNESS_GENDER],
+            age = p[FITNESS_AGE],
+            pushUpLevelKey = p[FITNESS_PUSHUP_LEVEL],
+            bodyWeightKg = p[FITNESS_BODY_WEIGHT],
+            experienced = p[FITNESS_EXPERIENCED] ?: false
+        )
+    }.distinctUntilChanged()
+
+    /** 目标体重；null = 未设置（0 在偏好里表示"清空"）。 */
+    val fitnessTargetWeight: Flow<Float?> = prefsFlow
+        .map { p -> p[FITNESS_TARGET_WEIGHT]?.takeIf { it > 0f } }
+        .distinctUntilChanged()
+
+    suspend fun setFitnessTargetWeight(weightKg: Float?) {
+        context.dataStore.edit { e ->
+            if (weightKg == null || weightKg <= 0f) e.remove(FITNESS_TARGET_WEIGHT)
+            else e[FITNESS_TARGET_WEIGHT] = weightKg
+        }
+    }
+
+    /** 收藏的动作 id 集合（保持插入顺序，用于"收藏"分组置顶）。 */
+    val fitnessFavoriteIds: Flow<Set<String>> = prefsFlow
+        .map { p ->
+            p[FITNESS_FAVORITE_IDS]
+                ?.split(',')
+                ?.filter { it.isNotBlank() }
+                ?.toSet()
+                .orEmpty()
+        }
+        .distinctUntilChanged()
+
+    /** 切换收藏状态，返回切换后是否已收藏。 */
+    suspend fun toggleFitnessFavorite(exerciseId: String): Boolean {
+        var nowFavorite = false
+        context.dataStore.edit { e ->
+            val current = e[FITNESS_FAVORITE_IDS]
+                ?.split(',')
+                ?.filter { it.isNotBlank() }
+                .orEmpty()
+                .toMutableList()
+            if (current.contains(exerciseId)) {
+                current.remove(exerciseId)
+                nowFavorite = false
+            } else {
+                current.add(exerciseId)
+                nowFavorite = true
+            }
+            e[FITNESS_FAVORITE_IDS] = current.joinToString(",")
+        }
+        return nowFavorite
+    }
+
+    suspend fun setFitnessProfile(prefs: FitnessProfilePrefs) {
+        context.dataStore.edit { e ->
+            prefs.genderKey?.let { e[FITNESS_GENDER] = it }
+            prefs.age?.let { e[FITNESS_AGE] = it }
+            prefs.pushUpLevelKey?.let { e[FITNESS_PUSHUP_LEVEL] = it }
+            prefs.bodyWeightKg?.let { e[FITNESS_BODY_WEIGHT] = it }
+        }
     }
 
     /**

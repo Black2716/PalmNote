@@ -68,6 +68,7 @@ fun DashboardScreen(
     onNavigateToAddBill: () -> Unit = {},
     /** 预算预警卡 → 预算页，参数是被预警那条的周期。 */
     onNavigateToBudget: (BudgetPeriod) -> Unit = { _ -> },
+    onNavigateToFitness: () -> Unit = {},
     viewModel: DashboardViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -499,6 +500,7 @@ fun DashboardScreen(
                                     onNavigateToBill = onNavigateToBill,
                                     onNavigateToLife = onNavigateToLife,
                                     onNavigateToVault = onNavigateToVault,
+                                    onNavigateToFitness = onNavigateToFitness,
                                     onNavigateToAddBill = onNavigateToAddBill,
                                     onNavigateToBudget = onNavigateToBudget,
                                     onHabitCheckIn = { viewModel.checkInHabit(it) },
@@ -539,6 +541,7 @@ fun DashboardScreen(
                             onNavigateToBill = onNavigateToBill,
                             onNavigateToLife = onNavigateToLife,
                             onNavigateToVault = onNavigateToVault,
+                            onNavigateToFitness = onNavigateToFitness,
                             onNavigateToBudget = onNavigateToBudget,
                             onHabitCheckIn = { viewModel.checkInHabit(it) },
                             presetCategoryOverrides = presetCategoryOverrides,

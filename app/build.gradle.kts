@@ -95,6 +95,14 @@ android {
             ndk {
                 abiFilters += listOf("arm64-v8a", "x86_64")
             }
+            // 本目录是 PalmNote-custom 的 git worktree，与它共享仓库、同基线、同包名。
+            // 不加后缀的话，同机安装会互相覆盖，且两边的 Room schema 不同
+            // （本项目 v25 / WIP v27），覆盖后必然触发 identity 校验崩溃。
+            // 后缀只在 debug 生效；release 保持 com.palmnote 不变。
+            // manifest 里的 authorities 都写成 ${applicationId}.*，会自动跟随。
+            project.findProperty("palmnote.debugApplicationIdSuffix")
+                ?.toString()?.takeIf { it.isNotBlank() }
+                ?.let { applicationIdSuffix = it }
         }
     }
 
@@ -106,6 +114,20 @@ android {
         unitTests {
             // Robolectric 需要访问 Android 资源（如 manifest/asset）
             isIncludeAndroidResources = true
+
+            all {
+                it.jvmArgs(
+                    // MockK 基于 ByteBuddy，需要 JVM Attach API 注入 agent。
+                    // JDK 9+ 默认**禁止**进程 attach 自己（jdk.attach.allowAttachSelf
+                    // 默认为 false），于是 mockk<T>() 会在类初始化时抛
+                    // IllegalStateException: Could not self-attach to current VM。
+                    //
+                    // 这不是环境或磁盘路径的问题：换 temp 目录、加 UsePerfData、
+                    // 换 JVM 参数都无效，只有这一个开关能解决。不开它，
+                    // 全项目约 300 个用 MockK 的测试都会失败。
+                    "-Djdk.attach.allowAttachSelf=true"
+                )
+            }
         }
     }
 
@@ -235,6 +257,13 @@ dependencies {
 
     // Coil 3.x
     implementation(libs.coil.compose)
+    // 仅用于给动作演示素材站补 Referer（见 FitnessImageLoader）。
+    // 素材站对无 Referer 请求返回 403，而 Coil 默认不带 — 没有这一层，封面在真机上也拉不到。
+    implementation(libs.coil.network.okhttp)
+
+    // 动作演示视频（本地缓存文件播放，不引 downloader —— 缓存逻辑由 FitnessMediaRepository 自己管）
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.ui)
 
     implementation(project(":core"))
 
