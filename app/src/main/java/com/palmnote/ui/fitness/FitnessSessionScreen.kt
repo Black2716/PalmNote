@@ -1,0 +1,488 @@
+package com.palmnote.ui.fitness
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.palmnote.app.R
+import com.palmnote.data.db.entity.FitnessSet
+import com.palmnote.domain.model.FitnessPart
+import com.palmnote.domain.util.FitnessRest
+import com.palmnote.ui.components.ModuleCard
+import com.palmnote.ui.components.ProgressBar
+import com.palmnote.ui.components.SecondaryTopAppBar
+import com.palmnote.ui.theme.FitnessSize
+import com.palmnote.ui.theme.ModuleFitness
+import com.palmnote.ui.theme.Spacing
+
+/**
+ * 单次训练页（训练中与历史记录共用）。
+ *
+ * 交互上刻意不走 OpenFitLog 的「内置数字键盘 + padFor」：那套是为小程序里
+ * 全屏自绘键盘设计的；在 Compose 里换成系统的 [AlertDialog] + 数字输入，
+ * 少一套自绘键盘的维护量，输入法/无障碍也天然可用。
+ *
+ * 组记录的布局改为**本 App 的表格行语言**：左边组序号、中间两个可点数值、
+ * 右边一个圆形完成按钮。已完成的行整行降饱和（不用删除线——中文数字带删除线很难读）。
+ *
+ * 本文件只留**页面外壳**（顶栏 / 列表骨架 / 三个弹层 / 进度卡）。两条重复单元
+ * 各在自己的文件里：动作卡见 [com.palmnote.ui.fitness.ExerciseBlockCard] 所在的
+ * FitnessExerciseCard.kt，组行见 [com.palmnote.ui.fitness.SetRow] 所在的
+ * FitnessSetList.kt。拆开的理由：外壳只出现一次而卡片/组行在一屏里重复，
+ * 两者改动频率不同，混在一起改一处要在三类代码间来回跳。
+ */
+@Composable
+fun FitnessSessionScreen(
+    sessionId: Long,
+    onBack: () -> Unit,
+    onOpenMediaDetail: (String) -> Unit = {},
+    /** 结束训练后跳到总结页；由外层路由决定去哪。 */
+    onFinished: (Long) -> Unit = { onBack() },
+    viewModel: FitnessSessionViewModel = hiltViewModel()
+) {
+    val ui by viewModel.state.collectAsStateWithLifecycle()
+    val imageLoader = FitnessImageLoaderHolder.loaderOrNull
+    // 封面 URL 由仓储算（纯字符串拼接，无 IO），交给 Coil 按需加载与缓存。
+    // **不再有"整页唯一的媒体状态"** —— 那个设计导致所有动作卡渲染同一个视频。
+    val posterOf: (String) -> String? = viewModel::posterUrl
+    val favorites by viewModel.favoriteExerciseIds.collectAsStateWithLifecycle()
+    var editing by remember { mutableStateOf<SetEditTarget?>(null) }
+    var showPicker by remember { mutableStateOf(false) }
+    var confirmFinish by remember { mutableStateOf(false) }
+    LaunchedEffect(sessionId) { viewModel.setSession(sessionId) }
+
+    Scaffold(
+        topBar = {
+            SessionTopBar(
+                title = ui.session?.title.orEmpty(),
+                elapsedText = ui.elapsedText,
+                isActive = ui.isActive,
+                onBack = onBack,
+                onFinish = { confirmFinish = true }
+            )
+        },
+        containerColor = MaterialTheme.colorScheme.background,
+        floatingActionButton = {
+            if (ui.isActive) AddExerciseFab(onClick = { showPicker = true })
+        }
+    ) { padding ->
+        SessionBody(
+            ui = ui,
+            padding = padding,
+            posterUrl = posterOf,
+            imageLoader = imageLoader,
+            viewModel = viewModel,
+            onEdit = { set, field -> editing = SetEditTarget(set, field) },
+            onOpenDetail = onOpenMediaDetail
+        )
+    }
+
+    SessionDialogs(
+        editing = editing,
+        confirmFinish = confirmFinish,
+        picker = PickerCallbacks(
+            visible = showPicker,
+            favorites = favorites,
+            onDismiss = { showPicker = false },
+            onPick = { id -> viewModel.addExerciseById(id); showPicker = false },
+            onToggleFavorite = viewModel::toggleFavorite
+        ),
+        onDismissEdit = { editing = null },
+        onConfirmEdit = { t, w, r, s -> viewModel.updateSetValues(t.set, w, r, s); editing = null },
+
+        onDismissFinish = { confirmFinish = false },
+        onConfirmFinish = {
+            confirmFinish = false
+            val finishedId = ui.session?.id ?: -1L
+            viewModel.finish { if (finishedId > 0) onFinished(finishedId) else onBack() }
+        }
+    )
+}
+
+
+/**
+ * 训练页顶栏：标题（空标题回落到「健身」）+ 计时/时长副标题 + 右侧结束按钮。
+ * 已结束的训练不再给结束入口，改为只读的「已结束」标记。
+ */
+@Composable
+private fun SessionTopBar(
+    title: String,
+    elapsedText: String,
+    isActive: Boolean,
+    onBack: () -> Unit,
+    onFinish: () -> Unit
+) {
+    SecondaryTopAppBar(
+        title = {
+            Column {
+                Text(
+                    title.ifBlank { stringResource(R.string.fitness_title) },
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = ModuleFitness,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    elapsedText,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        navigationIcon = {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.fitness_back))
+            }
+        },
+        actions = {
+            if (isActive) {
+                TextButton(onClick = onFinish) {
+                    Text(stringResource(R.string.fitness_finish), color = ModuleFitness)
+                }
+            } else {
+                Text(
+                    stringResource(R.string.fitness_session_finished),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(end = Spacing.md)
+                )
+            }
+        }
+    )
+}
+
+/** 训练页主体：休息条 + 动作列表。抽出来是为了守住 detekt 的函数长度阈值。 */
+@Composable
+private fun SessionBody(
+    ui: SessionUiState,
+    padding: PaddingValues,
+    posterUrl: (String) -> String?,
+    imageLoader: coil3.ImageLoader?,
+    viewModel: FitnessSessionViewModel,
+    onEdit: (FitnessSet, SetField) -> Unit,
+    onOpenDetail: (String) -> Unit
+) {
+    // 组行的回调集中在这里：它们都直接打 ViewModel，
+    // 没有必要让外壳再拆成五个参数层层传下去。
+    val setCallbacks = SetCallbacks(
+        onToggle = viewModel::toggleSet,
+        onEdit = onEdit,
+        onRpe = viewModel::setRpe,
+        onAddSet = viewModel::addSet,
+        onDeleteSet = viewModel::deleteSet
+    )
+    // 菜单的可用性依赖 block 在列表中的位置，所以按 block 惰性构造：
+    // 原版 `if (i > 0)` / `if (i < count - 1)`（pages/session/index.js:432-433）。
+    val menuOf: (ExerciseBlock) -> ExerciseMenuCallbacks = { block ->
+        val index = ui.blocks.indexOfFirst { it.orderIndex == block.orderIndex }
+        ExerciseMenuCallbacks(
+            canMoveUp = index > 0,
+            canMoveDown = index >= 0 && index < ui.blocks.lastIndex,
+            onMove = viewModel::moveExercise,
+            onRemove = viewModel::removeExercise,
+            onRest = viewModel::setExerciseRest
+        )
+    }
+    Column(Modifier.fillMaxSize().padding(padding)) {
+        RestBar(
+            rest = ui.rest,
+            onSub = { viewModel.adjustRest(-FitnessRest.ADJUST_STEP_SEC) },
+            onAdd = { viewModel.adjustRest(FitnessRest.ADJUST_STEP_SEC) },
+            onSkip = viewModel::skipRest,
+            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xxs)
+        )
+        SessionContent(
+            ui = ui,
+            modifier = Modifier.fillMaxSize(),
+            sets = setCallbacks,
+            menuOf = menuOf,
+            posterUrl = posterUrl,
+            imageLoader = imageLoader,
+            onOpenDetail = onOpenDetail
+        )
+    }
+}
+
+/**
+ * 动作选择器相关的状态与回调，打包成一个参数。
+ *
+ * 单独成类是为了守住 detekt 的 LongParameterList 阈值（10）：
+ * 这些值只在「打开选择器」时一起出现，合并后语义反而更清楚。
+ */
+private data class PickerCallbacks(
+    val visible: Boolean,
+    val favorites: Set<String>,
+    val onDismiss: () -> Unit,
+    val onPick: (String) -> Unit,
+    val onToggleFavorite: (String) -> Unit
+)
+
+/** 训练页的三个弹层（改数值 / 选动作 / 确认结束）。 */
+@Composable
+private fun SessionDialogs(
+    editing: SetEditTarget?,
+    confirmFinish: Boolean,
+    picker: PickerCallbacks,
+    onDismissEdit: () -> Unit,
+    onConfirmEdit: (SetEditTarget, Float, Int, Int) -> Unit,
+    onDismissFinish: () -> Unit,
+    onConfirmFinish: () -> Unit
+) {
+    editing?.let { target ->
+        SetValueDialog(
+            target = target,
+            onDismiss = onDismissEdit,
+            onConfirm = { weight, reps, seconds -> onConfirmEdit(target, weight, reps, seconds) }
+        )
+    }
+    if (picker.visible) {
+        ExercisePickerSheet(
+            onDismiss = picker.onDismiss,
+            favorites = picker.favorites,
+            onToggleFavorite = picker.onToggleFavorite,
+            onPick = picker.onPick
+        )
+    }
+    if (confirmFinish) {
+        AlertDialog(
+            onDismissRequest = onDismissFinish,
+            title = { Text(stringResource(R.string.fitness_finish)) },
+            text = { Text(stringResource(R.string.fitness_finish_confirm)) },
+            confirmButton = {
+                TextButton(onClick = onConfirmFinish) {
+                    Text(stringResource(R.string.fitness_finish), color = ModuleFitness)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismissFinish) {
+                    Text(stringResource(R.string.fitness_cancel))
+                }
+            }
+        )
+    }
+}
+
+/** 训练中的「加动作」浮动按钮。抽成独立组件以守住外壳的函数长度阈值。 */
+@Composable
+private fun AddExerciseFab(onClick: () -> Unit) {
+    ExtendedFloatingActionButton(
+        onClick = onClick,
+        containerColor = ModuleFitness,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+        icon = { Icon(Icons.Filled.Add, null) },
+        text = { Text(stringResource(R.string.fitness_add_exercise)) }
+    )
+}
+
+
+/** 训练页的滚动内容：进度卡 + 动作卡列表（或空态）。从外壳里拆出以守住函数长度阈值。 */
+@Composable
+private fun SessionContent(
+    ui: SessionUiState,
+    modifier: Modifier = Modifier,
+    sets: SetCallbacks,
+    menuOf: (ExerciseBlock) -> ExerciseMenuCallbacks,
+    posterUrl: (String) -> String?,
+    imageLoader: coil3.ImageLoader?,
+    onOpenDetail: (String) -> Unit
+) {
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = PaddingValues(
+            start = Spacing.md, end = Spacing.md,
+            // 底部留出 FAB 的净空：见 FitnessSize.fabClearance 的算账注释。
+            top = Spacing.xs, bottom = FitnessSize.fabClearance
+        ),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+    ) {
+        item {
+            SessionProgressCard(
+                doneSets = ui.doneSets,
+                totalSets = ui.totalSets,
+                volumeKg = ui.volumeKg
+            )
+        }
+        if (ui.blocks.isEmpty()) {
+            item { SessionEmptyCard() }
+        }
+        items(ui.blocks, key = { it.orderIndex }) { block ->
+            ExerciseBlockCard(
+                block = block,
+                editable = ui.isActive,
+                sets = sets,
+                menu = menuOf(block),
+                posterUrl = posterUrl,
+                imageLoader = imageLoader,
+                onOpenDetail = onOpenDetail
+            )
+        }
+    }
+}
+
+@Composable
+private fun SessionEmptyCard() {
+    ModuleCard(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            stringResource(R.string.fitness_session_empty),
+            style = MaterialTheme.typography.bodyMedium
+        )
+        Text(
+            stringResource(R.string.fitness_session_empty_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+/** 顶部进度：完成组数比例 + 累计容量。进度用一条细横条，不用环形。 */
+@Composable
+private fun SessionProgressCard(doneSets: Int, totalSets: Int, volumeKg: Float) {
+    ModuleCard(modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.fitness_active_sets, doneSets, totalSets),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
+            )
+            if (volumeKg > 0f) {
+                Text(
+                    stringResource(R.string.fitness_session_volume, formatWeight(volumeKg)),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = ModuleFitness
+                )
+            }
+        }
+        Spacer(Modifier.height(Spacing.xs))
+        // 用统一的 ProgressBar：它带 800ms 缓动动画，
+        // 打完一组时进度条是"走过去"而不是"跳过去"。
+        ProgressBar(
+            progress = if (totalSets == 0) 0f else doneSets.toFloat() / totalSets,
+            modifier = Modifier.fillMaxWidth(),
+            color = ModuleFitness,
+            trackColor = ModuleFitness.copy(alpha = 0.16f),
+            height = FitnessSize.progress
+        )
+    }
+}
+
+/**
+ * 部位名。
+ *
+ * 留在本文件而不是跟着 [PartChip] 走：它被动作库、动作详情、计划编辑
+ * 三处直接调用（都是跨页面的同一套文案），跟着某个**组件**走会让调用方
+ * 为了取一个字符串去 import 一个 UI 文件。
+ */
+@Composable
+internal fun partLabel(part: FitnessPart): String = stringResource(
+    when (part) {
+        FitnessPart.CHEST -> R.string.fitness_part_chest
+        FitnessPart.BACK -> R.string.fitness_part_back
+        FitnessPart.SHOULDERS -> R.string.fitness_part_shoulders
+        FitnessPart.BICEPS -> R.string.fitness_part_biceps
+        FitnessPart.TRICEPS -> R.string.fitness_part_triceps
+        FitnessPart.GLUTES -> R.string.fitness_part_glutes
+        FitnessPart.FOREARMS -> R.string.fitness_part_forearms
+        FitnessPart.CORE -> R.string.fitness_part_core
+        FitnessPart.CARDIO -> R.string.fitness_part_cardio
+        FitnessPart.STRETCH -> R.string.fitness_part_stretch
+        FitnessPart.LEGS -> R.string.fitness_part_legs
+    }
+)
+
+/** 要编辑哪一项。重量与次数分开编辑，与组行上的两个独立格子对应。 */
+enum class SetField { WEIGHT, REPS, DURATION }
+
+private data class SetEditTarget(val set: FitnessSet, val field: SetField) {
+    /** 弹窗打开时的初始文本；空串表示这一格还没填过。 */
+    fun initialText(): String = when (field) {
+        SetField.WEIGHT -> if (set.weightKg > 0f) formatWeight(set.weightKg) else ""
+        SetField.REPS -> if (set.reps > 0) set.reps.toString() else ""
+        SetField.DURATION -> if (set.durationSec > 0) set.durationSec.toString() else ""
+    }
+
+    /** 弹窗标题与输入框标签共用的字段名。 */
+    @Composable
+    fun fieldLabel(): String = stringResource(
+        when (field) {
+            SetField.WEIGHT -> R.string.fitness_weight
+            SetField.REPS -> R.string.fitness_reps
+            SetField.DURATION -> R.string.fitness_duration
+        }
+    )
+}
+
+
+/** 单个数值的编辑弹窗：一次只改一格，与组行点哪改哪一致。 */
+@Composable
+private fun SetValueDialog(
+    target: SetEditTarget,
+    onDismiss: () -> Unit,
+    onConfirm: (weightKg: Float, reps: Int, durationSec: Int) -> Unit
+) {
+    var text by remember(target.set.id, target.field) { mutableStateOf(target.initialText()) }
+    val label = target.fieldLabel()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.fitness_edit_value, label)) },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { input -> text = input.filter { it.isDigit() || it == '.' } },
+                singleLine = true,
+                label = { Text(label) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val value = text.toFloatOrNull() ?: 0f
+                onConfirm(
+                    if (target.field == SetField.WEIGHT) value else target.set.weightKg,
+                    if (target.field == SetField.REPS) value.toInt() else target.set.reps,
+                    if (target.field == SetField.DURATION) value.toInt() else target.set.durationSec
+                )
+            }) { Text(stringResource(R.string.fitness_save), color = ModuleFitness) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.fitness_cancel)) }
+        }
+    )
+}

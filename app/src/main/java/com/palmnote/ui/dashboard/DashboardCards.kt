@@ -72,6 +72,7 @@ internal fun DashboardCardContent(
     state: DashboardState,
     onNavigateToBill: () -> Unit,
     onNavigateToLife: () -> Unit,
+    onNavigateToFitness: () -> Unit = {},
     onNavigateToVault: () -> Unit = {},
     onNavigateToAddBill: () -> Unit = {},
     /** 预算预警卡的去向：带上是哪一期被预警。 */
@@ -96,7 +97,7 @@ internal fun DashboardCardContent(
             amountsHidden = amountsHidden,
             onToggleAmounts = onToggleAmounts
         )
-        CardType.QUICK_ACTIONS -> QuickActionsCard(onNavigateToAddBill, onNavigateToLife)
+        CardType.QUICK_ACTIONS -> QuickActionsCard(onNavigateToAddBill, onNavigateToLife, onNavigateToFitness)
         CardType.BUDGET_ALERT -> BudgetAlertCard(state, onNavigateToBudget, amountsHidden)
         CardType.ANNIVERSARIES -> AnniversariesCard(state, onNavigateToLife)
         CardType.TODAY -> TodayCard(state, onNavigateToLife)
@@ -468,7 +469,8 @@ private fun AmountPrivacyToggle(hidden: Boolean, onToggle: () -> Unit) {
 @Composable
 internal fun QuickActionsCard(
     onNavigateToAddBill: () -> Unit,
-    onNavigateToLife: () -> Unit
+    onNavigateToLife: () -> Unit,
+    onNavigateToFitness: () -> Unit = {}
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -487,6 +489,9 @@ internal fun QuickActionsCard(
             QuickActionButton(Icons.Outlined.AddCircle, stringResource(R.string.dashboard_quick_bill), AccentOrange, onNavigateToAddBill)
             QuickActionButton(Icons.Outlined.Flag, stringResource(R.string.dashboard_quick_goal), StatusHeld, onNavigateToLife)
             QuickActionButton(Icons.Outlined.Celebration, stringResource(R.string.dashboard_quick_anniversary), ModuleLife, onNavigateToLife)
+            // 健身与「记账 / 目标 / 纪念日」并列为第四个快捷动作：它是本次新增的唯一
+            // 有独立二级页的模块，放在这里比藏进设置页更容易被发现。
+            QuickActionButton(Icons.Outlined.FitnessCenter, stringResource(R.string.fitness_entry), ModuleFitness, onNavigateToFitness)
         }
     }
 }

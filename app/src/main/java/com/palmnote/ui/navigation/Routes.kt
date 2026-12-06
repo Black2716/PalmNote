@@ -133,3 +133,77 @@ data class VaultEdit(val entryId: Long? = null)
 
 @Serializable
 data object VaultSettings
+
+/**
+ * 健身二级页（旧首页：三段式 —— 进行中 → 本周日历与当日记录 → 计划列表）。
+ *
+ * **曾经**是健身模块的唯一入口，但底部第 4 个 tab 上线后，常驻入口改由 [TabFitness] 承担。
+ * 这一页保留：它承载「计划管理」那一块（Custom plan / New plan / 计划列表），
+ * 从训练页顶栏或 Plans 区进来。
+ */
+@Serializable
+data object Fitness
+
+/**
+ * 底部第 4 个 tab：训练页。
+ *
+ * 布局对齐原版 `pages/train`（周历卡 + 当日训练卡 + 计划预览 + 底部 dock），
+ * 与 [Fitness] 并存而不是替换它 —— 两者职责不同：
+ * 这一页回答「今天练什么 / 怎么开练」，[Fitness] 回答「我有哪些计划、怎么改」。
+ *
+ * 加 tab 要同步改 [AppNavigation] 的 4 处硬编码索引：
+ * `showBottomBar` / `isTabSelected` / `onTabClick` / `bottomNavItems`。
+ */
+@Serializable
+data object TabFitness
+
+/** 一次训练的过程页。[sessionId] 为 -1 时表示"当前进行中的训练"。 */
+@Serializable
+data class FitnessSession(val sessionId: Long = -1L)
+
+/** 计划编辑页。[templateId] 为 0 表示新建。 */
+@Serializable
+data class FitnessPlanEdit(val templateId: Long = 0L)
+
+/**
+ * 体重 / 身体数据页。
+ *
+ * 独立于训练页：体重是低频（每天最多一次）、训练是高频，
+ * 混在一个页面里会让两者都变重。入口放在健身首页顶栏。
+ */
+@Serializable
+data object FitnessWeight
+
+/** 动作详情页：视频演示 + 讲解。列表页只放封面，视频只在这里播。 */
+@Serializable
+data class FitnessExerciseDetail(val exerciseId: String)
+
+/**
+ * 训练总结页：本次训练的汇总 + 逐动作与上次对比。
+ *
+ * 注意「对比」只在**逐动作数据非空时**才渲染（见 SessionReportScreen 的 items(ui.rows)）。
+ * 空数据时页面只剩一张汇总卡、下方大片留白 —— 2026-12-06 真机截图发现该空态无提示，
+ * 需要补空态文案。此前注释写「练完后立刻看本次成绩与上次对比」夸大了实际行为。
+ */
+@Serializable
+data class FitnessReport(val sessionId: Long)
+
+/** 计划向导：3 问 + 预览，产出一套周计划。 */
+@Serializable
+data object FitnessWizard
+
+/** 健身设置：性别/年龄/俯卧撑/经验，驱动起始重量估算。 */
+@Serializable
+data object FitnessProfile
+
+/** 训练统计：周/月/年 + 热力图。与单次总结页互补。 */
+@Serializable
+data object FitnessStats
+
+/** 全屏动作库（浏览模式）：左侧部位栏 + 右侧封面网格。 */
+@Serializable
+data object FitnessLibraryBrowse
+
+/** 「我的」：汇总体重 / 统计 / 设置入口，替代顶栏一排图标。 */
+@Serializable
+data object FitnessMine

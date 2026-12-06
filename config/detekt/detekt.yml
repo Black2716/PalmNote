@@ -1,4 +1,27 @@
 complexity:
+  LargeClass:
+    # 动作库是**纯静态数据**，不是"逻辑类"：单条动作含名称/英文名/器械/目标肌群
+    # 2–3 条发力要点与注意事项，背 46 条、核心 49 条、拉伸 54 条这个量级
+    # 折算下来必然超过通用的 600 行阈值。
+    #
+    # 已经按部位拆成 11 个文件（FitnessChest/Back/.../Stretch），
+    # 再往下拆只能按字母或按 id 区间切，那种拆法对读代码毫无帮助 ——
+    # 按部位是这里唯一有意义的组织维度，所以对这批数据文件关掉该规则。
+    # 逻辑类（ViewModel / Repository / Screen）仍然受此规则约束。
+    excludes: [
+      '**/domain/util/FitnessChest.kt',
+      '**/domain/util/FitnessBack.kt',
+      '**/domain/util/FitnessShoulders.kt',
+      '**/domain/util/FitnessBiceps.kt',
+      '**/domain/util/FitnessTriceps.kt',
+      '**/domain/util/FitnessForearms.kt',
+      '**/domain/util/FitnessLegs.kt',
+      '**/domain/util/FitnessGlutes.kt',
+      '**/domain/util/FitnessCore.kt',
+      '**/domain/util/FitnessCardio.kt',
+      '**/domain/util/FitnessStretch.kt',
+      '**/domain/util/FitnessMediaSlugs.kt'
+    ]
   LongMethod:
     threshold: 60
   LongParameterList:
