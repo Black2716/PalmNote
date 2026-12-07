@@ -118,3 +118,56 @@ apksigner verify --print-certs app/build/outputs/apk/release/PalmNote-<ver>.apk
 | Manifest | ✅ lintDebug/lintVital | ✅ |
 | 测试 | ✅ testDebugUnitTest + schema 校验 | ✅ 真机回归 |
 | 发布前核对 | ❌ | ✅ |
+
+---
+
+## 附录 C：CI 签名的四个 Secrets
+
+`.github/workflows/release.yml` 的签名注入步骤读四个 secret。**任一缺失时 CI 会退化为
+unsigned 构建**（`if [ -n "$RELEASE_JKS_BASE64" ]`），产物装不上、也不能覆盖已发布版本。
+所以发版以 `tools/release-local.sh` 为准，CI 只做质量门禁与冒烟。
+
+| Secret | 值 |
+|---|---|
+| `RELEASE_JKS_BASE64` | `release.jks` 的 base64（单行，无换行） |
+| `RELEASE_STORE_PASSWORD` | keystore 密码 |
+| `RELEASE_KEY_ALIAS` | `palmnote-release` |
+| `RELEASE_KEY_PASSWORD` | 密钥密码 |
+
+生成第一条（Git Bash / Linux / macOS 通用）：
+
+```bash
+base64 -w0 _private/PalmNoteSigning/release.jks   # macOS 用 base64 -i ... | tr -d "\n"
+```
+
+写入 GitHub：仓库 Settings → Secrets and variables → Actions → New repository secret。
+
+### 正式证书指纹（用于核对，勿随意更换）
+
+```
+CN=PalmNote Release, OU=Android, O=Black2716, C=US
+SHA-256 7655FC3E82E71F9DF27D101996E04EBDE526053D24D4DB1E03EC810CB780E1C9
+SHA-1   8474FBD2FF54654615BCEB9E9B869C857B2DEA6
+keystore E:/code/REA/_private/PalmNoteSigning/release.jks
+alias    palmnote-release
+```
+
+**换证书的代价**：已安装用户无法覆盖安装（必须卸载重装，数据丢失），且应用市场不接受。
+
+### 一次真实的踩坑（2026-12-06）
+
+构建机清理 `build/` 后未核对签名就上传，Release 上的 v1.5.0 变成了 unsigned 包，
+`apksigner verify` 报 `DOES NOT VERIFY / Missing META-INF/MANIFEST.MF`，装不上。
+
+根因是 `app/build.gradle.kts` 这段逻辑**静默退化、不报警告**：
+
+```kotlin
+// 密钥文件不存在时（如 CI 检出）退化为 unsigned 冒烟构建
+if (releaseStoreFile.exists()) {
+    signingConfig = signingConfigs.getByName("release")
+}
+```
+
+**结论**：`assembleRelease` 成功 ≠ 可发布。签发后必须跑一次
+`apksigner verify --print-certs`，看到 `Signer #1` 且指纹等于上面那串才算完成。
+`tools/release-local.sh` 已把这一步内置（找不到 apksigner 时直接拒绝上传）。
