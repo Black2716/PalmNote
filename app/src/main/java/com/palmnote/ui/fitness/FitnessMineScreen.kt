@@ -1,5 +1,6 @@
 package com.palmnote.ui.fitness
 
+import com.palmnote.ui.components.ModuleCard
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -47,7 +48,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.palmnote.ui.theme.FitnessNumerals
 import com.palmnote.ui.theme.fitnessTint
 import com.palmnote.app.R
-import com.palmnote.ui.components.ModuleCard
 import com.palmnote.ui.components.SecondaryTopAppBar
 import com.palmnote.ui.theme.FitnessIcon
 import com.palmnote.ui.theme.ModuleFitness

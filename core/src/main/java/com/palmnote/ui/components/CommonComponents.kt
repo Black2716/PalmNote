@@ -63,6 +63,7 @@ val CATEGORY_COLOR_OPTIONS = listOf(
 fun ModuleCard(
     modifier: Modifier = Modifier,
     tint: Color = MaterialTheme.colorScheme.surface,
+    shape: Shape = MaterialTheme.shapes.large,
     /**
      * 卡片内容内边距，默认 12dp。
      *
@@ -73,10 +74,11 @@ fun ModuleCard(
     contentPadding: PaddingValues = PaddingValues(12.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
+    // ModuleCard is the single ordinary-content surface: do not wrap it in GlassSurface.
     Card(
         modifier = modifier
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.large),
-        shape = MaterialTheme.shapes.large,
+            .border(GlassTokens.strokeWidth, GlassTokens.contentStroke(LocalIsDarkTheme.current), shape),
+        shape = shape,
         colors = CardDefaults.cardColors(containerColor = tint),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
@@ -296,14 +298,30 @@ fun GradientButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true
 ) {
+    val tier = LocalGlassPerformanceTier.current
+    val isDark = LocalIsDarkTheme.current
     Button(
         onClick = onClick,
-        modifier = modifier.height(48.dp),
+        modifier = modifier
+            .height(48.dp)
+            .clip(MaterialTheme.shapes.medium)
+            .border(
+                GlassTokens.strokeWidth,
+                GlassTokens.chromeStroke(isDark, tier),
+                MaterialTheme.shapes.medium
+            ),
         enabled = enabled,
         shape = MaterialTheme.shapes.medium,
+        elevation = ButtonDefaults.buttonElevation(
+            defaultElevation = 0.dp,
+            pressedElevation = 0.dp,
+            focusedElevation = 0.dp,
+            hoveredElevation = 0.dp,
+            disabledElevation = 0.dp
+        ),
         colors = ButtonDefaults.buttonColors(
             containerColor = AccentOrange,
-            contentColor = Color.White
+            contentColor = GlassTokens.accentControlForeground
         )
     ) {
         Text(
@@ -384,6 +402,8 @@ fun AppDialog(
     var visible by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { visible = true }
+    val tier = LocalGlassPerformanceTier.current
+    val isDark = LocalIsDarkTheme.current
 
     Dialog(
         onDismissRequest = {
@@ -401,12 +421,13 @@ fun AppDialog(
         ) {
             Surface(
                 shape = shape,
-                color = containerColor,
+                color = containerColor.copy(alpha = containerColor.alpha * GlassTokens.modalAlpha(tier)),
                 tonalElevation = 0.dp,
                 modifier = Modifier
                     .widthIn(max = 560.dp)
                     .padding(horizontal = 24.dp)
                     .imePadding()
+                    .border(GlassTokens.strokeWidth, GlassTokens.contentStroke(isDark), shape)
             ) {
                 Column(modifier = Modifier.padding(24.dp)) {
                     if (title != null) {
@@ -441,14 +462,28 @@ fun AppSaveButton(
     text: String = stringResource(R.string.save),
     modifier: Modifier = Modifier
 ) {
+    val tier = LocalGlassPerformanceTier.current
+    val isDark = LocalIsDarkTheme.current
+    val shape = MaterialTheme.shapes.medium
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.fillMaxWidth().height(48.dp),
-        shape = MaterialTheme.shapes.medium,
+        modifier = modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .clip(shape)
+            .border(GlassTokens.strokeWidth, GlassTokens.chromeStroke(isDark, tier), shape),
+        shape = shape,
+        elevation = ButtonDefaults.buttonElevation(
+            defaultElevation = 0.dp,
+            pressedElevation = 0.dp,
+            focusedElevation = 0.dp,
+            hoveredElevation = 0.dp,
+            disabledElevation = 0.dp
+        ),
         colors = ButtonDefaults.buttonColors(containerColor = AccentOrange)
     ) {
-        Text(text, fontWeight = FontWeight.Bold, color = Color.White, style = MaterialTheme.typography.bodyMedium)
+        Text(text, fontWeight = FontWeight.Bold, color = GlassTokens.accentControlForeground, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

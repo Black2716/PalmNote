@@ -1,5 +1,6 @@
 package com.palmnote.ui.fitness
 
+import com.palmnote.ui.components.ModuleCard
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -55,7 +56,6 @@ import com.palmnote.app.R
 import com.palmnote.domain.model.FitnessExercise
 import com.palmnote.domain.repository.FitnessExerciseHistory
 import com.palmnote.domain.util.FitnessExercises
-import com.palmnote.ui.components.ModuleCard
 import com.palmnote.ui.components.StatusChip
 import com.palmnote.ui.theme.FitnessRadius
 import com.palmnote.ui.theme.FitnessSize

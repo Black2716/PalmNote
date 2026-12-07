@@ -1,5 +1,6 @@
 package com.palmnote.ui.fitness
 
+import com.palmnote.ui.components.ModuleCard
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -26,7 +27,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.palmnote.app.R
 import com.palmnote.domain.repository.FitnessExerciseHistory
-import com.palmnote.ui.components.ModuleCard
 import com.palmnote.ui.theme.ErrorLight
 import com.palmnote.ui.theme.FitnessSize
 import com.palmnote.ui.fitness.components.FitnessSparkline

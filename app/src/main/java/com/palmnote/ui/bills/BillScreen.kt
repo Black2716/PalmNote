@@ -403,7 +403,9 @@ fun BillScreen(
                     AnimatedCard(index = 1) {
                         ModuleCard(
                             tint = MaterialTheme.colorScheme.surface,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                            shape = MaterialTheme.shapes.large,
+                            contentPadding = PaddingValues(12.dp)
                         ) {
                             // 头部一行三元素：左「日历」（点击 = 回今天）、中月份（相对整卡居中）、右「周 | 月」。
                             // 月份用 Box 叠放而非 Row + weight：左右元素宽度天然不等（中文「日历」窄、
@@ -852,7 +854,9 @@ private fun ReimbursementPendingCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
-            .clickable(onClick = onClick)
+            .clickable(onClick = onClick),
+        shape = MaterialTheme.shapes.large,
+        contentPadding = PaddingValues(12.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),

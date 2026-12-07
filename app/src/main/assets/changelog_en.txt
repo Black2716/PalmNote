@@ -1,3 +1,16 @@
+1.5.1 (2026-12-07)
+-------------------
+
+About
+- PalmNote 1.5.1: unifies the Liquid Glass-inspired presentation across Bills, Life, and Fitness, improves light/dark text contrast, and adapts material effects to device performance tiers
+
+Changed
+- Harmonizes card hierarchy, top bars, buttons, bottom navigation, and dialogs across the three core modules
+- Uses lighter material effects on lower-performance devices
+
+Fixed
+- Improves text contrast in Life and Fitness statistics and calendar controls
+
 1.4.3 (2026-11-29)
 -------------------
 

@@ -18,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -45,6 +46,8 @@ import com.palmnote.ui.fitness.FitnessSessionScreen
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.palmnote.ui.theme.GlassSurfaceMaterial
+import com.palmnote.ui.components.GlassSurface
 import com.palmnote.PalmNoteApp
 import com.palmnote.app.BuildConfig
 import com.palmnote.app.R
@@ -829,9 +832,11 @@ private fun MainTabs(
         contentWindowInsets = WindowInsets(0.dp),
         bottomBar = {
             if (!isWide && showBottomBar) {
-                Surface(
-                    color = MaterialTheme.colorScheme.background,
-                    shadowElevation = 0.dp
+                GlassSurface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RectangleShape,
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    material = GlassSurfaceMaterial.CHROME
                 ) {
                     Column(
                         modifier = Modifier
@@ -863,24 +868,31 @@ private fun MainTabs(
     ) { innerPadding ->
         Row(modifier = Modifier.fillMaxSize()) {
             if (isWide && showBottomBar) {
-                NavigationRail(
+                GlassSurface(
                     modifier = Modifier.fillMaxHeight(),
-                    containerColor = MaterialTheme.colorScheme.background,
-                    contentColor = MaterialTheme.colorScheme.onBackground
+                    shape = RectangleShape,
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    material = GlassSurfaceMaterial.CHROME
                 ) {
-                    Spacer(Modifier.height(8.dp))
-                    bottomNavItems.forEachIndexed { index, item ->
-                        NavigationRailItem(
-                            selected = isTabSelected(index),
-                            onClick = { onTabClick(index) },
-                            icon = {
-                                Icon(
-                                    imageVector = if (isTabSelected(index)) item.selectedIcon else item.unselectedIcon,
-                                    contentDescription = stringResource(item.labelRes)
-                                )
-                            },
-                            label = { Text(stringResource(item.labelRes)) }
-                        )
+                    NavigationRail(
+                        modifier = Modifier.fillMaxHeight(),
+                        containerColor = Color.Transparent,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ) {
+                        Spacer(Modifier.height(8.dp))
+                        bottomNavItems.forEachIndexed { index, item ->
+                            NavigationRailItem(
+                                selected = isTabSelected(index),
+                                onClick = { onTabClick(index) },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (isTabSelected(index)) item.selectedIcon else item.unselectedIcon,
+                                        contentDescription = stringResource(item.labelRes)
+                                    )
+                                },
+                                label = { Text(stringResource(item.labelRes)) }
+                            )
+                        }
                     }
                 }
             }

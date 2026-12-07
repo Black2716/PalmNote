@@ -1,5 +1,6 @@
 package com.palmnote.ui.fitness
 
+import com.palmnote.ui.components.ModuleCard
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,12 +31,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.palmnote.app.R
 import com.palmnote.ui.components.MiniStat
-import com.palmnote.ui.components.ModuleCard
 import com.palmnote.ui.theme.FitnessNumerals
 import com.palmnote.ui.theme.FitnessRadius
 import com.palmnote.ui.theme.FitnessSize
 import com.palmnote.ui.theme.ModuleFitness
 import com.palmnote.ui.theme.Spacing
+import com.palmnote.ui.theme.fitnessTint
 
 /**
  * 首页的日历与统计区块：周/月视图、日历格、三项累计指标。
@@ -87,7 +88,7 @@ internal fun WeekStrip(
                         if (calMode == CalMode.WEEK) R.string.fitness_cal_month
                         else R.string.fitness_cal_week
                     ),
-                    color = ModuleFitness,
+                    color = fitnessTint(),
                     style = MaterialTheme.typography.labelLarge
                 )
             }
@@ -99,7 +100,7 @@ internal fun WeekStrip(
             ) {
                 Text(
                     stringResource(R.string.fitness_back_to_today),
-                    color = ModuleFitness,
+                    color = fitnessTint(),
                     style = MaterialTheme.typography.labelMedium
                 )
             }
@@ -263,7 +264,7 @@ private fun StatCell(label: String, value: String, modifier: Modifier = Modifier
         MiniStat(
             label = label,
             value = value,
-            color = ModuleFitness,
+            color = fitnessTint(),
             modifier = Modifier.fillMaxWidth()
         )
     }

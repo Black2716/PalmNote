@@ -14,6 +14,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import com.palmnote.ui.theme.GlassTokens
+import com.palmnote.ui.theme.LocalGlassPerformanceTier
+
+@Composable
+private fun topBarSurfaceColor(color: Color): Color {
+    if (color == Color.Transparent) return color
+    val tier = LocalGlassPerformanceTier.current
+    return color.copy(alpha = color.alpha * GlassTokens.topBarAlpha(tier))
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,7 +65,7 @@ fun CompactTopAppBar(
         // colorScheme.background 是 Color.Transparent（透明黑），从 BackgroundLight 插值过去
         // 会经过「低亮度 + 半透明」的中间色 —— 换壁纸 / 开关壁纸那一刻顶栏（含状态栏区域）
         // 会压过一层半透明灰，看起来就是「闪一下暗色」。
-        modifier = Modifier.background(backgroundColor),
+        modifier = Modifier.background(topBarSurfaceColor(backgroundColor)),
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = Color.Transparent
         ),
@@ -91,7 +100,7 @@ fun SecondaryTopAppBar(
         // 底色 = 显式 backgroundColor 优先，否则取 colors.containerColor（默认已落
         // background）。此前 backgroundColor 从未被使用（参数是死的），传 Transparent
         // 的页面全部渲染成 surface 白、与其他页米色不一致。
-        modifier = Modifier.background(backgroundColor ?: colors.containerColor),
+        modifier = Modifier.background(topBarSurfaceColor(backgroundColor ?: colors.containerColor)),
         colors = colors.copy(containerColor = Color.Transparent),
     )
 }
@@ -111,7 +120,7 @@ fun SecondaryTopAppBar(
         title = title,
         navigationIcon = navigationIcon,
         actions = actions,
-        modifier = Modifier.background(backgroundColor ?: colors.containerColor),
+        modifier = Modifier.background(topBarSurfaceColor(backgroundColor ?: colors.containerColor)),
         colors = colors.copy(containerColor = Color.Transparent),
     )
 }

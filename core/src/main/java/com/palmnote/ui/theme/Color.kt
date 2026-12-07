@@ -135,12 +135,12 @@ val ModuleItem = Color(0xFF2A6BAB)
 /**
  * 健身训练的归属色。
  *
- * 选**橄榄绿**（#5C7A52）：既有模块色已经占掉了青（首页）/ 琥珀（账单）/ 玫红（生活）/
- * 灰蓝（设置）/ 蓝（物品），而健身在语义上离「生活」最近却又必须一眼分开——
- * 橄榄绿在浅色底 #F8F6F3 上对比 4.4:1、深色底 #121212 上 5.1:1，两边都过正文可读线，
+ * 选橄榄绿 `#5C7A52` 作为健身归属色；其浅色文字可读分支 `#58764D` 在 #F8F6F3 上满足正文对比要求，深色分支由 fitnessTint 提亮。
  * 且与 AccentOrange（记账强调）和 StatusHeld（收入绿）的色相距离足够远，不会被看混。
  */
 val ModuleFitness = Color(0xFF5C7A52)
+/** Slightly deeper text/icon tint keeps the olive identity while exceeding 4.5:1 on the warm light canvas. */
+val ModuleFitnessTextLight = Color(0xFF58764D)
 
 // ----- Life Module Category Colors -----
 // 蓝 / 紫 / 绿三色系，主色提亮增艳；浅辅助底见 design-spec §1.7.1。
@@ -289,7 +289,7 @@ fun momentTint() = if (LocalIsDarkTheme.current) MomentTintDark else MomentTint
  */
 @Composable
 fun fitnessTint(): Color =
-    if (LocalIsDarkTheme.current) lerp(ModuleFitness, Color.White, 0.3f) else ModuleFitness
+    if (LocalIsDarkTheme.current) lerp(ModuleFitness, Color.White, 0.3f) else ModuleFitnessTextLight
 
 // ----- Life Module Tint Colors -----
 @Composable

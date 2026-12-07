@@ -1,3 +1,12 @@
+## [1.5.1] - 2026-12-07
+
+### Changed
+- Unified the Liquid Glass-inspired presentation across Bills, Life, and Fitness modules and shared app chrome, controls, and dialogs
+- Improved light/dark theme text contrast and added performance-tiered material fallbacks
+
+### Fixed
+- Corrected low-contrast labels in Life and Fitness statistics and calendar controls
+
 ## [1.4.3] - 2026-11-29
 
 ### Added

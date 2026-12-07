@@ -1,6 +1,7 @@
 package com.palmnote.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.palmnote.ui.theme.BottomSheetShape
+import com.palmnote.ui.theme.GlassTokens
+import com.palmnote.ui.theme.LocalGlassPerformanceTier
+import com.palmnote.ui.theme.LocalIsDarkTheme
 
 /** 顶部把手条上下留白的默认值：对齐 M3 `BottomSheetDefaults.DragHandle()`（4dp 条 + 上下各 22dp）。 */
 val DEFAULT_DRAG_HANDLE_PADDING = 22.dp
@@ -71,14 +75,20 @@ fun AppBottomSheet(
     dragHandlePadding: Dp = DEFAULT_DRAG_HANDLE_PADDING,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val tier = LocalGlassPerformanceTier.current
+    val isDark = LocalIsDarkTheme.current
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
         shape = BottomSheetShape,
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = GlassTokens.modalAlpha(tier)),
         tonalElevation = 0.dp,
         dragHandle = { SheetDragHandle(dragHandlePadding) },
-        modifier = modifier
+        modifier = modifier.border(
+            GlassTokens.strokeWidth,
+            GlassTokens.contentStroke(isDark),
+            BottomSheetShape
+        )
     ) {
         Column(
             modifier = Modifier

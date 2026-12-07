@@ -131,6 +131,8 @@ import com.palmnote.domain.util.BuiltinTemplates
 import com.palmnote.ui.components.AnimatedCard
 import com.palmnote.ui.components.AppDialog
 import com.palmnote.ui.components.CompactTopAppBar
+import com.palmnote.ui.components.GlassSurface
+import com.palmnote.ui.components.ModuleCard
 import com.palmnote.ui.components.ModuleSearchBar
 import com.palmnote.ui.theme.LifePlan
 import com.palmnote.ui.theme.LifeRecord
@@ -754,12 +756,11 @@ private fun CategoryChipPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
+    Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        color = lerp(color, MaterialTheme.colorScheme.surface, 0.88f),
+        modifier = modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
@@ -790,7 +791,7 @@ private fun CategoryChipPill(
             Text(
                 stringResource(R.string.life_home_chip_today, today),
                 fontSize = TypeScale.labelS,
-                color = if (today > 0) color else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1
             )
         }
@@ -806,12 +807,10 @@ private fun CategoryMiniCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+    GlassSurface(
+        modifier = modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick),
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        containerColor = MaterialTheme.colorScheme.surface
     ) {
         Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -829,7 +828,7 @@ private fun CategoryMiniCard(
                 "${count?.total ?: 0}",
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
-                color = color
+                color = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 stringResource(R.string.life_home_today_count, count?.today ?: 0),
@@ -867,11 +866,10 @@ private fun TodayBoardHomeCard(
     onDismissSwipeTip: () -> Unit,
     onOpenFullList: (LifeFullListMode) -> Unit
 ) {
-    Card(
-        modifier = modifier.clip(MaterialTheme.shapes.large),
+    GlassSurface(
+        modifier = modifier,
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        containerColor = MaterialTheme.colorScheme.surface
     ) {
         Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
             val isToday = selectedDate == LocalDate.now()
@@ -1121,7 +1119,7 @@ private fun OverdueSection(
                 stringResource(R.string.life_home_overdue_reschedule_all),
                 fontSize = TypeScale.bodyS,
                 fontWeight = FontWeight.Medium,
-                color = ModuleLife,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .clickable(role = Role.Button) { onRescheduleAll(items.map { it.itemId }) }
@@ -1148,7 +1146,7 @@ private fun OverdueSection(
                     color = if (item.status == "COMPLETED") {
                         MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                     } else {
-                        ModuleLife
+                        MaterialTheme.colorScheme.onSurface
                     },
                     modifier = Modifier
                         .clickable(
@@ -1384,7 +1382,7 @@ private fun BoardListFooter(total: Int, shown: Int, onOpenFullList: () -> Unit) 
         stringResource(R.string.life_home_todo_view_all_brief, total),
         fontSize = TypeScale.labelM,
         fontWeight = FontWeight.Medium,
-        color = ModuleLife,
+        color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onOpenFullList)
@@ -1436,7 +1434,7 @@ private fun DayAgendaHeader(selectedDate: LocalDate, doneCount: Int, totalCount:
             stringResource(R.string.life_board_agenda_progress, doneCount, totalCount),
             fontSize = TypeScale.bodyS,
             fontWeight = FontWeight.Medium,
-            color = if (doneCount > 0) ModuleLife else MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
     // 完成进度细条：粉彩主色，与记录卡进度条同一语言（复用入场填充动画）
@@ -1461,7 +1459,7 @@ private fun DayAgendaAllDone(doneCount: Int, onOpenFullList: () -> Unit) {
         stringResource(R.string.life_board_all_done_view, doneCount),
         fontSize = TypeScale.labelM,
         fontWeight = FontWeight.Medium,
-        color = ModuleLife,
+        color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onOpenFullList)
@@ -1644,12 +1642,6 @@ internal fun CategoryChip(category: String) {
         CAT_RECORD -> lifeRecordTint()
         else -> MaterialTheme.colorScheme.surfaceVariant
     }
-    val chipFg: Color = when (category) {
-        CAT_PLAN -> LifePlan
-        CAT_TIME -> LifeTime
-        CAT_RECORD -> LifeRecord
-        else -> ModuleLife
-    }
     Box(
         modifier = Modifier
             .background(chipBg, MaterialTheme.shapes.extraSmall)
@@ -1659,7 +1651,7 @@ internal fun CategoryChip(category: String) {
             categoryChipLabel(category),
             fontSize = TypeScale.labelS,
             fontWeight = FontWeight.Medium,
-            color = chipFg
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
 }
@@ -1713,45 +1705,41 @@ private fun UnscheduledCard(
     var pendingSwipe by remember { mutableStateOf<PendingSwipe?>(null) }
     // 📅 一键排期：行尾日历图标 → M3 日期选择器 → 落库进看板（收件箱 → 整理闭环）
     var pendingScheduleId by remember { mutableStateOf<Long?>(null) }
-    Card(
-        modifier = modifier.clip(MaterialTheme.shapes.large),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ModuleCard(
+        modifier = modifier,
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp)
     ) {
-        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
-            UnscheduledHeader(
-                total = unscheduledItems.size,
-                showAll = shown.isNotEmpty(),
-                onOpenFullList = onOpenFullList
+        UnscheduledHeader(
+            total = unscheduledItems.size,
+            showAll = shown.isNotEmpty(),
+            onOpenFullList = onOpenFullList
+        )
+        if (shown.isEmpty()) {
+            LifeEmptyState(
+                icon = Icons.AutoMirrored.Outlined.EventNote,
+                title = stringResource(R.string.life_home_todo_empty),
+                hint = stringResource(R.string.life_home_todo_empty_hint),
+                modifier = Modifier.fillMaxWidth()
             )
-            if (shown.isEmpty()) {
-                LifeEmptyState(
-                    icon = Icons.AutoMirrored.Outlined.EventNote,
-                    title = stringResource(R.string.life_home_todo_empty),
-                    hint = stringResource(R.string.life_home_todo_empty_hint),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            } else {
-                Spacer(modifier = Modifier.height(10.dp))
-                // 与「今日看板」共用同一套行语言（分类 chip + 标题 + 右侧元信息），
-                // 两卡在同一屏里读起来才像一家人；完成圈移到行首；滑动操作同看板。
-                shown.forEach { item ->
-                    UnscheduledRow(
-                        item = item,
-                        onClick = { onOpenDetail(item.itemId) },
-                        onDelete = { pendingSwipe = PendingSwipe.Delete(item.itemId) },
-                        onSwipeComplete = { done -> pendingSwipe = PendingSwipe.Complete(item.itemId, done) },
-                        onToggleComplete = { onSetItemStatus(item.itemId, null) },
-                        onSchedule = { pendingScheduleId = item.itemId }
-                    )
-                }
-                BoardListFooter(
-                    total = unscheduledItems.size,
-                    shown = LIST_PREVIEW_COUNT,
-                    onOpenFullList = onOpenFullList
+        } else {
+            Spacer(modifier = Modifier.height(10.dp))
+            // 与「今日看板」共用同一套行语言（分类 chip + 标题 + 右侧元信息），
+            // 两卡在同一屏里读起来才像一家人；完成圈移到行首；滑动操作同看板。
+            shown.forEach { item ->
+                UnscheduledRow(
+                    item = item,
+                    onClick = { onOpenDetail(item.itemId) },
+                    onDelete = { pendingSwipe = PendingSwipe.Delete(item.itemId) },
+                    onSwipeComplete = { done -> pendingSwipe = PendingSwipe.Complete(item.itemId, done) },
+                    onToggleComplete = { onSetItemStatus(item.itemId, null) },
+                    onSchedule = { pendingScheduleId = item.itemId }
                 )
             }
+            BoardListFooter(
+                total = unscheduledItems.size,
+                shown = LIST_PREVIEW_COUNT,
+                onOpenFullList = onOpenFullList
+            )
         }
         SwipeConfirmDialogHost(
             pendingSwipe = pendingSwipe,
@@ -1827,7 +1815,7 @@ private fun UnscheduledHeader(total: Int, showAll: Boolean, onOpenFullList: () -
                     stringResource(R.string.life_home_todo_total, total),
                     fontSize = TypeScale.bodyS,
                     fontWeight = FontWeight.Medium,
-                    color = ModuleLife
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Icon(
                     Icons.Filled.ChevronRight,
@@ -1913,7 +1901,11 @@ private fun ScheduleDatePickerDialog(onConfirm: (LocalDate) -> Unit, onDismiss: 
                 },
                 enabled = pickerState.selectedDateMillis != null
             ) {
-                Text(stringResource(R.string.life_unsched_schedule), color = ModuleLife, fontWeight = FontWeight.Bold)
+                Text(
+                    stringResource(R.string.life_unsched_schedule),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Bold
+                )
             }
         },
         dismissButton = {
@@ -1967,7 +1959,7 @@ private fun SwipeTipCard(modifier: Modifier = Modifier, onDismiss: () -> Unit) {
         Text(
             stringResource(R.string.life_tip_dismiss),
             fontSize = TypeScale.labelS,
-            color = ModuleLife,
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
                 .clip(RoundedCornerShape(8.dp))
                 .clickable(role = Role.Button, onClick = onDismiss)
@@ -2001,7 +1993,7 @@ private fun AllTemplatesClosedState(onOpenManage: () -> Unit) {
                     TextButton(onClick = onOpenManage) {
                         Text(
                             stringResource(R.string.life_template_go_manage),
-                            color = ModuleLife,
+                            color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -2122,7 +2114,7 @@ private fun OnThisDayPill(
             stringResource(R.string.life_on_this_day_brief, count),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
-            color = ModuleLife,
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             modifier = Modifier
                 .clip(RoundedCornerShape(999.dp))

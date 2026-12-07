@@ -1,7 +1,6 @@
 package com.palmnote.ui.life
 
 import android.content.Context
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -35,6 +33,7 @@ import com.palmnote.domain.util.DateUtils
 import com.palmnote.app.R
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import com.palmnote.ui.components.GlassSurface
 import com.palmnote.ui.theme.Spacing
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -257,7 +256,7 @@ private fun CardFieldsLine(fields: List<CardFieldValue>) {
     val text = shown.map { cardFieldText(it) }.joinToString(" · ") + if (more > 0) " +$more" else ""
     Text(
         text,
-        style = MaterialTheme.typography.labelSmall,
+        style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis
@@ -296,11 +295,10 @@ internal fun LifeRecordCard(
 ) {
     val accent = identityColor(colorHex)
     val shape = MaterialTheme.shapes.large
-    val base = modifier.fillMaxWidth().clip(shape)
-    Surface(
+    val base = modifier.fillMaxWidth()
+    GlassSurface(
         shape = shape,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        containerColor = MaterialTheme.colorScheme.surface,
         modifier = if (onClick != null) base.clickable { onClick() } else base
     ) {
         Row(modifier = Modifier.padding(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
@@ -328,7 +326,7 @@ internal fun LifeRecordCard(
                 if (!subtitle.isNullOrBlank()) {
                     Text(
                         subtitle,
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis

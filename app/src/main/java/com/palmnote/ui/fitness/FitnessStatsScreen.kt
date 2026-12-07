@@ -1,5 +1,6 @@
 package com.palmnote.ui.fitness
 
+import com.palmnote.ui.components.ModuleCard
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -48,7 +49,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import com.palmnote.app.R
 import com.palmnote.domain.repository.StatsRange
-import com.palmnote.ui.components.ModuleCard
 import com.palmnote.ui.components.SecondaryTopAppBar
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.palmnote.ui.theme.FitnessNumerals
@@ -58,6 +58,7 @@ import com.palmnote.ui.theme.LocalIsDarkTheme
 import com.palmnote.ui.theme.ModuleFitness
 import com.palmnote.ui.theme.Spacing
 import com.palmnote.ui.theme.TypeScale
+import com.palmnote.ui.theme.fitnessTint
 
 /** 图例色块边长。比热力格小，因为它只表示"深浅"不承载日期。 */
 private val LEGEND_SWATCH = 10.dp
@@ -240,7 +241,7 @@ private fun PeriodHeader(
             Icon(Icons.Filled.ChevronRight, stringResource(R.string.fitness_next_week))
         }
         TextButton(onClick = onToday) {
-            Text(stringResource(R.string.fitness_stats_today), color = ModuleFitness)
+            Text(stringResource(R.string.fitness_stats_today), color = fitnessTint())
         }
     }
 }

@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.palmnote.app.R
 import com.palmnote.domain.model.toMoney
 import com.palmnote.domain.util.CurrencyUtils
+import com.palmnote.ui.components.ModuleCard
 import com.palmnote.ui.theme.*
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -276,12 +277,11 @@ fun CalendarView(
         }
         Spacer(modifier = Modifier.height(12.dp))
 
-        Card(
+        ModuleCard(
             modifier = Modifier.fillMaxWidth(),
+            tint = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
             shape = MaterialTheme.shapes.medium,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-            )
+            contentPadding = PaddingValues(0.dp)
         ) {
             Row(
                 modifier = Modifier

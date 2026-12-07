@@ -1,5 +1,6 @@
 package com.palmnote.ui.fitness
 
+import com.palmnote.ui.components.ModuleCard
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -33,7 +34,6 @@ import com.palmnote.app.R
 import com.palmnote.domain.repository.StatsBucket
 import com.palmnote.domain.repository.StatsPartSlice
 import com.palmnote.domain.repository.StatsRange
-import com.palmnote.ui.components.ModuleCard
 import com.palmnote.ui.theme.ModuleFitness
 import com.palmnote.ui.theme.Spacing
 import com.palmnote.ui.theme.TypeScale

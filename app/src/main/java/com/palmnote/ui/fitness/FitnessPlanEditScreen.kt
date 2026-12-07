@@ -1,5 +1,6 @@
 package com.palmnote.ui.fitness
 
+import com.palmnote.ui.components.ModuleCard
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -44,7 +45,6 @@ import com.palmnote.app.R
 import com.palmnote.domain.model.FitnessPart
 import com.palmnote.domain.model.FitnessPlanItem
 import com.palmnote.domain.util.FitnessExercises
-import com.palmnote.ui.components.ModuleCard
 import com.palmnote.ui.components.SecondaryTopAppBar
 import com.palmnote.ui.theme.FitnessIcon
 import com.palmnote.ui.theme.FitnessSize

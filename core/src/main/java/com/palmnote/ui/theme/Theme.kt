@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -145,6 +146,8 @@ fun PalmNoteTheme(
     val hasWallpaper = wallpaperData.style != "none"
     val lightBg = if (hasWallpaper) Color.Transparent else BackgroundLight
     val darkBg = if (hasWallpaper) Color.Transparent else BackgroundDark
+    val context = LocalContext.current
+    val glassPerformanceTier = remember(context) { detectGlassPerformanceTier(context) }
 
     val colorScheme = if (darkTheme) ThemePackages.darkScheme(themeColor, darkBg) else ThemePackages.lightScheme(themeColor, lightBg)
 
@@ -161,7 +164,8 @@ fun PalmNoteTheme(
     }
 
     CompositionLocalProvider(
-        LocalWallpaperData provides wallpaperData
+        LocalWallpaperData provides wallpaperData,
+        LocalGlassPerformanceTier provides glassPerformanceTier
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

@@ -38,8 +38,8 @@ android {
         // targetSdk 34：自用侧载，禁用 Android 15+ 强制 predictive back，恢复传统返回动画；
         // compileSdk 保持 36 不损失编译能力。上 Play 时需升回 35+。
         targetSdk = 34
-        // versionCode 单调递增：1.5.0 为 16；1.4.3 正式版为 15；1.4.3-beta3 为 14。
-        versionCode = 16
+        // versionCode 单调递增：1.5.1 为 17；1.5.0 为 16；1.4.3 正式版为 15；1.4.3-beta3 为 14。
+        versionCode = 17
         versionName = libs.versions.palmnote.get()
         // 版本号的单一事实来源就是 `libs.versions.toml` 的 palmnote 键：
         // 界面取 `BuildConfig.VERSION_NAME`（AboutScreen 就是这么读的）。

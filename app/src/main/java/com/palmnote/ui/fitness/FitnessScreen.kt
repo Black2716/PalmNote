@@ -1,8 +1,7 @@
 package com.palmnote.ui.fitness
 
-import androidx.compose.foundation.BorderStroke
+import com.palmnote.ui.components.ModuleCard
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,7 +62,6 @@ import com.palmnote.data.db.dao.FitnessSessionExerciseLine
 import com.palmnote.domain.model.FitnessSessionSummary
 import com.palmnote.domain.util.FitnessPlans
 import com.palmnote.ui.components.MiniStat
-import com.palmnote.ui.components.ModuleCard
 import com.palmnote.ui.components.SecondaryTopAppBar
 import com.palmnote.ui.theme.FitnessNumerals
 import com.palmnote.ui.theme.fitnessTint
@@ -79,8 +77,8 @@ import java.time.ZoneId
 /**
  * 健身首页。
  *
- * 视觉沿用全 App 二级页的统一语言（见 LifeStatsScreen）：背景色顶栏 + 模块色标题、
- * 扁平卡片（1dp 细描边、零投影、12dp 内边距），不用 M3 的 tonal elevation。
+ * 视觉沿用健身模块的克制内容层次：所有普通内容卡统一走共享 ModuleCard（细描边、零投影），
+ * 仅重点状态使用轻量健身色提示；卡片尺寸、内边距、内容结构和交互维持既有规格。
  *
  * 与 OpenFitLog 的首页刻意不同：它把「周历 + 计划预览 + 底部 dock」压在同一个滚动区里，
  * 并在首次进入时弹计划生成向导。这里改成**三段式固定顺序** ——
@@ -560,9 +558,6 @@ internal fun ActiveSessionCard(session: FitnessSessionSummary, onOpenSession: ()
     ModuleCard(
         modifier = Modifier
             .fillMaxWidth()
-            // 1dp 描边是全模块既定的分隔语言（同组行完成圈、休息条、向导 chip），
-            // 不是随手取的近似值：细于 1dp 在深色底上会消失。
-            .border(1.dp, ModuleFitness.copy(alpha = 0.45f), MaterialTheme.shapes.large)
             .clickable(onClick = onOpenSession),
         tint = ModuleFitness.copy(alpha = 0.08f)
     ) {

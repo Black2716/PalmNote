@@ -29,6 +29,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.palmnote.app.R
 import com.palmnote.domain.util.BuiltinTemplates
+import com.palmnote.ui.components.GlassSurface
 import com.palmnote.ui.components.ModuleCard
 import com.palmnote.ui.components.SecondaryTopAppBar
 import com.palmnote.ui.theme.LifePlan
@@ -164,41 +165,42 @@ private fun MetricsGrid(ui: LifeStatsUi) {
 @Composable
 private fun StatsCard(title: String, value: String, icon: ImageVector, color: Color, modifier: Modifier = Modifier) {
     val surface = MaterialTheme.colorScheme.surface
-    Column(
-        modifier = modifier
-            .clip(MaterialTheme.shapes.large)
-            .background(lerp(color, surface, 0.90f))
-            .padding(Spacing.sm)
+    GlassSurface(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.large,
+        containerColor = lerp(color, surface, 0.90f)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(26.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(color.copy(alpha = 0.18f)),
-                contentAlignment = Alignment.Center
+        Column(modifier = Modifier.padding(Spacing.sm)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
             ) {
-                Icon(icon, null, tint = color, modifier = Modifier.size(15.dp))
+                Box(
+                    modifier = Modifier
+                        .size(26.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(color.copy(alpha = 0.18f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(icon, null, tint = color, modifier = Modifier.size(15.dp))
+                }
+                Text(
+                    title,
+                    fontSize = TypeScale.bodyS,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
+            Spacer(Modifier.height(Spacing.xs))
             Text(
-                title,
-                fontSize = TypeScale.bodyS,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                value,
+                fontSize = TypeScale.displayS,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1
             )
         }
-        Spacer(Modifier.height(Spacing.xs))
-        Text(
-            value,
-            fontSize = TypeScale.displayS,
-            fontWeight = FontWeight.Bold,
-            color = color,
-            maxLines = 1
-        )
     }
 }
 
@@ -419,33 +421,31 @@ private fun heatAlpha(value: Int, max: Int): Float = when {
 @Composable
 private fun MonthlyReviewEntryCard(onOpen: () -> Unit) {
     val surface = MaterialTheme.colorScheme.surface
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.large)
-            .background(lerp(ModuleLife, surface, 0.90f))
-            .clickable(onClick = onOpen)
-            .padding(Spacing.md),
-        verticalAlignment = Alignment.CenterVertically
+    ModuleCard(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen),
+        tint = lerp(ModuleLife, surface, 0.92f),
+        contentPadding = PaddingValues(Spacing.md)
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                stringResource(R.string.life_review_entry),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                stringResource(R.string.life_review_entry_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.life_review_entry),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    stringResource(R.string.life_review_entry_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowForward,
+                null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Icon(
-            Icons.AutoMirrored.Filled.ArrowForward,
-            null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-        )
     }
 }
