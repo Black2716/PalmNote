@@ -1,8 +1,9 @@
 package com.palmnote.data.db.migration
 
-import com.palmnote.data.db.entity.FitnessSession
-import com.palmnote.data.db.entity.FitnessSet
-import com.palmnote.data.db.entity.FitnessTemplate
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -54,22 +55,27 @@ class Migration24To25SchemaTest {
     }
 
     @Test
-    fun migrationSqlMatchesEntitiesColumnByColumn() {
+    fun migrationSqlMatchesSchemaColumnByColumn() {
         val sql = migrationSource.readText()
-        listOf(
-            FitnessSession::class.java to "fitness_sessions",
-            FitnessSet::class.java to "fitness_sets",
-            FitnessTemplate::class.java to "fitness_templates"
-        ).forEach { (entity, table) ->
-            val expectedColumns = entity.declaredFields
-                .map { it.name }
-                .filterNot { it.contains("\$") }
-            expectedColumns.forEach { column ->
-                assertTrue(
-                    "迁移 SQL 的 $table 缺少实体字段 $column（会导致升级后 no such column）",
-                    sql.contains("\u0060$column\u0060")
-                )
+        val schemaEntities = Json.parseToJsonElement(schemaFile.readText())
+            .jsonObject["database"]!!.jsonObject["entities"]!!.jsonArray
+
+        listOf("fitness_sessions", "fitness_sets", "fitness_templates").forEach { table ->
+            val entity = schemaEntities.single {
+                it.jsonObject["tableName"]!!.jsonPrimitive.content == table
+            }.jsonObject
+            val expectedColumns = entity["fields"]!!.jsonArray.map {
+                it.jsonObject["columnName"]!!.jsonPrimitive.content
             }
+            val createTableSql = sql
+                .substringAfter("CREATE TABLE IF NOT EXISTS `$table` (", "")
+                .substringBefore(")", "")
+            assertTrue("迁移 SQL 缺少数据表 $table", createTableSql.isNotEmpty())
+            val actualColumns = Regex("`([^`]+)`").findAll(createTableSql)
+                .map { it.groupValues[1] }
+                .toList()
+
+            assertEquals("迁移列必须与 v25 导出 schema 中的 $table 一致", expectedColumns, actualColumns)
         }
     }
 

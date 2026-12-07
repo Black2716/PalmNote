@@ -119,10 +119,16 @@ class FitnessWizardTest {
     // ── 结构与拉伸 ───────────────────────────────────────────────
 
     @Test
-    fun everyPlannedDayHasStretchAtBothEnds() {
+    fun everyPlannedDayEndsWithItsStretchPackOnce() {
         FitnessWizard.plan(FitnessWizard.Answers(3)).forEach { day ->
-            assertTrue("${day.name} 开头应是拉伸", day.items.first().partKey == FitnessPart.STRETCH.key)
-            assertTrue("${day.name} 结尾应是拉伸", day.items.last().partKey == FitnessPart.STRETCH.key)
+            val expectedStretchIds = FitnessPlans.stretchPack(day.sourceKey).map { it.exerciseId }
+            val actualStretchIds = day.items
+                .filter { it.partKey == FitnessPart.STRETCH.key }
+                .map { it.exerciseId }
+
+            assertEquals("${day.name} 应恰好包含分化对应的拉伸包", expectedStretchIds, actualStretchIds)
+            assertTrue("${day.name} 开头不应重复附加拉伸包", day.items.first().partKey != FitnessPart.STRETCH.key)
+            assertEquals("${day.name} 结尾应是拉伸动作", FitnessPart.STRETCH.key, day.items.last().partKey)
             assertTrue("${day.name} 中间应有正式动作",
                 day.items.any { it.partKey != FitnessPart.STRETCH.key })
         }
