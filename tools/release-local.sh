@@ -25,7 +25,7 @@ for arg in "$@"; do
 done
 
 # 正式证书指纹：用于拦下「未签名 / debug 签名」的包被误发出去
-EXPECT_CERT_SHA256="b6a3a0605ef558949f652793d09014726488039de1c003612d91c919a8001f9f"
+EXPECT_CERT_SHA256="7655fc3e82e71f9df27d101996e04ebde526053d24d4db1e03ec810cb780e1c9"
 
 # 从 version catalog 推导版本号与 tag（清单「一、版本号」要求两者一致）
 VERSION="$(sed -n 's/^palmnote[[:space:]]*=[[:space:]]*"\(.*\)"/\1/p' gradle/libs.versions.toml)"
