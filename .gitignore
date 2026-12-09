@@ -52,3 +52,15 @@ Thumbs.db
 # 凭据与临时脚本：绝不入库
 /build/cred.txt
 /build/cred2.ps1
+
+# 本机验证用的临时产物（离线依赖、独立 Gradle/Android home、验证脚本、团队状态）：
+# 只在本机生成，不进仓库树。
+/.verify-*/
+/.verify-*.cmd
+/.verify-*.txt
+/.robolectric-deps/
+/.robolectric-test-home/
+/.agent-teams/
+/.acl-diagnostics/
+/.qa-review/
+/.release-test-tmp/

@@ -19,6 +19,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -32,6 +34,7 @@ import com.palmnote.ui.theme.FitnessRadius
 import com.palmnote.ui.theme.FitnessSize
 import com.palmnote.ui.theme.ModuleFitness
 import com.palmnote.ui.theme.Spacing
+import com.palmnote.ui.theme.TypeScale
 import com.palmnote.ui.theme.fitnessTint
 
 /**
@@ -63,6 +66,7 @@ internal fun WeekStrip(
 ) {
     val weekLabel = stringResource(R.string.fitness_cal_week)
     val monthLabelText = stringResource(R.string.fitness_cal_month)
+    val backToTodayLabel = stringResource(R.string.fitness_cal_back_to_today)
     val density = LocalDensity.current
     val swipeThreshold = with(density) { 56.dp.toPx() }
     var dragDistance = 0f
@@ -87,20 +91,23 @@ internal fun WeekStrip(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(R.string.fitness_cal_title),
-                style = MaterialTheme.typography.titleSmall,
+                fontSize = TypeScale.titleM,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
                     .weight(1f)
-                    .clickable(enabled = !isTodaySelected, onClick = onBackToToday),
+                    .clickable(enabled = !isTodaySelected, onClick = onBackToToday)
+                    .semantics {
+                        contentDescription = backToTodayLabel
+                    },
                 maxLines = 1
             )
             Text(
                 monthLabel,
-                style = MaterialTheme.typography.labelLarge,
+                fontSize = TypeScale.metricValue,
                 fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(end = Spacing.xs),
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(end = 10.dp),
                 maxLines = 1
             )
             PillToggle(
@@ -123,7 +130,8 @@ internal fun WeekStrip(
                     date = day.date,
                     isSelected = day.isSelected,
                     isToday = day.isToday,
-                    markers = if (day.trained) listOf(ModuleFitness) else emptyList()
+                    isInDisplayedPeriod = day.isInDisplayedPeriod,
+                    markers = if (day.isInDisplayedPeriod && day.trained) listOf(ModuleFitness) else emptyList()
                 )
             },
             style = CalendarGridStyle(

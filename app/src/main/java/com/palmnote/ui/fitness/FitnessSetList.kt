@@ -20,7 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.AlertDialog
+import com.palmnote.ui.components.AppDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -194,12 +194,12 @@ private val addSetRowHeight = 44.dp
  *
  * 原版用 `wx.showActionSheet({ itemList: [\`删除第 ${j + 1} 组\`] })`
  * （`pages/session/index.js:414-415`）：一个只有单项的底部菜单，点该项即删。
- * Compose 没有等价的原生控件，用 AlertDialog 承载同一语义 ——
+ * Compose 没有等价的原生控件，用 AppDialog 承载同一语义 ——
  * 确认按钮就是那个唯一的菜单项，取消按钮对应「点空白关掉菜单」。
  */
 @Composable
 private fun DeleteSetDialog(setIndex: Int, onDismiss: () -> Unit, onConfirm: () -> Unit) {
-    AlertDialog(
+    AppDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.fitness_delete_set, setIndex)) },
         confirmButton = {
@@ -377,7 +377,7 @@ private fun RpeChip(label: String, selected: Boolean, editable: Boolean, onClick
     Box(
         modifier = Modifier
             .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
-            .clip(MaterialTheme.shapes.small)
+            .clip(RoundedCornerShape(FitnessRadius.small))
             .background(
                 if (selected) ModuleFitness.copy(alpha = 0.16f)
                 else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)

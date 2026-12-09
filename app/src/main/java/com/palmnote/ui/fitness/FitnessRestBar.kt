@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +23,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.palmnote.app.R
 import com.palmnote.ui.theme.FitnessNumerals
+import com.palmnote.ui.theme.FitnessRadius
 import com.palmnote.ui.theme.ModuleFitness
 import com.palmnote.ui.theme.Spacing
 
@@ -55,7 +57,7 @@ internal fun RestBar(
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = ModuleFitness.copy(alpha = 0.10f),
-        shape = MaterialTheme.shapes.medium,
+        shape = RoundedCornerShape(FitnessRadius.control),
         border = BorderStroke(1.dp, ModuleFitness.copy(alpha = 0.35f))
     ) {
         BoxWithConstraints {

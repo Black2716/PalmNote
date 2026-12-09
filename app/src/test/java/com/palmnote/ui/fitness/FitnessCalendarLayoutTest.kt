@@ -40,8 +40,8 @@ class FitnessCalendarLayoutTest {
                     monthLabel = "December",
                     isTodaySelected = selectedDay == today,
                     calMode = CalMode.MONTH,
-                    onPrevWeek = {},
-                    onNextWeek = {},
+                    onPrevPeriod = {},
+                    onNextPeriod = {},
                     onToggleMode = {},
                     onSelect = { selectedDay = it },
                     onBackToToday = { selectedDay = today }

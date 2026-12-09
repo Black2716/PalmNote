@@ -2500,6 +2500,8 @@
   <string name="fitness_cal_month">月</string>
   <string name="fitness_cal_week">周</string>
   <string name="fitness_cal_title">训练日历</string>
+  <string name="fitness_cal_month_header">%1$d年%2$d月</string>
+  <string name="fitness_cal_back_to_today">回到今天</string>
   <string name="fitness_weight_basis">按 %1$s kg 估算起始重量</string>
   <string name="fitness_weight_experienced">有半年以上系统训练</string>
   <string name="fitness_library_title">动作库</string>

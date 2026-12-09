@@ -30,7 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.AlertDialog
+import com.palmnote.ui.components.AppDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -181,10 +181,13 @@ private fun AgeRow(age: Int, onChange: (Int) -> Unit) {
     ModuleCard(modifier = Modifier.fillMaxWidth()) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable { editing = true }
-                .heightIn(min = 52.dp)
+                // 与 SettingRow 同口径：最小 56dp，水平 16dp。
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 16.dp)
         ) {
             Text(
                 stringResource(R.string.fitness_profile_age),
@@ -224,7 +227,7 @@ private fun AgeRow(age: Int, onChange: (Int) -> Unit) {
 @Composable
 private fun AgeDialog(current: Int, onDismiss: () -> Unit, onConfirm: (Int) -> Unit) {
     var text by remember { mutableStateOf(current.toString()) }
-    AlertDialog(
+    AppDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.fitness_profile_age)) },
         text = {
@@ -264,7 +267,11 @@ private val CHEVRON_SIZE = 14.dp
 /** 顶部反馈：当前设置算出来的卧推起始重量。 */
 @Composable
 private fun ProfileEstimateCard(ui: FitnessProfileUiState) {
-    ModuleCard(modifier = Modifier.fillMaxWidth(), tint = ModuleFitness.copy(alpha = 0.10f)) {
+    ModuleCard(
+        modifier = Modifier.fillMaxWidth(),
+        tint = ModuleFitness.copy(alpha = 0.10f),
+        contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.sm)
+    ) {
         Text(
             stringResource(R.string.fitness_profile_estimate_label),
             style = MaterialTheme.typography.labelSmall,
@@ -314,7 +321,9 @@ private fun ProfileOption(
             // 读屏：原版 index.wxml 全文无 aria-/role（grep 0 命中）。
             // 这里补 Role.RadioButton + selected，让 TalkBack 播报「已选中」。
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(vertical = Spacing.xs),
+            // 与 SettingRow 同口径：最小 56dp，水平 16dp，保持设置页的行读感。
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
@@ -345,7 +354,8 @@ private fun OptionRow(title: String, selected: Boolean, onClick: () -> Unit) {
             // 实心主色 + 反白。之前用 12% 淡底 + 彩色文字，二选一辨识度不足。
             .background(if (selected) fitnessTint() else MaterialTheme.colorScheme.surface)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(vertical = Spacing.xs),
+            .heightIn(min = 56.dp)
+            .padding(horizontal = Spacing.xs),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -364,7 +374,10 @@ private fun OptionRow(title: String, selected: Boolean, onClick: () -> Unit) {
 /** 体重口径说明：记录值优先，可手动覆盖。 */
 @Composable
 private fun WeightSummary(ui: FitnessProfileUiState) {
-    ModuleCard(modifier = Modifier.fillMaxWidth()) {
+    ModuleCard(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = Spacing.sm)
+    ) {
         Text(
             stringResource(R.string.fitness_profile_effective_weight, formatWeight(ui.effectiveWeightKg)),
             style = MaterialTheme.typography.bodyMedium,

@@ -1,6 +1,7 @@
 package com.palmnote.ui.fitness
 
 import com.palmnote.ui.components.ModuleCard
+import com.palmnote.ui.components.ModuleEmptyState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +27,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.Icon
@@ -294,10 +296,11 @@ private fun StatsHeatmap(ui: StatsUiState, onTapDay: (StatsDayCell) -> Unit) {
         )
         Spacer(Modifier.height(Spacing.xs))
         if (stats.sessionCount == 0) {
-            Text(
-                stringResource(R.string.fitness_stats_empty),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            ModuleEmptyState(
+                icon = Icons.Outlined.FitnessCenter,
+                title = stringResource(R.string.fitness_stats_empty),
+                modifier = Modifier.fillMaxWidth(),
+                accent = ModuleFitness
             )
             return@ModuleCard
         }

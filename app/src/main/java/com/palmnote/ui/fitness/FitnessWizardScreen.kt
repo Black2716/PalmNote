@@ -35,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -48,6 +49,7 @@ import com.palmnote.domain.util.FitnessWizard
 import com.palmnote.ui.components.SecondaryTopAppBar
 import androidx.compose.foundation.layout.widthIn
 import com.palmnote.ui.theme.FitnessIcon
+import com.palmnote.ui.theme.FitnessRadius
 import com.palmnote.ui.theme.FitnessNumerals
 import com.palmnote.ui.theme.FitnessSize
 import com.palmnote.ui.theme.ModuleFitness
@@ -230,7 +232,7 @@ private fun ChoiceChip(
 ) {
     Box(
         modifier = modifier
-            .clip(MaterialTheme.shapes.medium)
+            .clip(RoundedCornerShape(FitnessRadius.control))
             .background(
                 if (selected) ModuleFitness else MaterialTheme.colorScheme.surface
             )
@@ -239,7 +241,7 @@ private fun ChoiceChip(
             .border(
                 1.dp,
                 if (selected) ModuleFitness else MaterialTheme.colorScheme.outlineVariant,
-                MaterialTheme.shapes.medium
+                RoundedCornerShape(FitnessRadius.control)
             )
             .clickable(onClick = onClick)
             // 最小宽度：1–7 七个 chip 平分一行时，窄屏会把单个数字挤成细条，

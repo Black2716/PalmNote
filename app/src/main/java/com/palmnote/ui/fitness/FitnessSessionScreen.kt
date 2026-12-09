@@ -18,7 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.FitnessCenter
-import androidx.compose.material3.AlertDialog
+import com.palmnote.ui.components.AppDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -58,7 +58,7 @@ import com.palmnote.ui.theme.Spacing
  * 单次训练页（训练中与历史记录共用）。
  *
  * 交互上刻意不走 OpenFitLog 的「内置数字键盘 + padFor」：那套是为小程序里
- * 全屏自绘键盘设计的；在 Compose 里换成系统的 [AlertDialog] + 数字输入，
+ * 全屏自绘键盘设计的；在 Compose 里换成系统的 AppDialog + 数字输入，
  * 少一套自绘键盘的维护量，输入法/无障碍也天然可用。
  *
  * 组记录的布局改为**本 App 的表格行语言**：左边组序号、中间两个可点数值、
@@ -311,7 +311,7 @@ private fun SessionDialogs(
         )
     }
     if (confirmFinish) {
-        AlertDialog(
+        AppDialog(
             onDismissRequest = { if (!isFinishing) onDismissFinish() },
             title = { Text(stringResource(R.string.fitness_finish)) },
             text = { Text(stringResource(R.string.fitness_finish_confirm)) },
@@ -528,7 +528,7 @@ private fun SetValueDialog(
 ) {
     var text by remember(target.set.id, target.field) { mutableStateOf(target.initialText()) }
     val label = target.fieldLabel()
-    AlertDialog(
+    AppDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.fitness_edit_value, label)) },
         text = {

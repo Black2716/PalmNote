@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.temporal.TemporalAdjusters
 import javax.inject.Inject
 
@@ -28,7 +29,9 @@ data class FitnessDayCell(
     val trained: Boolean,
     val isToday: Boolean,
     val isSelected: Boolean,
-    val weekdayLabel: String
+    val weekdayLabel: String,
+    /** 月视图非本月日 / 跨月周非锚定月日：灰字且不带训练点。 */
+    val isInDisplayedPeriod: Boolean = true
 ) {
     val dayOfMonth: Int get() = date.dayOfMonth
 }
@@ -70,7 +73,9 @@ data class FitnessUiState(
     /** 当前选中日。日期标题层要显示「12月6日 · 周六」。 */
     val selectedDay: LocalDate = LocalDate.now(),
     val isToday: Boolean = true,
-    val monthLabel: String = "",
+    /** 日历标题的年月：跨年时必须显示年份，否则 12 月与次年 1 月分不清。 */
+    val calendarYear: Int = 0,
+    val calendarMonth: Int = 0,
     val activeSession: FitnessSessionSummary? = null,
     val daySessions: List<FitnessSessionSummary> = emptyList(),
     /**
@@ -243,16 +248,17 @@ class FitnessViewModel @Inject constructor(
 
 
     /**
-     * 一组日期里出现天数最多的月份。
-     *
-     * 周历跨越两个月时（如 11/30 周一 – 12/6 周日），标题应该跟用户当下在看的那一侧走。
-     * 计数相同时取 [selected] 所在月：那是用户刚点的日子。
+     * 日历展示月的锚点，与生活模块 weekAnchorMonth 同口径：
+     * 选中日在本周内取选中月，否则今天在本周内取今天月，否则取周首日所在月。
+     * 月视图直接取选中日所在月。标题和「非本月灰字」共用它，避免两处口径打架。
      */
-    private fun dominantMonth(days: List<LocalDate>, selected: LocalDate): Int {
-        val counts = days.groupingBy { it.monthValue }.eachCount()
-        val max = counts.values.maxOrNull() ?: return selected.monthValue
-        val winners = counts.filterValues { it == max }.keys
-        return if (selected.monthValue in winners) selected.monthValue else (winners.minOrNull() ?: selected.monthValue)
+    private fun weekAnchorMonth(weekStart: LocalDate, selected: LocalDate, today: LocalDate): YearMonth {
+        val weekEnd = weekStart.plusDays(6)
+        return when {
+            selected >= weekStart && selected <= weekEnd -> YearMonth.from(selected)
+            today >= weekStart && today <= weekEnd -> YearMonth.from(today)
+            else -> YearMonth.from(weekStart)
+        }
     }
 
     /** 周/月切换（原版 toggleCalMode）。 */
@@ -286,6 +292,10 @@ class FitnessViewModel @Inject constructor(
 
         val today = LocalDate.now()
         val monday = day.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+        val displayMonth = when (mode) {
+            CalMode.WEEK -> weekAnchorMonth(monday, day, today)
+            CalMode.MONTH -> YearMonth.from(day)
+        }
 
         // 周模式：7 天；月模式：整月，并向前对齐到周一、向后补齐整行，
         // 否则月历每一行都会错位（第一行从周三开始、最后一行缺格）。
@@ -310,14 +320,14 @@ class FitnessViewModel @Inject constructor(
                     trained = trained.contains(date.toEpochDay()),
                     isToday = date == today,
                     isSelected = date == day,
-                    weekdayLabel = WEEKDAY_LABELS[date.dayOfWeek.value - 1]
+                    weekdayLabel = WEEKDAY_LABELS[date.dayOfWeek.value - 1],
+                    isInDisplayedPeriod = YearMonth.from(date) == displayMonth
                 )
             },
-            // 标题取**这一周里出现天数最多的月份**，不能直接用 monday.monthValue：
-            // 12 月 1 日那一周的周一是 11 月 30 日，用 monday 会写成「11 月」，
-            // 而用户在 12 月里选的是 12 月的日子（真机截图 529 实测到）。
-            // 平局时取选中日所在月 —— 用户刚点的就是那一天。
-            monthLabel = "%d 月".format(dominantMonth(days, day)),
+            // 标题与「非本月灰字」共用 displayMonth：跨月周锚定选中日所在月，
+            // 月视图锚定选中日所在月，不再用「出现天数最多」的近似口径。
+            calendarYear = displayMonth.year,
+            calendarMonth = displayMonth.monthValue,
             activeSession = active,
             daySessions = sessions.filter { it.dateEpochDay == day.toEpochDay() },
             sessionLines = sessions

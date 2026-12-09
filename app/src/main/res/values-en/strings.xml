@@ -2496,6 +2496,8 @@
   <string name="fitness_cal_month">Month</string>
   <string name="fitness_cal_week">Week</string>
   <string name="fitness_cal_title">Workout calendar</string>
+  <string name="fitness_cal_month_header">%1$d-%2$02d</string>
+  <string name="fitness_cal_back_to_today">Back to today</string>
   <string name="fitness_weight_basis">Estimating starting weight from %1$s kg</string>
   <string name="fitness_weight_experienced">6+ months of consistent training</string>
   <string name="fitness_library_title">Exercises</string>

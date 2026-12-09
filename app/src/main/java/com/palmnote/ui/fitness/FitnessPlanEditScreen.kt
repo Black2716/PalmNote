@@ -1,6 +1,7 @@
 package com.palmnote.ui.fitness
 
 import com.palmnote.ui.components.ModuleCard
+import com.palmnote.ui.components.ModuleEmptyState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,7 +20,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material3.AlertDialog
+import com.palmnote.ui.components.AppDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +48,7 @@ import com.palmnote.domain.model.FitnessPlanItem
 import com.palmnote.domain.util.FitnessExercises
 import com.palmnote.ui.components.SecondaryTopAppBar
 import com.palmnote.ui.theme.FitnessIcon
+import com.palmnote.ui.theme.ListCardShape
 import com.palmnote.ui.theme.FitnessSize
 import com.palmnote.ui.theme.ModuleFitness
 import com.palmnote.ui.theme.Spacing
@@ -133,7 +135,7 @@ private fun PlanEditDialogs(
         ExercisePickerSheet(onDismiss = onDismissPicker, onPick = onPick)
     }
     if (confirmDelete) {
-        AlertDialog(
+        AppDialog(
             onDismissRequest = onDismissDelete,
             title = { Text(stringResource(R.string.fitness_plan_delete)) },
             text = { Text(stringResource(R.string.fitness_plan_delete_confirm)) },
@@ -150,7 +152,7 @@ private fun PlanEditDialogs(
         )
     }
     if (showNameError) {
-        AlertDialog(
+        AppDialog(
             onDismissRequest = onDismissNameError,
             title = { Text(stringResource(R.string.fitness_plan_edit_title)) },
             text = { Text(stringResource(R.string.fitness_plan_name_required)) },
@@ -203,10 +205,11 @@ private fun PlanEditContent(
         if (ui.items.isEmpty()) {
             item {
                 ModuleCard(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        stringResource(R.string.fitness_plan_item_empty),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    ModuleEmptyState(
+                        icon = Icons.Filled.Add,
+                        title = stringResource(R.string.fitness_plan_item_empty),
+                        modifier = Modifier.fillMaxWidth(),
+                        accent = ModuleFitness
                     )
                 }
             }
@@ -285,7 +288,7 @@ private fun PlanMetaFields(
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             placeholder = { Text(stringResource(R.string.fitness_plan_name_hint)) },
-            shape = MaterialTheme.shapes.large
+            shape = ListCardShape
         )
         Spacer(Modifier.height(Spacing.sm))
         FieldLabel(stringResource(R.string.fitness_plan_subtitle))
@@ -295,7 +298,7 @@ private fun PlanMetaFields(
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             placeholder = { Text(stringResource(R.string.fitness_plan_subtitle_hint)) },
-            shape = MaterialTheme.shapes.large
+            shape = ListCardShape
         )
     }
 }

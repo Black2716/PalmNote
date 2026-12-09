@@ -24,7 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.AlertDialog
+import com.palmnote.ui.components.AppDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -45,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -65,6 +66,7 @@ import androidx.compose.material.icons.outlined.Delete
 import com.palmnote.ui.components.CapsuleSwitch
 import com.palmnote.ui.theme.FitnessIcon
 import com.palmnote.ui.theme.FitnessNumerals
+import com.palmnote.ui.theme.FitnessRadius
 import com.palmnote.ui.theme.FitnessSize
 import com.palmnote.ui.theme.ModuleFitness
 import com.palmnote.ui.theme.Spacing
@@ -278,7 +280,7 @@ private fun DeltaBadge(delta: Float, style: androidx.compose.ui.text.TextStyle) 
     }
     Box(
         Modifier
-            .clip(MaterialTheme.shapes.small)
+            .clip(RoundedCornerShape(FitnessRadius.small))
             .background(color.copy(alpha = 0.12f))
             // 纵向 3dp 是胶囊的视觉收边（比 Spacing.xxs 的 4dp 紧 1dp，让单行数字居中而不显空）
             .padding(horizontal = Spacing.xs, vertical = 3.dp)
@@ -349,7 +351,7 @@ private fun TargetDialog(
     onConfirm: (Float?) -> Unit
 ) {
     var text by remember { mutableStateOf(current?.let { formatWeight(it) } ?: "") }
-    AlertDialog(
+    AppDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.fitness_weight_target_title)) },
         text = {
@@ -492,14 +494,14 @@ private fun WeightRowCard(row: WeightRow, onDelete: () -> Unit) {
  *
  * 原版 `pages/weight/index.js:134-143` 用 `wx.showActionSheet({ itemList: ['删除记录'] })`：
  * 底部单项菜单，点那一项即删、点空白取消。Compose 无等价原生控件，
- * 用 AlertDialog 承载同一语义：确认 = 那个唯一菜单项，取消 = 点空白。
+ * 用 AppDialog 承载同一语义：确认 = 那个唯一菜单项，取消 = 点空白。
  *
  * **标题下的说明句是本模块增补的**（原版没有）：体重记录没有回收站，
  * 删了不可恢复，用户需要看清自己在删哪一天、哪个数值。
  */
 @Composable
 private fun DeleteWeightDialog(row: WeightRow, onDismiss: () -> Unit, onConfirm: () -> Unit) {
-    AlertDialog(
+    AppDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.fitness_weight_delete_confirm_title)) },
         text = {
@@ -551,7 +553,7 @@ private fun WeightDialog(
     var note by remember { mutableStateOf("") }
     var date by remember { mutableStateOf(LocalDate.now()) }
     var pickDate by remember { mutableStateOf(false) }
-    AlertDialog(
+    AppDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.fitness_weight_add)) },
         text = {

@@ -95,6 +95,11 @@ android {
             ndk {
                 abiFilters += listOf("arm64-v8a", "x86_64")
             }
+            // debug 与 release 使用同一签名，避免 ANDROID_USER_HOME 或默认 debug.keystore
+            // 变化导致签名漂移；CI 无发布密钥时仍退化为默认 debug 签名。
+            if (releaseStoreFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             // 本目录是 PalmNote-custom 的 git worktree，与它共享仓库、同基线、同包名。
             // 不加后缀的话，同机安装会互相覆盖，且两边的 Room schema 不同
             // （本项目 v25 / WIP v27），覆盖后必然触发 identity 校验崩溃。

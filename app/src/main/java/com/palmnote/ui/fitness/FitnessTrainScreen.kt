@@ -3,6 +3,7 @@ package com.palmnote.ui.fitness
 import com.palmnote.ui.components.CompactTopAppBar
 import com.palmnote.ui.components.ModuleCard
 import com.palmnote.ui.components.ModuleEmptyState
+import com.palmnote.ui.components.SectionHeader
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,26 +12,30 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.automirrored.outlined.ViewList
-import androidx.compose.material3.Button
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -73,8 +79,9 @@ fun FitnessTrainScreen(
                 onOpenMine = onOpenMine
             )
         },
-        bottomBar = {
-            TrainDock(
+        // 主操作与生活 / 记账首页一致：悬浮 FAB，而不是占满宽度的底部 dock。
+        floatingActionButton = {
+            TrainFab(
                 ui = ui,
                 viewModel = viewModel,
                 onOpenSession = onOpenSession,
@@ -82,6 +89,9 @@ fun FitnessTrainScreen(
                 onSheetOpenChange = { sheetOpen = it }
             )
         },
+        // 与账单 / 生活首页一致：排除系统导航栏 inset，
+        // 否则 FloatingActionButton 会被再顶高一截，和另外两个首页的 FAB 位置对不齐。
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.exclude(WindowInsets.navigationBars),
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         if (!ui.ready) {
@@ -90,18 +100,15 @@ fun FitnessTrainScreen(
             }
         } else {
             Column(
-                modifier = Modifier.fillMaxSize().padding(padding),
+                modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = Spacing.md),
                 verticalArrangement = Arrangement.spacedBy(Spacing.sm)
             ) {
                 // 日历不放进可变内容列表：训练日、休息日切换只更新下方详情，日历坐标保持不变。
                 TrainCalendar(ui = ui, viewModel = viewModel)
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth().weight(1f),
-                    contentPadding = PaddingValues(
-                        start = Spacing.md,
-                        end = Spacing.md,
-                        bottom = Spacing.lg
-                    ),
+                    // 给悬浮 FAB 留出空间，最后一张卡不会被按钮挡住。
+                    contentPadding = PaddingValues(bottom = FitnessSize.fabClearance),
                     verticalArrangement = Arrangement.spacedBy(Spacing.sm)
                 ) {
                     trainItems(
@@ -127,6 +134,8 @@ fun FitnessTrainScreen(
 internal fun TrainTopBar(onOpenLibrary: () -> Unit, onOpenMine: () -> Unit) {
     CompactTopAppBar(
         title = {
+            // 标题用模块主色，和生活首页（ModuleLife）、记账首页（ModuleBill）同一条规则：
+            // colorScheme.primary 是用户选的主题色，不是模块色，用它会和另外两个首页对不上。
             Text(
                 stringResource(R.string.fitness_title),
                 style = MaterialTheme.typography.displaySmall,
@@ -157,12 +166,16 @@ internal fun TrainTopBar(onOpenLibrary: () -> Unit, onOpenMine: () -> Unit) {
 @Composable
 private fun TrainCalendar(ui: FitnessUiState, viewModel: FitnessViewModel) {
     ModuleCard(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md),
+        modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(Spacing.sm)
     ) {
         WeekStrip(
             days = ui.weekDays,
-            monthLabel = ui.monthLabel,
+            monthLabel = stringResource(
+                R.string.fitness_cal_month_header,
+                ui.calendarYear,
+                ui.calendarMonth
+            ),
             isTodaySelected = ui.isToday,
             calMode = ui.calMode,
             onPrevPeriod = { viewModel.moveCalendarPeriod(-1) },
@@ -200,6 +213,11 @@ private fun LazyListScope.trainItems(
     }
 
     // 选中日计划与状态放在固定日历之后。
+    if (ui.plannedPreview?.takeIf { ui.daySessions.isEmpty() && ui.activeSession == null } != null) {
+        item(key = "today_section") {
+            SectionHeader(title = stringResource(R.string.fitness_plans_title), icon = Icons.Outlined.FitnessCenter, color = fitnessTint())
+        }
+    }
     ui.plannedPreview?.takeIf { ui.daySessions.isEmpty() && ui.activeSession == null }?.let { preview ->
         item(key = "planned_${preview.template.id}") {
             PlannedDayCard(preview = preview, onSwitch = onOpenChoices)
@@ -219,7 +237,17 @@ private fun LazyListScope.trainItems(
     }
 
     // 历史训练是次级信息，留在日期选择与选中日状态之后。
-    items(ui.daySessions.filterNot { it.isActive }, key = { it.id }) { session ->
+    val history = ui.daySessions.filterNot { it.isActive }
+    if (history.isNotEmpty()) {
+        item(key = "history_section") {
+            SectionHeader(
+                title = stringResource(R.string.fitness_history_title),
+                icon = Icons.Outlined.FitnessCenter,
+                color = fitnessTint()
+            )
+        }
+    }
+    items(history, key = { it.id }) { session ->
         SessionCard(
             session = session,
             lines = ui.sessionLines[session.id].orEmpty(),
@@ -277,7 +305,34 @@ private fun TrainEmptyState(kind: EmptyDayKind, nextPlanText: String, onOpenPlan
 }
 
 @Composable
-private fun TrainDock(
+private fun trainFabLabel(action: TrainHomeAction): String = when (action) {
+    TrainHomeAction.RESUME -> stringResource(R.string.fitness_dock_resume)
+    TrainHomeAction.PLAN -> stringResource(R.string.fitness_start_from_plan)
+    TrainHomeAction.EXTRA -> stringResource(R.string.fitness_dock_again)
+    TrainHomeAction.CHOOSE -> stringResource(R.string.fitness_dock_start)
+    TrainHomeAction.EMPTY -> stringResource(R.string.fitness_start_empty)
+    TrainHomeAction.LOADING -> ""
+}
+
+private fun handleTrainFabClick(
+    action: TrainHomeAction,
+    ui: FitnessUiState,
+    viewModel: FitnessViewModel,
+    onOpenSession: (Long) -> Unit,
+    onOpenChoices: () -> Unit,
+    onStartEmpty: () -> Unit
+) {
+    when (action) {
+        TrainHomeAction.RESUME -> ui.activeSession?.let { onOpenSession(it.id) }
+        TrainHomeAction.PLAN -> ui.plannedPreview?.let { viewModel.startFromTemplate(it, onOpenSession) }
+        TrainHomeAction.EXTRA, TrainHomeAction.CHOOSE -> onOpenChoices()
+        TrainHomeAction.EMPTY -> onStartEmpty()
+        TrainHomeAction.LOADING -> Unit
+    }
+}
+
+@Composable
+private fun TrainFab(
     ui: FitnessUiState,
     viewModel: FitnessViewModel,
     onOpenSession: (Long) -> Unit,
@@ -289,26 +344,17 @@ private fun TrainDock(
     val openChoices = { onSheetOpenChange(true) }
     val startEmpty = { viewModel.startEmpty(onOpenSession) }
 
-    Box(
-        modifier = Modifier.fillMaxWidth()
-            .padding(horizontal = Spacing.md, vertical = Spacing.sm)
-    ) {
-        when (action) {
-            TrainHomeAction.LOADING -> Unit
-            TrainHomeAction.RESUME -> DockButton(stringResource(R.string.fitness_dock_resume), primary = true) {
-                ui.activeSession?.let { onOpenSession(it.id) }
-            }
-            TrainHomeAction.PLAN -> DockButton(stringResource(R.string.fitness_start_from_plan), primary = true) {
-                ui.plannedPreview?.let { viewModel.startFromTemplate(it, onOpenSession) }
-            }
-            TrainHomeAction.EXTRA -> DockButton(stringResource(R.string.fitness_dock_again), primary = true,
-                onClick = openChoices)
-            TrainHomeAction.CHOOSE -> DockButton(stringResource(R.string.fitness_dock_start), primary = true,
-                onClick = openChoices)
-            TrainHomeAction.EMPTY -> DockButton(stringResource(R.string.fitness_start_empty), primary = true,
-                onClick = startEmpty)
-        }
-    }
+    val label = trainFabLabel(action)
+    ExtendedFloatingActionButton(
+        onClick = { handleTrainFabClick(action, ui, viewModel, onOpenSession, openChoices, startEmpty) },
+        containerColor = ModuleFitness,
+        contentColor = Color.White,
+        shape = RoundedCornerShape(FitnessRadius.card),
+        icon = { Icon(Icons.Filled.PlayArrow, contentDescription = null) },
+        // 文字排版与记账首页的扩展 FAB 一致（Medium 字重，不额外指定字号）。
+        text = { Text(label, fontWeight = FontWeight.Medium) }
+    )
+
     if (sheetOpen && action != TrainHomeAction.RESUME) {
         StartSheet(
             templates = ui.templates.filter { it.items.isNotEmpty() },
@@ -322,33 +368,6 @@ private fun TrainDock(
             },
             onDismiss = { onSheetOpenChange(false) }
         )
-    }
-}
-
-@Composable
-private fun DockButton(
-    label: String,
-    primary: Boolean,
-    modifier: Modifier = Modifier.fillMaxWidth(),
-    onClick: () -> Unit
-) {
-    if (primary) {
-        Button(
-            onClick = onClick,
-            modifier = modifier.defaultMinSize(minHeight = FitnessSize.primaryButton),
-            shape = MaterialTheme.shapes.large,
-            colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = ModuleFitness)
-        ) {
-            Text(label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-        }
-    } else {
-        OutlinedButton(
-            onClick = onClick,
-            modifier = modifier.defaultMinSize(minHeight = FitnessSize.primaryButton),
-            shape = MaterialTheme.shapes.large
-        ) {
-            Text(label, style = MaterialTheme.typography.titleSmall, color = fitnessTint())
-        }
     }
 }
 

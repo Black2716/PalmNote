@@ -1,6 +1,7 @@
 package com.palmnote.ui.fitness
 
 import com.palmnote.ui.components.ModuleCard
+import com.palmnote.ui.components.ModuleEmptyState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,8 +22,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.EventNote
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material3.AlertDialog
+import com.palmnote.ui.components.AppDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -42,7 +44,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -126,18 +127,16 @@ private fun LazyListScope.planItems(
 /**
  * 计划列表空态。
  *
- * 原版 `.empty`（app.wxss）：`padding: 120rpx 0; text-align: center; color: var(--ink-3);`
- * —— 上下各 60dp 留白、居中、三级墨色。120rpx 折算 60dp；字号原版继承 `page` 的
- * 基准（28rpx = 14sp），这里取 bodyMedium（14sp）与之对齐。
+ * 共享视觉统一到 [ModuleEmptyState]：与训练页空态、生活页空态同一套图标底/文案层级，
+ * 只保留本模块的文案与强调色；展示时机仍由 [planItems] 的业务条件决定。
  */
 @Composable
 private fun PlansEmptyState() {
-    Text(
-        stringResource(R.string.fitness_plans_empty),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.outline,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth().padding(vertical = 60.dp)
+    ModuleEmptyState(
+        icon = Icons.Outlined.EventNote,
+        title = stringResource(R.string.fitness_plans_empty),
+        modifier = Modifier.fillMaxWidth(),
+        accent = ModuleFitness
     )
 }
 
@@ -497,7 +496,7 @@ private fun DeleteSessionButton(onDelete: () -> Unit) {
 
 @Composable
 private fun DeleteSessionDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
-    AlertDialog(
+    AppDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.fitness_delete_session)) },
         text = { Text(stringResource(R.string.fitness_delete_confirm)) },
