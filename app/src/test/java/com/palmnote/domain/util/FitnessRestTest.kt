@@ -199,6 +199,15 @@ class FitnessRestTest {
     }
 
     @Test
+    fun adjustingRestStopsNearZeroAndNeverExceedsTenMinutes() {
+        assertEquals(0, FitnessRest.adjustRemainingSec(20, -15))
+        assertEquals(0, FitnessRest.adjustRemainingSec(5, -15))
+        assertEquals(135, FitnessRest.adjustRemainingSec(120, 15))
+        assertEquals(FitnessRest.MAX_REST_SEC, FitnessRest.adjustRemainingSec(600, 15))
+        assertEquals(FitnessRest.MAX_REST_SEC, FitnessRest.adjustRemainingSec(Int.MAX_VALUE, 15))
+    }
+
+    @Test
     fun catalogCompoundFlagsMatchReality() {
         // 抽查：深蹲/卧推是复合动作，弯举/侧平举是孤立动作。
         // 这两个方向判反了不会崩，但会让默认休息时长整体错位。

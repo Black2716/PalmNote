@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -19,18 +18,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * 计划编辑页的回归测试。
- *
- * 守的是一个**静默失效**过的 bug：ViewModel 曾经从 `draft` 里取 templateId，
- * 而 draft 是"用户改动"的草稿，初始是空状态（templateId = 0）。
- * 后果有两条，都不报错：
- * - 点删除 → id 为 0 → 直接 return，界面完全没反应；
- * - 点保存 → id 为 0 → 每次都**新建**一条模板，而不是更新原来的那条。
- *
- * 这里用假仓储把两条行为钉住。真仓储的 SQL 行为由迁移/schema 测试覆盖，
- * 本测试只关心"ViewModel 有没有把正确的 id 传下去"。
- */
+/** 回归测试：编辑与删除应使用原模板，保存不应丢失训练安排。 */
 class FitnessPlanEditViewModelTest {
 
     /**
@@ -153,7 +141,9 @@ class FitnessPlanEditViewModelTest {
                 )
             )
         ),
-        builtIn = false
+        generated = true,
+        sortOrder = 20,
+        createdAt = 1234L
     )
 
     @Test
@@ -182,23 +172,43 @@ class FitnessPlanEditViewModelTest {
     }
 
     @Test
-    fun saveExistingPlanUpdatesInsteadOfCreating() = runBlocking {
-        val repo = FakeRepo(seed())
+    fun editingExistingPlanPreservesScheduleAndMetadata() = runBlocking {
+        val original = seed()
+        val repo = FakeRepo(original)
         val vm = FitnessPlanEditViewModel(repo)
-        vm.bind(42L)
-        // state 用 SharingStarted.WhileSubscribed，没有订阅者就永远是初始空值，
-        // canSave 为 false 会让 save() 静默不做事 —— 先收一次再保存。
+        vm.bind(original.id)
         val job = launch { vm.state.collect { } }
         kotlinx.coroutines.yield()
+
+        vm.updateSets(0, 5)
+        vm.updateName("Updated plan")
         vm.save {}
         kotlinx.coroutines.yield()
         job.cancel()
 
-        assertEquals("应调用一次保存", 1, repo.saved.size)
+        val updatedItems = FitnessPlans.decodeItems(original.itemsJson).map { it.copy(sets = 5) }
         assertEquals(
-            "编辑已有计划必须以原 id 保存（否则每次保存都多出一条）",
-            42L,
-            repo.saved.firstOrNull()?.id ?: -1L
+            original.copy(name = "Updated plan", itemsJson = FitnessPlans.encodeItems(updatedItems)),
+            repo.saved.single()
         )
+    }
+
+    @Test
+    fun newPlanIsUnscheduledByDefault() = runBlocking {
+        val repo = FakeRepo(null)
+        val vm = FitnessPlanEditViewModel(repo)
+        val job = launch { vm.state.collect { } }
+        kotlinx.coroutines.yield()
+
+        vm.updateName("New plan")
+        vm.addExercise("0025")
+        vm.save {}
+        kotlinx.coroutines.yield()
+        job.cancel()
+
+        val saved = repo.saved.single()
+        assertEquals(0L, saved.id)
+        assertEquals(0, saved.weekday)
+        assertEquals("0025", FitnessPlans.decodeItems(saved.itemsJson).single().exerciseId)
     }
 }

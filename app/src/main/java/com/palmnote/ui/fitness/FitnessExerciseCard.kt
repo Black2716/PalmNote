@@ -33,6 +33,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.palmnote.app.R
@@ -90,74 +91,73 @@ private fun ExerciseThumb(
 }
 
 /**
- * 动作卡的标题行：名称 + 要点 + 部位 chip + 完成度 + 三点菜单。
+ * 动作卡头部：标题独占一行，部位、完成度和菜单位于下方信息行。
  *
  * 三点菜单的位置照原版 `pages/session/index.wxml:42-44`：
  *   `<view class="ex-more tap-fx" bindtap="openExMenu"><view class="ic i i-more" /></view>`
- * 它挂在标题行尾部（ex-head 内），不是卡片外侧。
- * 尺寸 `pages/session/index.wxss:65-73` `.ex-more { width: 72rpx; height: 72rpx; }` = 36dp，
- * 且 `margin-right: -16rpx` 让它贴边 —— 视觉上靠右对齐而不是留一截空白。
+ * 它挂在动作头部的信息行尾部（ex-head 内），不是卡片外侧。
+ * 原版视觉图标容器为 36dp；这里把透明触摸区扩到 48dp，保留图标视觉尺寸，
+ * 让训练时的菜单更容易点中。按钮仍靠右对齐。
  */
 @Composable
-private fun ExerciseBlockHeader(
+internal fun ExerciseBlockHeader(
     block: ExerciseBlock,
     expanded: Boolean,
     onOpenMenu: (() -> Unit)? = null
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
+    Column(Modifier.fillMaxWidth()) {
+        // 标题独占一行；长动作名省略而不是与部位、完成度和菜单争抢宽度。
+        Text(
+            text = block.name,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PartChip(block.part)
+            Spacer(Modifier.width(Spacing.xs))
             Text(
-                block.name,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold
+                block.doneCount.toString() + "/" + block.sets.size,
+                style = MaterialTheme.typography.labelMedium,
+                color = if (block.isComplete) ModuleFitness
+                else MaterialTheme.colorScheme.onSurfaceVariant
             )
-            // 发力要点默认**折叠**：它常驻两行会把组记录往下压，
-            // 而训练中真正要看的是「这组多少 kg 几次」。
-            // 想读要点时点一下展开（见 ExerciseBlockCard 的 expanded）。
-            if (expanded && block.cue.isNotBlank()) {
-                Text(
-                    block.cue,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            if (onOpenMenu != null) {
+                Spacer(Modifier.weight(1f))
+                Box(
+                    modifier = Modifier
+                        .size(exerciseMenuTouch)
+                        .clickable(onClick = onOpenMenu),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Filled.MoreVert,
+                        stringResource(R.string.fitness_ex_menu_more),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(FitnessIcon.action)
+                    )
+                }
             }
         }
-        PartChip(block.part)
-        Spacer(Modifier.width(Spacing.xs))
-        Text(
-            block.doneCount.toString() + "/" + block.sets.size,
-            style = MaterialTheme.typography.labelMedium,
-            color = if (block.isComplete) ModuleFitness
-            else MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        if (onOpenMenu != null) {
-            Spacer(Modifier.width(Spacing.xxs))
-            Box(
-                modifier = Modifier
-                    .size(exerciseMenuTouch)
-                    .clickable(onClick = onOpenMenu),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Filled.MoreVert,
-                    stringResource(R.string.fitness_ex_menu_more),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(FitnessIcon.action)
-                )
-            }
+        // 发力要点默认折叠，展开后放在固定信息行下方，不改变标题与操作控件的布局。
+        if (expanded && block.cue.isNotBlank()) {
+            Text(
+                block.cue,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
-
 /**
  * 三点按钮的触摸区。原版 `.ex-more` 是 72rpx = **36dp**（pages/session/index.wxss:66-67）。
  *
- * 这里取 36dp 而不是更大的 44dp：原版就是 36dp，且它紧邻已可点的「部位 chip」与
- * 「完成度」，再放大反而会把标题行挤窄。
+ * 视觉图标维持原版尺寸，触摸范围扩到 48dp；信息行独占标题下方，不会挤压动作名称。
  */
-private val exerciseMenuTouch = 36.dp
+private val exerciseMenuTouch = 48.dp
 
-/** 一个动作的卡：标题行（名称 + 部位 + 完成度）+ 每一组。 */
+/** 一个动作的卡：动作头部（标题 + 部位 + 完成度）+ 每一组。 */
 @Composable
 internal fun ExerciseBlockCard(
     block: ExerciseBlock,

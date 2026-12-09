@@ -50,6 +50,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import com.palmnote.app.R
 import com.palmnote.domain.repository.StatsRange
 import com.palmnote.ui.components.SecondaryTopAppBar
+import com.palmnote.ui.components.PillToggle
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.palmnote.ui.theme.FitnessNumerals
 import com.palmnote.ui.theme.FitnessRadius
@@ -137,13 +138,7 @@ fun FitnessStatsScreen(
     Scaffold(
         topBar = {
             SecondaryTopAppBar(
-                title = {
-                    Text(
-                        stringResource(R.string.fitness_stats_title),
-                        fontWeight = FontWeight.Bold,
-                        color = ModuleFitness
-                    )
-                },
+                title = stringResource(R.string.fitness_stats_title),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.fitness_back))
@@ -185,30 +180,14 @@ fun FitnessStatsScreen(
 /** 周/月/年切换。 */
 @Composable
 private fun RangeTabs(current: StatsRange, onPick: (StatsRange) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        for (r in StatsRange.entries) {
-            val selected = r == current
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(MaterialTheme.shapes.medium)
-                    .background(
-                        if (selected) ModuleFitness else MaterialTheme.colorScheme.surface
-                    )
-                    .clickable { onPick(r) }
-                    .padding(vertical = Spacing.xs),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    rangeLabel(r),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                    color = if (selected) MaterialTheme.colorScheme.onPrimary
-                    else MaterialTheme.colorScheme.onSurface
-                )
-            }
-        }
-    }
+    val ranges = StatsRange.entries
+    PillToggle(
+        options = ranges.map { rangeLabel(it) },
+        selectedIndex = ranges.indexOf(current).coerceAtLeast(0),
+        onSelect = { index -> ranges.getOrNull(index)?.let(onPick) },
+        contentDescriptions = ranges.map { rangeLabel(it) },
+        selectedColor = fitnessTint()
+    )
 }
 
 @Composable

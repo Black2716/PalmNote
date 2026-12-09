@@ -47,6 +47,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.palmnote.app.R
+import com.palmnote.ui.components.CalendarDayGrid
+import com.palmnote.ui.components.CalendarGridStyle
+import com.palmnote.ui.components.CalendarDayVisual
+import com.palmnote.ui.components.CalendarWeekdayHeader
+import com.palmnote.ui.components.localizedCalendarWeekdays
 import com.palmnote.domain.util.BuiltinTemplates
 import com.palmnote.ui.theme.LifePlan
 import com.palmnote.ui.theme.LifeRecord
@@ -182,25 +187,29 @@ fun LifeMonthCalendar(
                     ) { page ->
                         val weekStart = baseWeek.plusWeeks((page - CENTER_PAGE).toLong())
                         val weekMonth = weekAnchorMonth(weekStart, selectedDate)
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(GRID_GAP)
-                        ) {
-                            repeat(COLUMNS) { col ->
+                        CalendarDayGrid(
+                            days = (0 until COLUMNS).map { col ->
                                 val date = weekStart.plusDays(col.toLong())
-                                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                                    MonthDayCell(
-                                        date = date,
-                                        inMonth = YearMonth.from(date) == weekMonth,
-                                        isToday = date == today,
-                                        isSelected = date == selectedDate,
-                                        info = dayMap[date],
-                                        onClick = { onSelectDate(date) },
-                                        onLongClick = { onOpenDayRead(date) },
-                                    )
-                                }
-                            }
-                        }
+                                lifeCalendarDay(
+                                    date = date,
+                                    isInDisplayedPeriod = YearMonth.from(date) == weekMonth,
+                                    selectedDate = selectedDate,
+                                    today = today,
+                                    info = dayMap[date].takeIf { YearMonth.from(date) == weekMonth }
+                                )
+                            },
+                            style = CalendarGridStyle(
+                                horizontalGap = GRID_GAP,
+                                verticalGap = 0.dp,
+                                selectionColor = MaterialTheme.colorScheme.primary,
+                                dayTextStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = TypeScale.calDay),
+                                cornerRadius = DAY_CELL_RADIUS,
+                                markerBottomPadding = 6.dp,
+                                dateTextTopPadding = DOT_TEXT_TOP_PADDING
+                            ),
+                            onSelectDate = onSelectDate,
+                            onLongPressDate = onOpenDayRead
+                        )
                     }
                 } else {
                     HorizontalPager(
@@ -279,28 +288,10 @@ private fun ModeToggle(weekMode: Boolean, onToggleMode: (Boolean) -> Unit) {
 
 @Composable
 private fun WeekdayHeader() {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(GRID_GAP)
-    ) {
-        listOf(
-            R.string.date_weekday_short_mon,
-            R.string.date_weekday_short_tue,
-            R.string.date_weekday_short_wed,
-            R.string.date_weekday_short_thu,
-            R.string.date_weekday_short_fri,
-            R.string.date_weekday_short_sat,
-            R.string.date_weekday_short_sun
-        ).forEach { res ->
-            Text(
-                stringResource(res),
-                fontSize = TypeScale.labelS,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-                textAlign = TextAlign.Center
-            )
-        }
-    }
+    CalendarWeekdayHeader(
+        labels = localizedCalendarWeekdays(),
+        horizontalGap = GRID_GAP
+    )
 }
 
 @Composable
@@ -311,171 +302,69 @@ private fun MonthGrid(
     onSelectDate: (LocalDate) -> Unit,
     onOpenDayRead: (LocalDate) -> Unit
 ) {
-    // 行数按月动态：该月实际跨几周就画几行（4~6），不补空行、不补相邻月灰号。
-    Column(verticalArrangement = Arrangement.spacedBy(GRID_GAP)) {
-        repeat(rowsForMonth(displayMonth)) { row ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(GRID_GAP)
-            ) {
-                repeat(7) { col ->
-                    GridCell(
-                        index = row * 7 + col,
-                        displayMonth = displayMonth,
-                        selectedDate = selectedDate,
-                        dayMap = dayMap,
-                        onSelectDate = onSelectDate,
-                        onOpenDayRead = onOpenDayRead
-                    )
-                }
-            }
-        }
-    }
-}
-
-/**
- * 单格：非本月格（前导/尾部）**规则统一** —— 都显示相邻月的日期号（灰字 #C2C2C2、透明底、无圆点、可点，
- * 点后选中该日并自动切到对应月份）。月内格按真实数据渲染。
- *
- * 注：设计稿只在第一格填了上月「31」，尾部 4 格留空——那是静态稿的疏漏（两端不一致）。
- * 落地时按「同类格子同规则」修正为两端都填号；行数按月动态后，尾部格数量即该月最后一周的空位数。
- */
-@Composable
-private fun RowScope.GridCell(
-    index: Int,
-    displayMonth: YearMonth,
-    selectedDate: LocalDate,
-    dayMap: Map<LocalDate, LifeCalendarViewModel.DayCalInfo>,
-    onSelectDate: (LocalDate) -> Unit,
-    onOpenDayRead: (LocalDate) -> Unit
-) {
-    val firstDayOffset = (displayMonth.atDay(1).dayOfWeek.value + 6) % 7
-    val daysInMonth = displayMonth.lengthOfMonth()
+    val offset = (displayMonth.atDay(1).dayOfWeek.value + 6) % 7
+    val start = displayMonth.atDay(1).minusDays(offset.toLong())
+    val count = rowsForMonth(displayMonth) * COLUMNS
     val today = LocalDate.now()
-    val prevYm = displayMonth.minusMonths(1)
-    val prevDays = prevYm.lengthOfMonth()
-    when {
-        index < firstDayOffset -> {
-            val date = prevYm.atDay(prevDays - (firstDayOffset - index - 1))
-            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                MonthDayCell(
-                    date = date,
-                    inMonth = false,
-                    isToday = false,
-                    isSelected = false,
-                    info = null,
-                    onClick = { onSelectDate(date) },
-                    onLongClick = { onOpenDayRead(date) }
-                )
-            }
-        }
-        index >= firstDayOffset + daysInMonth -> {
-            val date = displayMonth.plusMonths(1).atDay(index - firstDayOffset - daysInMonth + 1)
-            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                MonthDayCell(
-                    date = date,
-                    inMonth = false,
-                    isToday = false,
-                    isSelected = false,
-                    info = null,
-                    onClick = { onSelectDate(date) },
-                    onLongClick = { onOpenDayRead(date) }
-                )
-            }
-        }
-        else -> {
-            val date = displayMonth.atDay(index - firstDayOffset + 1)
-            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                MonthDayCell(
-                    date = date,
-                    inMonth = true,
-                    isToday = date == today,
-                    isSelected = date == selectedDate,
-                    info = dayMap[date],
-                    onClick = { onSelectDate(date) },
-                    onLongClick = { onOpenDayRead(date) }
-                )
-            }
-        }
-    }
+    CalendarDayGrid(
+        days = (0 until count).map { index ->
+            val date = start.plusDays(index.toLong())
+            val inMonth = YearMonth.from(date) == displayMonth
+            lifeCalendarDay(
+                date = date,
+                isInDisplayedPeriod = inMonth,
+                selectedDate = selectedDate,
+                today = today,
+                info = dayMap[date].takeIf { inMonth }
+            )
+        },
+        style = CalendarGridStyle(
+            horizontalGap = GRID_GAP,
+            verticalGap = GRID_GAP,
+            selectionColor = MaterialTheme.colorScheme.primary,
+            dayTextStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = TypeScale.calDay),
+            cornerRadius = DAY_CELL_RADIUS,
+            markerBottomPadding = 6.dp,
+            dateTextTopPadding = DOT_TEXT_TOP_PADDING
+        ),
+        onSelectDate = onSelectDate,
+        onLongPressDate = onOpenDayRead
+    )
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun MonthDayCell(
+private fun lifeCalendarDay(
     date: LocalDate,
-    inMonth: Boolean,
-    isToday: Boolean,
-    isSelected: Boolean,
-    info: LifeCalendarViewModel.DayCalInfo?,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit = {}
-) {
-    // 底色 / 圆点一律随数据：当天没有记录 → 透明底、无圆点。
-    // 「今天」只靠主色细环标记当前日，不再强制涂粉（避免「没记录却有底色」的歧义）。
+    isInDisplayedPeriod: Boolean,
+    selectedDate: LocalDate,
+    today: LocalDate,
+    info: LifeCalendarViewModel.DayCalInfo?
+): CalendarDayVisual {
     val level = heatLevel(info?.count ?: 0)
-    val bg = heatBackground(level)
+    val markers = if (isInDisplayedPeriod && info != null) {
+        listOf(CAT_PLAN, CAT_TIME, CAT_RECORD)
+            .filter { it in info.categories }
+            .map(::categoryDotColor)
+    } else {
+        emptyList()
+    }
     val textColor = when {
-        !inMonth -> MaterialTheme.colorScheme.outline
+        !isInDisplayedPeriod -> MaterialTheme.colorScheme.outline
         level >= 3 -> Color.White
         else -> MaterialTheme.colorScheme.onSurface
     }
-    // 框的取舍（用户反馈：选中环必须统一粗细）：
-    // - 选中（含今天）→ 统一 1dp 主色细环，今天不再加粗（设计稿 3dp 环与其他选中日不一致）；
-    // - 今天未被选中 → 同样细，但透明度降到 0.28，只作「今天在哪」的定位提示，不与选中框争焦点。
-    val ringColor = MaterialTheme.colorScheme.primary
-    val border = when {
-        isSelected -> BorderStroke(SELECT_RING_WIDTH, ringColor)
-        isToday -> BorderStroke(SELECT_RING_WIDTH, ringColor.copy(alpha = TODAY_HINT_ALPHA))
-        else -> null
-    }
-    val shape = RoundedCornerShape(DAY_CELL_RADIUS)
-    // 读屏：报日期与当日记录数（此前 TalkBack 只读一个数字）
-    val dayDesc = stringResource(
-        R.string.life_calendar_day_desc, date.monthValue, date.dayOfMonth, info?.count ?: 0
-    )
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .aspectRatio(1f)
-            .clip(shape)
-            .background(bg)
-            .then(if (border != null) Modifier.border(border, shape) else Modifier)
-            .semantics { contentDescription = dayDesc }
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-    ) {
-        // 有分类圆点时数字整体上移（BottomCenter 排布），避免「选中粗字 + 细环 + 底部圆点」
-        // 在格子下半部挤成一团 —— 截图里 26 号的圆点几乎贴上选中环就是这个原因。
-        val hasDots = inMonth && info != null
-        Text(
-            date.dayOfMonth.toString(),
-            fontSize = TypeScale.calDay,
-            fontWeight = if (isToday || isSelected) FontWeight.Bold else FontWeight.Normal,
-            color = textColor,
-            modifier = Modifier
-                .align(if (hasDots) Alignment.TopCenter else Alignment.Center)
-                .then(if (hasDots) Modifier.padding(top = DOT_TEXT_TOP_PADDING) else Modifier)
+    return CalendarDayVisual(
+        date = date,
+        isSelected = date == selectedDate,
+        isToday = date == today,
+        isInDisplayedPeriod = isInDisplayedPeriod,
+        backgroundColor = heatBackground(level),
+        textColor = textColor,
+        markers = markers,
+        contentDescription = stringResource(
+            R.string.life_calendar_day_desc, date.monthValue, date.dayOfMonth, info?.count ?: 0
         )
-        if (inMonth && info != null) {
-            Row(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(3.dp)
-            ) {
-                listOf(CAT_PLAN, CAT_TIME, CAT_RECORD).forEach { cat ->
-                    if (cat in info.categories) {
-                        Box(
-                            modifier = Modifier
-                                .size(4.dp)
-                                .clip(CircleShape)
-                                .background(categoryDotColor(cat))
-                        )
-                    }
-                }
-            }
-        }
-    }
+    )
 }
 
 /** 该日期所在周的第一天（周一），周视图以它为锚。 */
@@ -556,12 +445,6 @@ private val DOT_TEXT_TOP_PADDING = 9.dp
  * 不留余量时末行/单行格子的选中环底边会被裁。1dp 视觉不可感知。
  */
 private val CLIP_SLACK = 1.dp
-
-/** 选中框宽度：1dp，选中日（含今天）与「今天」的弱化定位环统一同宽，视觉上更干净。 */
-private val SELECT_RING_WIDTH = 1.dp
-
-/** 「今天」被别的日期选中时的环透明度：只作定位提示，不能与选中框争焦点。 */
-private const val TODAY_HINT_ALPHA = 0.28f
 
 private const val CAT_PLAN = BuiltinTemplates.PLAN_CATEGORY
 private const val CAT_TIME = BuiltinTemplates.TIME_CATEGORY

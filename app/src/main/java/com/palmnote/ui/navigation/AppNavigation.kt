@@ -4,8 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.*
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -15,7 +13,6 @@ import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSiz
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
@@ -31,7 +28,7 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import com.palmnote.ui.fitness.FitnessScreen
+import com.palmnote.ui.fitness.FitnessPlansScreen
 import com.palmnote.ui.fitness.FitnessTrainScreen
 import com.palmnote.ui.fitness.ExerciseDetailScreen
 import com.palmnote.ui.fitness.ExerciseLibraryScreen
@@ -399,16 +396,10 @@ fun PalmNoteNavHost() {
 
             // ── 健身训练 ────────────────────────────────────────────
             composable<Fitness> {
-                FitnessScreen(
+                FitnessPlansScreen(
                     onBack = { navController.popBackStack() },
-                    onOpenSession = { sessionId ->
-                        navController.navigate(FitnessSession(sessionId))
-                    },
-                    onEditPlan = { templateId ->
-                        navController.navigate(FitnessPlanEdit(templateId))
-                    },
+                    onEditPlan = { templateId -> navController.navigate(FitnessPlanEdit(templateId)) },
                     onNewPlan = { navController.navigate(FitnessPlanEdit(0L)) },
-                    onOpenMine = { navController.navigate(FitnessMine) },
                     onOpenWizard = { navController.navigate(FitnessWizard) }
                 )
             }
@@ -447,8 +438,6 @@ fun PalmNoteNavHost() {
                     onOpenProfile = { navController.navigate(FitnessProfile) },
                     onOpenLibrary = { navController.navigate(FitnessLibraryBrowse) },
                     onOpenPrivacy = { navController.navigate(PrivacyPolicy) },
-                    // 「我的计划」进的是计划管理页（Fitness = 三段式旧首页，
-                    // 里面承载 Custom plan / New plan / 计划列表）。
                     onOpenPlans = { navController.navigate(Fitness) }
                 )
             }
@@ -832,37 +821,11 @@ private fun MainTabs(
         contentWindowInsets = WindowInsets(0.dp),
         bottomBar = {
             if (!isWide && showBottomBar) {
-                GlassSurface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RectangleShape,
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    material = GlassSurfaceMaterial.CHROME
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .windowInsetsPadding(
-                                WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)
-                            )
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(60.dp)
-                                .padding(horizontal = 8.dp),
-                            horizontalArrangement = Arrangement.SpaceEvenly,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            bottomNavItems.forEachIndexed { index, item ->
-                                TabNavItem(
-                                    item = item,
-                                    selected = isTabSelected(index),
-                                    onClick = { onTabClick(index) }
-                                )
-                            }
-                        }
-                    }
-                }
+                LiquidGlassBottomBar(
+                    items = bottomNavItems,
+                    selectedIndex = bottomNavItems.indices.firstOrNull(isTabSelected) ?: 0,
+                    onTabSelected = onTabClick
+                )
             }
         }
     ) { innerPadding ->
@@ -1006,50 +969,12 @@ private fun MainTabs(
                                 onOpenLibrary = { appNavController.navigate(FitnessLibraryBrowse) },
                                 onOpenMine = { appNavController.navigate(FitnessMine) },
                                 onOpenSession = { id: Long -> appNavController.navigate(FitnessSession(id)) },
-                                onOpenPlanList = { appNavController.navigate(Fitness) }
+                                onOpenPlans = { appNavController.navigate(Fitness) }
                             )
                         }
                     }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun RowScope.TabNavItem(
-    item: BottomNavItem,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .weight(1f)
-            .clickable(
-                indication = null,
-                interactionSource = remember { MutableInteractionSource() }
-            ) { onClick() }
-            .align(Alignment.CenterVertically)
-            .padding(top = 5.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            modifier = Modifier.size(26.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
-                contentDescription = stringResource(item.labelRes),
-                modifier = Modifier.size(item.iconSize),
-                tint = if (selected) item.activeColor else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Spacer(modifier = Modifier.height(2.dp))
-        Text(
-            text = stringResource(item.labelRes),
-            style = MaterialTheme.typography.labelSmall,
-            color = if (selected) item.activeColor else MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1
-        )
     }
 }

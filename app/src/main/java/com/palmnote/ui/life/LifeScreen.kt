@@ -133,6 +133,7 @@ import com.palmnote.ui.components.AppDialog
 import com.palmnote.ui.components.CompactTopAppBar
 import com.palmnote.ui.components.GlassSurface
 import com.palmnote.ui.components.ModuleCard
+import com.palmnote.ui.components.ModuleEmptyState
 import com.palmnote.ui.components.ModuleSearchBar
 import com.palmnote.ui.theme.LifePlan
 import com.palmnote.ui.theme.LifeRecord
@@ -1308,7 +1309,7 @@ private fun CompletedCollapsedSection(
     }
 }
 
-/** 生活页统一空态：柔色圆托底的图标 + 主文案 + 可选副文案 / 动作。多处空态复用，保证视觉语言一致。 */
+/** 生活模块适配器：共享视觉由 ModuleEmptyState 提供，生活页文案和强调色仍由本模块管理。 */
 @Composable
 internal fun LifeEmptyState(
     icon: ImageVector,
@@ -1318,43 +1319,14 @@ internal fun LifeEmptyState(
     action: (@Composable () -> Unit)? = null,
     accent: Color = ModuleLife
 ) {
-    Column(
-        modifier = modifier.padding(vertical = 20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        // 柔色圆托底：空态也要有被创作的感觉（粉彩用 lerp 混表面色，暗色主题同样干净）
-        val surface = MaterialTheme.colorScheme.surface
-        Box(
-            modifier = Modifier
-                .size(56.dp)
-                .clip(CircleShape)
-                .background(lerp(accent, surface, 0.85f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(icon, null, tint = accent, modifier = Modifier.size(26.dp))
-        }
-        Spacer(modifier = Modifier.height(10.dp))
-        Text(
-            title,
-            fontSize = TypeScale.bodyM,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        if (hint != null) {
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                hint,
-                fontSize = TypeScale.bodyS,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 24.dp)
-            )
-        }
-        if (action != null) {
-            Spacer(modifier = Modifier.height(8.dp))
-            action()
-        }
-    }
+    ModuleEmptyState(
+        icon = icon,
+        title = title,
+        modifier = modifier,
+        hint = hint,
+        action = action,
+        accent = accent
+    )
 }
 
 /** 安排列表空态。 */

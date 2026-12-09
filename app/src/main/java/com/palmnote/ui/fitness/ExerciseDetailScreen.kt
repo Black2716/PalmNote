@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -120,15 +121,7 @@ internal fun ExerciseDetailContent(
     Scaffold(
         topBar = {
             SecondaryTopAppBar(
-                title = {
-                    Text(
-                        exercise?.name ?: stringResource(R.string.fitness_title),
-                        fontWeight = FontWeight.Bold,
-                        color = ModuleFitness,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                },
+                title = exercise?.name ?: stringResource(R.string.fitness_title),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.fitness_back))
@@ -350,7 +343,7 @@ private fun ExerciseDock(
         ActionMode.RESUME -> stringResource(R.string.fitness_dock_resume) to onResume
         ActionMode.NONE -> return
     }
-    Surface(color = MaterialTheme.colorScheme.background) {
+    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.navigationBarsPadding()) {
         Button(
             onClick = action,
             modifier = Modifier

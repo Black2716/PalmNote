@@ -58,6 +58,19 @@ data class RestUiState(
     val isTransition: Boolean = false
 )
 
+/** 历史训练不应继承 ViewModel 中仍在倒数的活动训练休息条。 */
+internal fun restForSession(isActive: Boolean, rest: RestUiState): RestUiState =
+    if (isActive) rest else RestUiState()
+
+/**
+ * 计时动作不能只靠当前 durationSec 判型：用户清空时长后仍应保留时长列。
+ * 元数据优先；未知/自定义动作再按有氧、拉伸部位和已有时长兜底。
+ */
+internal fun isTimedExercise(exerciseId: String, part: FitnessPart, durationSec: Int): Boolean {
+    val catalogTimed = FitnessExercises.find(exerciseId)?.timed
+    return catalogTimed ?: (part == FitnessPart.CARDIO || part == FitnessPart.STRETCH || durationSec > 0)
+}
+
 data class SessionUiState(
     val session: FitnessSession? = null,
     val blocks: List<ExerciseBlock> = emptyList(),
@@ -87,6 +100,15 @@ class FitnessSessionViewModel @Inject constructor(
     private val media: com.palmnote.domain.repository.FitnessMediaRepository,
     private val preferences: com.palmnote.data.datastore.PreferencesManager
 ) : ViewModel() {
+
+    private val finishing = MutableStateFlow(false)
+    val isFinishing: StateFlow<Boolean> = finishing
+    private val finishFailed = MutableStateFlow(false)
+    val finishError: StateFlow<Boolean> = finishFailed
+
+    fun consumeFinishError() {
+        finishFailed.value = false
+    }
 
     /** 收藏的动作 id；选择器拿它做「收藏」分组置顶。 */
     val favoriteExerciseIds = preferences.fitnessFavoriteIds
@@ -287,8 +309,20 @@ class FitnessSessionViewModel @Inject constructor(
 
     fun finish(onDone: () -> Unit) {
         val current = state.value.session ?: return
+        if (!state.value.isActive || !finishing.compareAndSet(expect = false, update = true)) return
+        finishFailed.value = false
         viewModelScope.launch {
-            repository.finishSession(current.id)
+            try {
+                repository.finishSession(current.id)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                finishing.value = false
+                throw cancelled
+            } catch (_: Exception) {
+                finishing.value = false
+                finishFailed.value = true
+                return@launch
+            }
+            // 成功后保持 finishing=true，避免页面状态刷新/导航延迟期间再次提交或回调。
             onDone()
         }
     }
@@ -326,9 +360,14 @@ class FitnessSessionViewModel @Inject constructor(
             restExerciseName,
             restIsTransition
         ) { now, endAt, name, transition ->
-            render(detail, last, now).copy(
-                rest = buildRest(endAt, name, transition, now)
-            )
+            render(detail, last, now).let { sessionState ->
+                sessionState.copy(
+                    rest = restForSession(
+                        isActive = sessionState.isActive,
+                        rest = buildRest(endAt, name, transition, now)
+                    )
+                )
+            }
         }
     }
 
@@ -356,7 +395,11 @@ class FitnessSessionViewModel @Inject constructor(
                     name = first.exerciseName,
                     part = FitnessPart.fromKey(first.part),
                     orderIndex = first.orderIndex,
-                    timed = first.durationSec > 0,
+                    timed = isTimedExercise(
+                        exerciseId = first.exerciseId,
+                        part = FitnessPart.fromKey(first.part),
+                        durationSec = first.durationSec
+                    ),
                     sets = sets,
                     cue = FitnessExercises.find(first.exerciseId)?.cues?.firstOrNull().orEmpty(),
                     last = last[first.exerciseId]
@@ -421,10 +464,14 @@ class FitnessSessionViewModel @Inject constructor(
     fun adjustRest(deltaSec: Int) {
         val current = restEndAt.value
         if (current <= 0L) return
-        val next = current + deltaSec * 1000L
         val reference = System.currentTimeMillis()
-        // 调整后剩余不足一个步长就直接收尾，避免出现 3 秒这种"没意义的休息"
-        restEndAt.value = if (next - reference <= 5_000L) 0L else next
+        val remainingMs = (current - reference).coerceAtLeast(0L)
+        val remainingSec = ((remainingMs + 999L) / 1_000L)
+            .coerceAtMost(Int.MAX_VALUE.toLong())
+            .toInt()
+        val adjustedSec = FitnessRest.adjustRemainingSec(remainingSec, deltaSec)
+        // 不允许连续加时突破模块的 10 分钟上限；不足 5 秒则立即结束。
+        restEndAt.value = if (adjustedSec == 0) 0L else reference + adjustedSec * 1_000L
     }
 
     private fun formatClock(totalSec: Long): String {

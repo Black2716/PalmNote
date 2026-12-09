@@ -99,13 +99,7 @@ fun ExerciseLibraryScreen(
     Scaffold(
         topBar = {
             SecondaryTopAppBar(
-                title = {
-                    Text(
-                        stringResource(R.string.fitness_library_title),
-                        fontWeight = FontWeight.Bold,
-                        color = ModuleFitness
-                    )
-                },
+                title = stringResource(R.string.fitness_library_title),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -244,15 +238,6 @@ private fun RailItem(label: String, active: Boolean, onClick: () -> Unit) {
         )
     }
 }
-
-/**
- * 封面网格。
- *
- * [groupByEquipment] 为 true 时按器材分组并插入组标题（原版 byEquip 逻辑）；
- * 搜索态不分组 —— 结果已经跨器材，组标题只剩噪音。
- *
- * 列数由调用方给：浏览 2 列、搜索 3 列。
- */
 @Composable
 private fun ExerciseGrid(
     exercises: List<FitnessExercise>,

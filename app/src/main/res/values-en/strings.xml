@@ -2270,6 +2270,7 @@
   <string name="fitness_back">Back</string>
   <string name="fitness_finish">Finish</string>
   <string name="fitness_finish_confirm">You cannot add sets after finishing. Continue?</string>
+  <string name="fitness_finish_failed">Could not finish the workout. Please try again.</string>
   <string name="fitness_add_exercise">Add exercise</string>
   <string name="fitness_favorite_toggle">Favorite</string>
   <string name="fitness_rpe_easy">Easy</string>
@@ -2380,6 +2381,8 @@
   <string name="fitness_report_sets">sets</string>
   <string name="fitness_report_exercises">exercises</string>
   <string name="fitness_report_minutes">min</string>
+  <string name="fitness_report_no_sets_title">No completed sets</string>
+  <string name="fitness_report_no_sets_hint">No progress can be compared yet. Log at least one completed set in a workout to see your exercise breakdown here.</string>
   <string name="fitness_report_no_previous">First session of this kind — you can compare next time</string>
   <string name="fitness_report_pr">Today best</string>
   <string name="fitness_report_sets_detail">%1$d sets · %2$d reps</string>
@@ -2492,6 +2495,7 @@
   <string name="fitness_weight_target_label">Target weight (kg)</string>
   <string name="fitness_cal_month">Month</string>
   <string name="fitness_cal_week">Week</string>
+  <string name="fitness_cal_title">Workout calendar</string>
   <string name="fitness_weight_basis">Estimating starting weight from %1$s kg</string>
   <string name="fitness_weight_experienced">6+ months of consistent training</string>
   <string name="fitness_library_title">Exercises</string>

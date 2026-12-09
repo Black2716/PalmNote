@@ -78,13 +78,7 @@ fun FitnessWizardScreen(
     Scaffold(
         topBar = {
             SecondaryTopAppBar(
-                title = {
-                    Text(
-                        stringResource(R.string.fitness_wizard_title),
-                        fontWeight = FontWeight.Bold,
-                        color = ModuleFitness
-                    )
-                },
+                title = stringResource(R.string.fitness_wizard_title),
                 navigationIcon = {
                     IconButton(onClick = { if (!viewModel.back()) onCancel() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.fitness_back))

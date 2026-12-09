@@ -232,15 +232,7 @@ private fun PlanEditTopBar(
     onDelete: () -> Unit
 ) {
     SecondaryTopAppBar(
-        title = {
-            Text(
-                stringResource(
-                    if (isNew) R.string.fitness_plan_new else R.string.fitness_plan_edit_title
-                ),
-                fontWeight = FontWeight.Bold,
-                color = ModuleFitness
-            )
-        },
+        title = stringResource(if (isNew) R.string.fitness_plan_new else R.string.fitness_plan_edit_title),
         navigationIcon = {
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.fitness_back))

@@ -95,13 +95,7 @@ fun FitnessWeightScreen(
     Scaffold(
         topBar = {
             SecondaryTopAppBar(
-                title = {
-                    Text(
-                        stringResource(R.string.fitness_weight_title),
-                        fontWeight = FontWeight.Bold,
-                        color = ModuleFitness
-                    )
-                },
+                title = stringResource(R.string.fitness_weight_title),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.fitness_back))

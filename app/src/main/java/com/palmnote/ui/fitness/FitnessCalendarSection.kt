@@ -1,31 +1,27 @@
 package com.palmnote.ui.fitness
 
 import com.palmnote.ui.components.ModuleCard
+import com.palmnote.ui.components.CalendarDayGrid
+import com.palmnote.ui.components.CalendarGridStyle
+import com.palmnote.ui.components.CalendarDayVisual
+import com.palmnote.ui.components.CalendarWeekdayHeader
+import com.palmnote.ui.components.PillToggle
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -52,176 +48,95 @@ import com.palmnote.ui.theme.fitnessTint
  * 「有训练」用模块色实心小圆点而不是整格染色：整格染色会和「今天」「选中」两个
  * 同样靠底色表达的语义打架（护眼/夜间的主题色差异下尤其糊）。
  */
+@Suppress("LongMethod")
 @Composable
 internal fun WeekStrip(
     days: List<FitnessDayCell>,
     monthLabel: String,
-    isCurrentWeek: Boolean,
+    isTodaySelected: Boolean,
     calMode: CalMode,
-    onPrevWeek: () -> Unit,
-    onNextWeek: () -> Unit,
+    onPrevPeriod: () -> Unit,
+    onNextPeriod: () -> Unit,
     onToggleMode: () -> Unit,
     onSelect: (java.time.LocalDate) -> Unit,
     onBackToToday: () -> Unit
 ) {
-    Column {
+    val weekLabel = stringResource(R.string.fitness_cal_week)
+    val monthLabelText = stringResource(R.string.fitness_cal_month)
+    val density = LocalDensity.current
+    val swipeThreshold = with(density) { 56.dp.toPx() }
+    var dragDistance = 0f
+
+    Column(
+        modifier = Modifier.pointerInput(calMode, swipeThreshold) {
+            detectHorizontalDragGestures(
+                onHorizontalDrag = { _, delta -> dragDistance += delta },
+                onDragEnd = {
+                    when {
+                        dragDistance <= -swipeThreshold -> onNextPeriod()
+                        dragDistance >= swipeThreshold -> onPrevPeriod()
+                    }
+                    dragDistance = 0f
+                },
+                onDragCancel = { dragDistance = 0f }
+            )
+        },
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+    ) {
+        // Match the shared Life calendar hierarchy: title, period, then the same shared mode toggle.
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onPrevWeek) {
-                Icon(Icons.Filled.ChevronLeft, stringResource(R.string.fitness_prev_week))
-            }
+            Text(
+                stringResource(R.string.fitness_cal_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable(enabled = !isTodaySelected, onClick = onBackToToday),
+                maxLines = 1
+            )
             Text(
                 monthLabel,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(end = Spacing.xs),
+                maxLines = 1
             )
-            IconButton(onClick = onNextWeek) {
-                Icon(Icons.Filled.ChevronRight, stringResource(R.string.fitness_next_week))
-            }
-            // 周/月切换（原版 toggleCalMode）。用文字按钮而不是图标：
-            // 「周」「月」两个字比任何日历图标都省解释。
-            TextButton(onClick = onToggleMode) {
-                Text(
-                    stringResource(
-                        if (calMode == CalMode.WEEK) R.string.fitness_cal_month
-                        else R.string.fitness_cal_week
-                    ),
-                    color = fitnessTint(),
-                    style = MaterialTheme.typography.labelLarge
-                )
-            }
+            PillToggle(
+                options = listOf(weekLabel, monthLabelText),
+                selectedIndex = if (calMode == CalMode.WEEK) 0 else 1,
+                onSelect = { selected ->
+                    if (selected != if (calMode == CalMode.WEEK) 0 else 1) onToggleMode()
+                },
+                contentDescriptions = listOf(weekLabel, monthLabelText),
+                selectedColor = fitnessTint()
+            )
         }
-        if (!isCurrentWeek) {
-            TextButton(
-                onClick = onBackToToday,
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            ) {
-                Text(
-                    stringResource(R.string.fitness_back_to_today),
-                    color = fitnessTint(),
-                    style = MaterialTheme.typography.labelMedium
-                )
-            }
-        }
-        if (calMode == CalMode.WEEK) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.xxs)
-            ) {
-                days.forEach { cell ->
-                    DayColumn(
-                        cell = cell,
-                        onClick = { onSelect(cell.date) },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-        } else {
-            MonthGrid(days = days, onSelect = onSelect)
-        }
-    }
-}
-
-/**
- * 月视图的 7 列网格。
- *
- * 末行不足 7 个时用 Spacer 补位：不补的话最后一行的格子会被 weight 拉伸，
- * 宽度与上面各行不一致（一行 5 个和一行 7 个看起来像两种组件）。
- */
-@Composable
-private fun MonthGrid(days: List<FitnessDayCell>, onSelect: (java.time.LocalDate) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
-        days.chunked(7).forEach { row ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.xxs)
-            ) {
-                row.forEach { cell ->
-                    DayColumn(
-                        cell = cell,
-                        onClick = { onSelect(cell.date) },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                repeat(7 - row.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
-    }
-}
-
-/**
- * 日历的一格。
- *
- * **圆形数字 + 上方星期 + 下方训练点**，与原版 `pages/train` 的 `.cal-day`
- * （68rpx 圆形、border-radius:50%）同一形态。
- *
- * 之前是圆角矩形块，整块像个表格单元格 —— 七列连排时视觉上"很表格"，
- * 这也是日历看起来笨重的主要原因。改成圆形后只有"哪几天练了"被强调，
- * 其余留白，节奏才对。
- *
- * 三态的区分靠**底色**而不是边框：
- * - 选中 = 实心模块色 + 反白数字
- * - 今天 = 模块色 10% 淡底
- * - 其余 = 无底
- * 之前用 1dp 边框圈七列，等于给每一天都描了个框，视觉噪音翻倍。
- */
-@Composable
-private fun DayColumn(cell: FitnessDayCell, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier
-            .clip(FitnessRadius.control.let { androidx.compose.foundation.shape.RoundedCornerShape(it) })
-            .clickable(onClick = onClick)
-            .padding(vertical = Spacing.xxs),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            cell.weekdayLabel,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+        CalendarWeekdayHeader(
+            labels = days.take(7).map { it.weekdayLabel },
+            horizontalGap = Spacing.xxs
         )
-        Spacer(Modifier.height(Spacing.xxs))
-        // 圆形数字盘
-        Box(
-            modifier = Modifier
-                .size(FitnessSize.dayCell)
-                .clip(CircleShape)
-                .background(
-                    when {
-                        cell.isSelected -> ModuleFitness
-                        cell.isToday -> ModuleFitness.copy(alpha = 0.10f)
-                        else -> androidx.compose.ui.graphics.Color.Transparent
-                    }
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                cell.dayOfMonth.toString(),
-                style = FitnessNumerals.metric,
-                fontWeight = if (cell.isToday || cell.isSelected) FontWeight.Bold else FontWeight.Normal,
-                color = if (cell.isSelected) {
-                    MaterialTheme.colorScheme.onPrimary
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                }
-            )
-        }
-        Spacer(Modifier.height(Spacing.xxs))
-        // 训练标记点：没练时占位但透明，保证每格高度一致
-        Box(
-            Modifier
-                .size(Spacing.xxs)
-                .clip(CircleShape)
-                .background(
-                    when {
-                        // 选中态的圆点**不能**用 onPrimary：深色主题下它是近黑色，
-                        // 落在卡片的深灰底上等于隐形（截图上表现为一个看不见的黑点）。
-                        // 选中时圆在模块色实心圆**外部**的卡底上，所以恒用模块色。
-                        cell.trained -> ModuleFitness
-                        else -> androidx.compose.ui.graphics.Color.Transparent
-                    }
+        CalendarDayGrid(
+            days = days.map { day ->
+                CalendarDayVisual(
+                    date = day.date,
+                    isSelected = day.isSelected,
+                    isToday = day.isToday,
+                    markers = if (day.trained) listOf(ModuleFitness) else emptyList()
                 )
+            },
+            style = CalendarGridStyle(
+                horizontalGap = Spacing.xxs,
+                verticalGap = Spacing.xxs,
+                selectionColor = fitnessTint(),
+                dayTextStyle = FitnessNumerals.metric,
+                cornerRadius = FitnessRadius.control,
+                markerSize = Spacing.xxs,
+                markerGap = 0.dp,
+                markerBottomPadding = Spacing.xxs
+            ),
+            onSelectDate = onSelect
         )
     }
 }

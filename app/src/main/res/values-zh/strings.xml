@@ -2256,6 +2256,7 @@
   <string name="fitness_back">返回</string>
   <string name="fitness_finish">结束训练</string>
   <string name="fitness_finish_confirm">结束后不能再加组，确定结束？</string>
+  <string name="fitness_finish_failed">结束训练失败，请重试。</string>
   <string name="fitness_add_exercise">加动作</string>
   <string name="fitness_favorite_toggle">收藏</string>
   <string name="fitness_rpe_easy">轻松</string>
@@ -2366,6 +2367,8 @@
   <string name="fitness_report_sets">组</string>
   <string name="fitness_report_exercises">动作</string>
   <string name="fitness_report_minutes">分钟</string>
+  <string name="fitness_report_no_sets_title">本次没有完成组</string>
+  <string name="fitness_report_no_sets_hint">目前还没有可用于复盘的数据。下次训练完成至少一组后，这里就会显示动作表现与历史对比。</string>
   <string name="fitness_report_no_previous">这是同类训练的第一条记录，下次就能对比了</string>
   <string name="fitness_report_pr">今日最佳</string>
   <string name="fitness_report_sets_detail">%1$d 组 · %2$d 次</string>
@@ -2478,6 +2481,7 @@
   <string name="fitness_weight_target_label">目标体重 (kg)</string>
   <string name="fitness_cal_month">月</string>
   <string name="fitness_cal_week">周</string>
+  <string name="fitness_cal_title">训练日历</string>
   <string name="fitness_weight_basis">按 %1$s kg 估算起始重量</string>
   <string name="fitness_weight_experienced">有半年以上系统训练</string>
   <string name="fitness_library_title">动作库</string>

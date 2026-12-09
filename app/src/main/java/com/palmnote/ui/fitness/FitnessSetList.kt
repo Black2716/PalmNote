@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -135,12 +136,11 @@ private fun HeadCell(text: String, modifier: Modifier = Modifier) {
 private val headRowHeight = 32.dp
 
 /**
- * 序号列宽。
- *
- * 原版 `.c-idx` 56rpx = **28dp**（2026-12-06 复核 session/index.wxss 原文）。
- * 表头「组」和数据行必须共用本常量，否则两者会错位。
+ * 序号触摸列宽。
+ * 原版视觉列宽 28dp；这里扩到与完成按钮相同的 44dp 触摸宽度，组号仍居中显示。
+ * 表头「组」和数据行共用本常量，保证两侧列对齐。
  */
-private val indexColWidth = 28.dp
+private val indexColWidth = FitnessSize.doneTouch
 
 /**
  * 组行上的五个动作，打包成一个参数。
@@ -187,7 +187,7 @@ internal fun AddSetRow(editable: Boolean, onAdd: () -> Unit) {
 /**
  * 「+ 加一组」行高。原版 `.add-set { height: 80rpx }` = 40dp（wxss:275）。
  */
-private val addSetRowHeight = 40.dp
+private val addSetRowHeight = 44.dp
 
 /**
  * 删除某一组的确认框。
@@ -257,16 +257,19 @@ private fun TimedValueCell(
 }
 @Composable
 private fun SetIndexCell(index: Int, dim: Float, editable: Boolean, onRequestDelete: () -> Unit) {
-    Text(
-        // 原版 .c-idx 里是裸序号（1/2/3），不是「第 N 组」。
-        // 裸数字在窄列里对齐更整齐，也不会因为有中文「第」「组」而撑宽列。
-        index.toString(),
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = dim),
+    Box(
         modifier = Modifier
             .width(indexColWidth)
-            .clickable(enabled = editable, onClick = onRequestDelete)
-    )
+            .height(FitnessSize.setRow)
+            .clickable(enabled = editable, onClick = onRequestDelete),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            index.toString(),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = dim)
+        )
+    }
 }
 @Composable
 internal fun SetRow(
@@ -373,6 +376,7 @@ private fun RpeChips(current: String, editable: Boolean, onPick: (String) -> Uni
 private fun RpeChip(label: String, selected: Boolean, editable: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
+            .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
             .clip(MaterialTheme.shapes.small)
             .background(
                 if (selected) ModuleFitness.copy(alpha = 0.16f)

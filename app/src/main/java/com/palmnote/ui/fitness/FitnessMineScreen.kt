@@ -21,12 +21,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.EventNote
-import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.MonitorWeight
 import androidx.compose.material.icons.outlined.PrivacyTip
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.ViewList
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -79,13 +77,7 @@ fun FitnessMineScreen(
     Scaffold(
         topBar = {
             SecondaryTopAppBar(
-                title = {
-                    Text(
-                        stringResource(R.string.fitness_mine_title),
-                        fontWeight = FontWeight.Bold,
-                        color = ModuleFitness
-                    )
-                },
+                title = stringResource(R.string.fitness_mine_title),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -108,7 +100,6 @@ fun FitnessMineScreen(
         val groups = mineGroups(
             values = values,
             onOpenWeight = onOpenWeight,
-            onOpenStats = onOpenStats,
             onOpenLibrary = onOpenLibrary,
             onOpenPlans = onOpenPlans,
             onOpenProfile = onOpenProfile,
@@ -123,7 +114,7 @@ fun FitnessMineScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(Spacing.sm)
         ) {
-            // 训练天数看板（原版 pages/mine 的第一张卡）。整卡可点进统计页。
+            // 训练天数看板是统计页唯一入口，避免下面再放一个重复的统计菜单项。
             item { StatsBoard(stats = stats, onClick = onOpenStats) }
             items(groups) { group ->
                 MineCard(entries = group)
@@ -143,7 +134,6 @@ fun FitnessMineScreen(
 private fun mineGroups(
     values: MineRowValues,
     onOpenWeight: () -> Unit,
-    onOpenStats: () -> Unit,
     onOpenLibrary: () -> Unit,
     onOpenPlans: () -> Unit,
     onOpenProfile: () -> Unit,
@@ -174,12 +164,10 @@ private fun mineGroups(
     ),
     // 内容类
     listOf(
-        MineEntry(Icons.Outlined.Insights, stringResource(R.string.fitness_stats_title), onOpenStats),
         MineEntry(Icons.Outlined.ViewList, stringResource(R.string.fitness_library_title), onOpenLibrary)
     ),
     // 设置类
     listOf(
-        MineEntry(Icons.Outlined.Tune, stringResource(R.string.fitness_settings_title), onOpenProfile),
         MineEntry(Icons.Outlined.IosShare, stringResource(R.string.fitness_mine_export), onExport),
         MineEntry(Icons.Outlined.PrivacyTip, stringResource(R.string.fitness_mine_privacy), onOpenPrivacy)
     )
@@ -274,6 +262,12 @@ private fun StatsBoard(stats: MineStatsUiState, onClick: () -> Unit) {
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         tint = ModuleFitness.copy(alpha = 0.06f)
     ) {
+        Text(
+            stringResource(R.string.fitness_stats_title),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold
+        )
+        Spacer(Modifier.height(Spacing.xs))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Row(
                 modifier = Modifier.weight(1f),

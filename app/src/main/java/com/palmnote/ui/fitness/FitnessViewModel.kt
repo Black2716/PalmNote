@@ -71,7 +71,6 @@ data class FitnessUiState(
     val selectedDay: LocalDate = LocalDate.now(),
     val isToday: Boolean = true,
     val monthLabel: String = "",
-    val isCurrentWeek: Boolean = true,
     val activeSession: FitnessSessionSummary? = null,
     val daySessions: List<FitnessSessionSummary> = emptyList(),
     /**
@@ -287,7 +286,6 @@ class FitnessViewModel @Inject constructor(
 
         val today = LocalDate.now()
         val monday = day.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-        val currentMonday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
         // 周模式：7 天；月模式：整月，并向前对齐到周一、向后补齐整行，
         // 否则月历每一行都会错位（第一行从周三开始、最后一行缺格）。
@@ -320,7 +318,6 @@ class FitnessViewModel @Inject constructor(
             // 而用户在 12 月里选的是 12 月的日子（真机截图 529 实测到）。
             // 平局时取选中日所在月 —— 用户刚点的就是那一天。
             monthLabel = "%d 月".format(dominantMonth(days, day)),
-            isCurrentWeek = monday == currentMonday,
             activeSession = active,
             daySessions = sessions.filter { it.dateEpochDay == day.toEpochDay() },
             sessionLines = sessions
@@ -375,6 +372,14 @@ class FitnessViewModel @Inject constructor(
 
     fun moveWeek(offsetWeeks: Int) {
         selectedDay.value = selectedDay.value.plusWeeks(offsetWeeks.toLong())
+    }
+
+    /** 日历左右滑动：周视图按周移动，月视图按月移动。 */
+    fun moveCalendarPeriod(offset: Int) {
+        selectedDay.value = when (calMode.value) {
+            CalMode.WEEK -> selectedDay.value.plusWeeks(offset.toLong())
+            CalMode.MONTH -> selectedDay.value.plusMonths(offset.toLong())
+        }
     }
 
     /** 回到今天。 */

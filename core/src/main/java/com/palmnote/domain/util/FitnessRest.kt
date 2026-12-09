@@ -89,6 +89,15 @@ object FitnessRest {
     fun clamp(sec: Int): Int = sec.coerceIn(MIN_REST_SEC, MAX_REST_SEC)
 
     /**
+     * 调整当前剩余休息秒数。剩余不超过 5 秒时直接结束；否则限制在 10 分钟内。
+     * 返回 0 表示倒计时应当结束。
+     */
+    fun adjustRemainingSec(currentRemainingSec: Int, deltaSec: Int): Int {
+        val adjusted = currentRemainingSec.toLong() + deltaSec
+        return if (adjusted <= 5L) 0 else adjusted.coerceAtMost(MAX_REST_SEC.toLong()).toInt()
+    }
+
+    /**
      * 完成一组之后应当起多长的倒计时。
      *
      * 抽成纯函数（而不是留在 ViewModel 里）的原因：这条分支只由

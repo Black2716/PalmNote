@@ -1,6 +1,7 @@
 package com.palmnote.ui.fitness
 
 import com.palmnote.ui.components.ModuleCard
+import com.palmnote.ui.components.ModuleEmptyState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,13 +17,15 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.palmnote.app.R
@@ -76,6 +80,8 @@ fun FitnessSessionScreen(
     viewModel: FitnessSessionViewModel = hiltViewModel()
 ) {
     val ui by viewModel.state.collectAsStateWithLifecycle()
+    val isFinishing by viewModel.isFinishing.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
     val imageLoader = FitnessImageLoaderHolder.loaderOrNull
     // 封面 URL 由仓储算（纯字符串拼接，无 IO），交给 Coil 按需加载与缓存。
     // **不再有"整页唯一的媒体状态"** —— 那个设计导致所有动作卡渲染同一个视频。
@@ -84,22 +90,22 @@ fun FitnessSessionScreen(
     var editing by remember { mutableStateOf<SetEditTarget?>(null) }
     var showPicker by remember { mutableStateOf(false) }
     var confirmFinish by remember { mutableStateOf(false) }
-    LaunchedEffect(sessionId) { viewModel.setSession(sessionId) }
+    SessionLoadEffect(sessionId, viewModel)
+    FinishFailureEffect(viewModel, snackbarHostState)
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             SessionTopBar(
                 title = ui.session?.title.orEmpty(),
                 elapsedText = ui.elapsedText,
                 isActive = ui.isActive,
                 onBack = onBack,
-                onFinish = { confirmFinish = true }
+                onFinish = { confirmFinish = true },
+                onAddExercise = { showPicker = true }
             )
         },
-        containerColor = MaterialTheme.colorScheme.background,
-        floatingActionButton = {
-            if (ui.isActive) AddExerciseFab(onClick = { showPicker = true })
-        }
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         SessionBody(
             ui = ui,
@@ -115,6 +121,7 @@ fun FitnessSessionScreen(
     SessionDialogs(
         editing = editing,
         confirmFinish = confirmFinish,
+        isFinishing = isFinishing,
         picker = PickerCallbacks(
             visible = showPicker,
             favorites = favorites,
@@ -125,15 +132,34 @@ fun FitnessSessionScreen(
         onDismissEdit = { editing = null },
         onConfirmEdit = { t, w, r, s -> viewModel.updateSetValues(t.set, w, r, s); editing = null },
 
-        onDismissFinish = { confirmFinish = false },
+        onDismissFinish = { if (!isFinishing) confirmFinish = false },
         onConfirmFinish = {
-            confirmFinish = false
             val finishedId = ui.session?.id ?: -1L
             viewModel.finish { if (finishedId > 0) onFinished(finishedId) else onBack() }
         }
     )
 }
 
+
+@Composable
+private fun SessionLoadEffect(sessionId: Long, viewModel: FitnessSessionViewModel) {
+    LaunchedEffect(sessionId) { viewModel.setSession(sessionId) }
+}
+
+@Composable
+private fun FinishFailureEffect(
+    viewModel: FitnessSessionViewModel,
+    snackbarHostState: SnackbarHostState
+) {
+    val failed by viewModel.finishError.collectAsStateWithLifecycle()
+    val message = stringResource(R.string.fitness_finish_failed)
+    LaunchedEffect(failed) {
+        if (failed) {
+            snackbarHostState.showSnackbar(message)
+            viewModel.consumeFinishError()
+        }
+    }
+}
 
 /**
  * 训练页顶栏：标题（空标题回落到「健身」）+ 计时/时长副标题 + 右侧结束按钮。
@@ -145,16 +171,17 @@ private fun SessionTopBar(
     elapsedText: String,
     isActive: Boolean,
     onBack: () -> Unit,
-    onFinish: () -> Unit
+    onFinish: () -> Unit,
+    onAddExercise: () -> Unit
 ) {
     SecondaryTopAppBar(
         title = {
             Column {
                 Text(
                     title.ifBlank { stringResource(R.string.fitness_title) },
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = ModuleFitness,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -172,6 +199,9 @@ private fun SessionTopBar(
         },
         actions = {
             if (isActive) {
+                IconButton(onClick = onAddExercise) {
+                    Icon(Icons.Filled.Add, stringResource(R.string.fitness_add_exercise))
+                }
                 TextButton(onClick = onFinish) {
                     Text(stringResource(R.string.fitness_finish), color = ModuleFitness)
                 }
@@ -258,6 +288,7 @@ private data class PickerCallbacks(
 private fun SessionDialogs(
     editing: SetEditTarget?,
     confirmFinish: Boolean,
+    isFinishing: Boolean,
     picker: PickerCallbacks,
     onDismissEdit: () -> Unit,
     onConfirmEdit: (SetEditTarget, Float, Int, Int) -> Unit,
@@ -281,35 +312,22 @@ private fun SessionDialogs(
     }
     if (confirmFinish) {
         AlertDialog(
-            onDismissRequest = onDismissFinish,
+            onDismissRequest = { if (!isFinishing) onDismissFinish() },
             title = { Text(stringResource(R.string.fitness_finish)) },
             text = { Text(stringResource(R.string.fitness_finish_confirm)) },
             confirmButton = {
-                TextButton(onClick = onConfirmFinish) {
+                TextButton(onClick = onConfirmFinish, enabled = !isFinishing) {
                     Text(stringResource(R.string.fitness_finish), color = ModuleFitness)
                 }
             },
             dismissButton = {
-                TextButton(onClick = onDismissFinish) {
+                TextButton(onClick = onDismissFinish, enabled = !isFinishing) {
                     Text(stringResource(R.string.fitness_cancel))
                 }
             }
         )
     }
 }
-
-/** 训练中的「加动作」浮动按钮。抽成独立组件以守住外壳的函数长度阈值。 */
-@Composable
-private fun AddExerciseFab(onClick: () -> Unit) {
-    ExtendedFloatingActionButton(
-        onClick = onClick,
-        containerColor = ModuleFitness,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
-        icon = { Icon(Icons.Filled.Add, null) },
-        text = { Text(stringResource(R.string.fitness_add_exercise)) }
-    )
-}
-
 
 /** 训练页的滚动内容：进度卡 + 动作卡列表（或空态）。从外壳里拆出以守住函数长度阈值。 */
 @Composable
@@ -326,8 +344,7 @@ private fun SessionContent(
         modifier = modifier,
         contentPadding = PaddingValues(
             start = Spacing.md, end = Spacing.md,
-            // 底部留出 FAB 的净空：见 FitnessSize.fabClearance 的算账注释。
-            top = Spacing.xs, bottom = FitnessSize.fabClearance
+            top = Spacing.xs, bottom = Spacing.lg
         ),
         verticalArrangement = Arrangement.spacedBy(Spacing.xs)
     ) {
@@ -357,17 +374,13 @@ private fun SessionContent(
 
 @Composable
 private fun SessionEmptyCard() {
-    ModuleCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            stringResource(R.string.fitness_session_empty),
-            style = MaterialTheme.typography.bodyMedium
-        )
-        Text(
-            stringResource(R.string.fitness_session_empty_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
+    ModuleEmptyState(
+        icon = Icons.Outlined.FitnessCenter,
+        title = stringResource(R.string.fitness_session_empty),
+        hint = stringResource(R.string.fitness_session_empty_hint),
+        modifier = Modifier.fillMaxWidth(),
+        accent = ModuleFitness
+    )
 }
 
 /** 顶部进度：完成组数比例 + 累计容量。进度用一条细横条，不用环形。 */
@@ -435,20 +448,76 @@ private data class SetEditTarget(val set: FitnessSet, val field: SetField) {
     fun initialText(): String = when (field) {
         SetField.WEIGHT -> if (set.weightKg > 0f) formatWeight(set.weightKg) else ""
         SetField.REPS -> if (set.reps > 0) set.reps.toString() else ""
-        SetField.DURATION -> if (set.durationSec > 0) set.durationSec.toString() else ""
+        SetField.DURATION -> durationInputText(set.part, set.durationSec)
     }
 
     /** 弹窗标题与输入框标签共用的字段名。 */
     @Composable
-    fun fieldLabel(): String = stringResource(
-        when (field) {
-            SetField.WEIGHT -> R.string.fitness_weight
-            SetField.REPS -> R.string.fitness_reps
-            SetField.DURATION -> R.string.fitness_duration
-        }
-    )
+    fun fieldLabel(): String = if (
+        field == SetField.DURATION && FitnessPart.fromKey(set.part) == FitnessPart.CARDIO
+    ) {
+        "${stringResource(R.string.fitness_duration_column)} (${stringResource(R.string.fitness_minutes_unit)})"
+    } else {
+        stringResource(
+            when (field) {
+                SetField.WEIGHT -> R.string.fitness_weight
+                SetField.REPS -> R.string.fitness_reps
+                SetField.DURATION -> R.string.fitness_duration
+            }
+        )
+    }
 }
 
+
+/** 只允许重量包含一个小数点；次数与时长必须是整数。 */
+internal fun sanitizeSetEditText(
+    field: SetField,
+    input: String,
+    part: FitnessPart? = null
+): String {
+    val allowsDecimal = field == SetField.WEIGHT ||
+        (field == SetField.DURATION && part == FitnessPart.CARDIO)
+    if (!allowsDecimal) return input.filter(Char::isDigit)
+    var decimalSeen = false
+    return buildString {
+        input.forEach { character ->
+            when {
+                character.isDigit() -> append(character)
+                character == '.' && !decimalSeen -> {
+                    append(character)
+                    decimalSeen = true
+                }
+            }
+        }
+    }
+}
+
+/** 空值表示清空当前组；非法格式或超出数值范围时返回 null，阻止误存为 0。 */
+internal fun parseSetEditValue(
+    field: SetField,
+    text: String,
+    part: FitnessPart? = null
+): Float? {
+    if (text.isBlank()) return 0f
+    return when {
+        field == SetField.WEIGHT -> text.toFloatOrNull()?.takeIf { it.isFinite() && it >= 0f }
+        field == SetField.DURATION && part == FitnessPart.CARDIO ->
+            text.toFloatOrNull()?.takeIf { it.isFinite() && it >= 0f && it <= Int.MAX_VALUE / 60f }
+                ?.let { (it * 60f).roundToInt().toFloat() }
+        field == SetField.REPS || field == SetField.DURATION -> text.toIntOrNull()
+            ?.takeIf { it >= 0 }
+            ?.toFloat()
+        else -> null
+    }
+}
+
+/** 有氧按分钟编辑并与列表展示单位一致；其他计时动作仍按秒编辑。 */
+internal fun durationInputText(partKey: String, durationSec: Int): String {
+    if (durationSec <= 0) return ""
+    if (FitnessPart.fromKey(partKey) != FitnessPart.CARDIO) return durationSec.toString()
+    val minutes = kotlin.math.round(durationSec / 60f * 10f) / 10f
+    return if (minutes % 1f == 0f) minutes.toInt().toString() else minutes.toString()
+}
 
 /** 单个数值的编辑弹窗：一次只改一格，与组行点哪改哪一致。 */
 @Composable
@@ -465,21 +534,37 @@ private fun SetValueDialog(
         text = {
             OutlinedTextField(
                 value = text,
-                onValueChange = { input -> text = input.filter { it.isDigit() || it == '.' } },
+                onValueChange = {
+                    input -> text = sanitizeSetEditText(target.field, input, target.set.part.let(FitnessPart::fromKey))
+                },
                 singleLine = true,
                 label = { Text(label) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = if (
+                        target.field == SetField.WEIGHT ||
+                        (target.field == SetField.DURATION && target.set.part.let(FitnessPart::fromKey) == FitnessPart.CARDIO)
+                    ) {
+                        KeyboardType.Decimal
+                    } else {
+                        KeyboardType.Number
+                    }
+                )
             )
         },
         confirmButton = {
-            TextButton(onClick = {
-                val value = text.toFloatOrNull() ?: 0f
-                onConfirm(
-                    if (target.field == SetField.WEIGHT) value else target.set.weightKg,
-                    if (target.field == SetField.REPS) value.toInt() else target.set.reps,
-                    if (target.field == SetField.DURATION) value.toInt() else target.set.durationSec
-                )
-            }) { Text(stringResource(R.string.fitness_save), color = ModuleFitness) }
+            val part = FitnessPart.fromKey(target.set.part)
+            val value = parseSetEditValue(target.field, text, part)
+            TextButton(
+                enabled = value != null,
+                onClick = {
+                    val parsed = value ?: return@TextButton
+                    onConfirm(
+                        if (target.field == SetField.WEIGHT) parsed else target.set.weightKg,
+                        if (target.field == SetField.REPS) parsed.toInt() else target.set.reps,
+                        if (target.field == SetField.DURATION) parsed.roundToInt() else target.set.durationSec
+                    )
+                }
+            ) { Text(stringResource(R.string.fitness_save), color = ModuleFitness) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.fitness_cancel)) }

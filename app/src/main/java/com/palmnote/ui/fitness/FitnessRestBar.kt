@@ -1,16 +1,14 @@
 package com.palmnote.ui.fitness
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -23,7 +21,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.palmnote.app.R
-import com.palmnote.domain.util.FitnessRest
 import com.palmnote.ui.theme.FitnessNumerals
 import com.palmnote.ui.theme.ModuleFitness
 import com.palmnote.ui.theme.Spacing
@@ -59,50 +56,87 @@ internal fun RestBar(
         modifier = modifier.fillMaxWidth(),
         color = ModuleFitness.copy(alpha = 0.10f),
         shape = MaterialTheme.shapes.medium,
-        // 1dp 描边是全模块既定的分隔语言，不是随手值：细于 1dp 在深色底上会消失。
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp, ModuleFitness.copy(alpha = 0.35f)
-        )
+        border = BorderStroke(1.dp, ModuleFitness.copy(alpha = 0.35f))
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    if (rest.isTransition) {
-                        stringResource(R.string.fitness_rest_transition, formatRestClock(rest.remainingSec))
-                    } else {
-                        stringResource(R.string.fitness_rest_remaining, formatRestClock(rest.remainingSec))
-                    },
-                    // 原版 .rest-time 64rpx = 32sp，是全页最大的字 ——
-                    // 倒计时是训练中唯一需要"扫一眼就读到"的信息，
-                    // 用 14sp 的 titleSmall 完全达不到这个作用。
-                    style = FitnessNumerals.clock,
-                    fontWeight = FontWeight.Bold,
-                    color = ModuleFitness
-                )
-                if (rest.exerciseName.isNotBlank()) {
-                    Text(
-                        rest.exerciseName,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+        BoxWithConstraints {
+            val compact = maxWidth < 420.dp
+            val contentModifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs)
+            if (compact) {
+                Column(modifier = contentModifier.fillMaxWidth()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RestTimerContent(rest, Modifier.weight(1f))
+                        RestActionButton(onClick = onSkip) {
+                            Text(stringResource(R.string.fitness_rest_skip), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RestActionButton(onClick = onSub) {
+                            Text(stringResource(R.string.fitness_rest_sub), color = ModuleFitness)
+                        }
+                        RestActionButton(onClick = onAdd) {
+                            Text(stringResource(R.string.fitness_rest_add), color = ModuleFitness)
+                        }
+                    }
                 }
-            }
-            TextButton(onClick = onSub) {
-                Text(stringResource(R.string.fitness_rest_sub), color = ModuleFitness)
-            }
-            TextButton(onClick = onAdd) {
-                Text(stringResource(R.string.fitness_rest_add), color = ModuleFitness)
-            }
-            TextButton(onClick = onSkip) {
-                Text(stringResource(R.string.fitness_rest_skip), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = contentModifier.fillMaxWidth()
+                ) {
+                    RestTimerContent(rest, Modifier.weight(1f))
+                    RestActionButton(onClick = onSub) {
+                        Text(stringResource(R.string.fitness_rest_sub), color = ModuleFitness)
+                    }
+                    RestActionButton(onClick = onAdd) {
+                        Text(stringResource(R.string.fitness_rest_add), color = ModuleFitness)
+                    }
+                    RestActionButton(onClick = onSkip) {
+                        Text(stringResource(R.string.fitness_rest_skip), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
         }
     }
+}
+
+@Composable
+private fun RestTimerContent(rest: RestUiState, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Text(
+            if (rest.isTransition) {
+                stringResource(R.string.fitness_rest_transition, formatRestClock(rest.remainingSec))
+            } else {
+                stringResource(R.string.fitness_rest_remaining, formatRestClock(rest.remainingSec))
+            },
+            style = FitnessNumerals.clock,
+            fontWeight = FontWeight.Bold,
+            color = ModuleFitness,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (rest.exerciseName.isNotBlank()) {
+            Text(
+                rest.exerciseName,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun RestActionButton(onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
+    TextButton(
+        onClick = onClick,
+        modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+        content = content
+    )
 }
 
 /** 剩余秒数 → m:ss。休息不会超过 10 分钟，不需要小时位。 */

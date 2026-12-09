@@ -22,6 +22,7 @@ data class PlanEditUiState(
     val templateId: Long = 0L,
     val name: String = "",
     val subtitle: String = "",
+    internal val originalTemplate: FitnessTemplate? = null,
     val items: List<FitnessPlanItem> = emptyList(),
     val isNew: Boolean = true,
     val ready: Boolean = false,
@@ -67,6 +68,7 @@ class FitnessPlanEditViewModel @Inject constructor(
                             templateId = it.id,
                             name = it.name,
                             subtitle = it.subtitle,
+                            originalTemplate = it,
                             items = FitnessPlans.decodeItems(it.itemsJson),
                             isNew = false,
                             ready = true
@@ -93,17 +95,13 @@ class FitnessPlanEditViewModel @Inject constructor(
     /** 载入要编辑的模板；0 = 新建。 */
     fun bind(id: Long) {
         if (templateId.value == id) return
-        templateId.value = id
         draft.value = PlanEditUiState()
+        templateId.value = id
     }
 
-    fun updateName(value: String) {
-        draft.value = draft.value.copy(name = value, dirty = true)
-    }
+    fun updateName(value: String) = editDraft { it.copy(name = value) }
 
-    fun updateSubtitle(value: String) {
-        draft.value = draft.value.copy(subtitle = value, dirty = true)
-    }
+    fun updateSubtitle(value: String) = editDraft { it.copy(subtitle = value) }
 
     /** 追加一个动作（默认 3 组 12 次；计时动作默认 3 组 45 秒）。 */
     fun addExercise(exerciseId: String) {
@@ -117,16 +115,15 @@ class FitnessPlanEditViewModel @Inject constructor(
             durationSec = if (meta.timed) 45 else 0,
             startWeightKg = 0f
         )
-        draft.value = draft.value.copy(items = draft.value.items + item, dirty = true)
+        editDraft { it.copy(items = it.items + item) }
     }
 
-    fun removeItem(index: Int) {
-        val current = draft.value.items
-        if (index !in current.indices) return
-        draft.value = draft.value.copy(
-            items = current.toMutableList().apply { removeAt(index) },
-            dirty = true
-        )
+    fun removeItem(index: Int) = editDraft { current ->
+        if (index !in current.items.indices) {
+            current
+        } else {
+            current.copy(items = current.items.toMutableList().apply { removeAt(index) })
+        }
     }
 
     fun updateSets(index: Int, sets: Int) = updateItem(index) { it.copy(sets = sets.coerceIn(1, 12)) }
@@ -136,39 +133,39 @@ class FitnessPlanEditViewModel @Inject constructor(
     fun updateSeconds(index: Int, sec: Int) =
         updateItem(index) { it.copy(durationSec = sec.coerceIn(0, 600)) }
 
-    private fun updateItem(index: Int, transform: (FitnessPlanItem) -> FitnessPlanItem) {
-        val current = draft.value.items
-        if (index !in current.indices) return
-        draft.value = draft.value.copy(
-            items = current.toMutableList().apply { this[index] = transform(this[index]) },
-            dirty = true
-        )
-    }
+    private fun updateItem(index: Int, transform: (FitnessPlanItem) -> FitnessPlanItem) =
+        editDraft { current ->
+            if (index !in current.items.indices) {
+                current
+            } else {
+                current.copy(
+                    items = current.items.toMutableList().apply { this[index] = transform(this[index]) }
+                )
+            }
+        }
 
     /**
-     * 保存草稿。
-     *
-     * 两个真源分开取：
-     * - **内容**来自 [state]（草稿与载入结果的合成）—— 用户没改过任何东西时
-     *   内容还在 loaded 里，读 draft 会拿到一份空计划；
-     * - **id** 来自 [templateId]（bind 时写入）—— draft 里的 templateId 恒为 0，
-     *   早期读它导致"编辑已有计划"变成"每次新建一条"。
+     * 首次修改从已载入模板初始化，而不是直接标记空草稿为 dirty；
+     * 否则只改一个字段就会隐藏模板里已有的动作与训练安排。
      */
+    private fun editDraft(transform: (PlanEditUiState) -> PlanEditUiState) {
+        val current = draft.value.takeIf { it.dirty } ?: state.value
+        if (!current.ready || current.templateId != templateId.value) return
+        val edited = transform(current)
+        if (edited != current) draft.value = edited.copy(dirty = true)
+    }
+
+    /** Update editable fields without clearing the schedule, source, or ordering metadata. */
     fun save(onSaved: () -> Unit) {
         val snapshot = state.value
-        if (!snapshot.canSave) return
-        val id = templateId.value
+        if (!snapshot.canSave || snapshot.templateId != templateId.value) return
+        val name = snapshot.name.trim()
+        val subtitle = snapshot.subtitle.trim()
+        val itemsJson = FitnessPlans.encodeItems(snapshot.items)
+        val template = snapshot.originalTemplate?.copy(name = name, subtitle = subtitle, itemsJson = itemsJson)
+            ?: FitnessTemplate(name = name, subtitle = subtitle, itemsJson = itemsJson)
         viewModelScope.launch {
-            repository.saveTemplate(
-                FitnessTemplate(
-                    id = id,
-                    name = snapshot.name.trim(),
-                    subtitle = snapshot.subtitle.trim(),
-                    weekday = 0,
-                    itemsJson = FitnessPlans.encodeItems(snapshot.items),
-                    builtIn = false
-                )
-            )
+            repository.saveTemplate(template)
             onSaved()
         }
     }

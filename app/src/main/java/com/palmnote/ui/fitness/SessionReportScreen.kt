@@ -72,13 +72,7 @@ fun SessionReportScreen(
     Scaffold(
         topBar = {
             SecondaryTopAppBar(
-                title = {
-                    Text(
-                        stringResource(R.string.fitness_report_title),
-                        fontWeight = FontWeight.Bold,
-                        color = ModuleFitness
-                    )
-                },
+                title = stringResource(R.string.fitness_report_title),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.fitness_back))
@@ -100,10 +94,35 @@ fun SessionReportScreen(
             if (ui.report?.personalRecords?.isNotEmpty() == true) {
                 item { PersonalRecordCard(ui) }
             }
+            if (ui.report?.summary?.doneSets == 0 && ui.rows.isEmpty()) {
+                item { NoCompletedSetsCard() }
+            }
             items(ui.rows, key = { "d_" + it.delta.exerciseId }) { row ->
                 DeltaRowCard(row)
             }
         }
+    }
+}
+
+/** Empty report state: explain why comparison rows are absent and how to get them next time. */
+@Composable
+private fun NoCompletedSetsCard() {
+    ModuleCard(
+        modifier = Modifier.fillMaxWidth(),
+        tint = ModuleFitness.copy(alpha = 0.08f)
+    ) {
+        Text(
+            stringResource(R.string.fitness_report_no_sets_title),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = ModuleFitness
+        )
+        Spacer(Modifier.height(Spacing.xxs))
+        Text(
+            stringResource(R.string.fitness_report_no_sets_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
