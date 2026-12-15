@@ -1,4 +1,4 @@
-# PalmNote 1.4.3 Fork Release 版本 APK 打包检查清单
+# PalmNote 正式版 Release APK 打包检查清单
 
 > v1.0 | 2026-08-16 | 每次打 Release 前逐项核对，确保产出的 APK 完整、可安装、可签名、无回归。
 >
