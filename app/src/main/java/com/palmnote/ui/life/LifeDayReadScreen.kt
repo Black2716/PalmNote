@@ -41,6 +41,8 @@ fun LifeDayReadScreen(
     vm: LifeDayReadViewModel = hiltViewModel()
 ) {
     val items by vm.items.collectAsStateWithLifecycle()
+    val itemsLoading by vm.itemsLoading.collectAsStateWithLifecycle()
+    val itemsError by vm.itemsError.collectAsStateWithLifecycle()
     val date = runCatching { LocalDate.parse(dateKey) }.getOrNull() ?: LocalDate.now()
     val label = stringResource(R.string.life_dayread_title, date.monthValue, date.dayOfMonth)
     val weekday = stringResource(weekdayShortRes(date.dayOfWeek))
@@ -87,13 +89,20 @@ fun LifeDayReadScreen(
         )
         Spacer(Modifier.height(Spacing.xs))
         Column(modifier = Modifier.padding(horizontal = Spacing.md)) {
-            val total = items.size
-            Text(
-                if (total == 0) stringResource(R.string.life_dayread_empty) else stringResource(R.string.life_dayread_count, total),
-                fontSize = TypeScale.bodyM, color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.height(Spacing.sm))
-            if (total == 0) {
+            if (itemsLoading) {
+                Box(Modifier.fillMaxWidth().padding(vertical = Spacing.xl), contentAlignment = Alignment.Center) {
+                    LifeReadLoadingState()
+                }
+            } else if (itemsError) {
+                LifeReadErrorState(onRetry = vm::retryItems)
+            } else {
+                val total = items.size
+                Text(
+                    if (total == 0) stringResource(R.string.life_dayread_empty) else stringResource(R.string.life_dayread_count, total),
+                    fontSize = TypeScale.bodyM, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(Spacing.sm))
+                if (total == 0) {
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                     shape = BigCardShape,
@@ -105,7 +114,7 @@ fun LifeDayReadScreen(
                         modifier = Modifier.padding(20.dp).fillMaxWidth(), textAlign = TextAlign.Center
                     )
                 }
-            } else {
+                } else {
                 items.forEach { row ->
                     val accent = runCatching { Color(android.graphics.Color.parseColor(row.color)) }.getOrNull() ?: ModuleLife
                     val done = row.status == "COMPLETED"
@@ -152,6 +161,7 @@ fun LifeDayReadScreen(
                         }
                     }
                 }
+            }
             }
             Spacer(Modifier.height(Spacing.md))
         }

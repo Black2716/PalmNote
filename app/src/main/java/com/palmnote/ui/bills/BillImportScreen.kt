@@ -318,6 +318,7 @@ fun BillImportScreen(
                     )
                     ImportStage.PARSING -> LoadingContent(stringResource(R.string.bill_import_parsing), onCancel = viewModel::cancelWork)
                     ImportStage.IMPORTING -> LoadingContent(stringResource(R.string.bill_import_importing), onCancel = viewModel::cancelWork)
+                    ImportStage.UNDOING -> LoadingContent(stringResource(R.string.bill_import_undo), onCancel = null)
                     // 加密 zip：内容区留空，由页面级的密码弹窗承载交互
                     ImportStage.PASSWORD -> {}
                     ImportStage.DONE -> DoneContent(
@@ -1825,7 +1826,7 @@ private fun ReviewCategorySheetHost(
         viewModel = viewModel,
         onDismiss = onDismiss,
         onSelected = { newCategory ->
-            viewModel.updateParsedBill(index, bill.copy(category = newCategory))
+            viewModel.updateParsedBill(index, bill.copy(category = newCategory, categoryResolved = true))
             onDismiss()
         }
     )
@@ -2074,13 +2075,8 @@ private fun FileBillList(
         items(indices, key = { it }) { index ->
             val bill = state.parsed[index]
             BillPreviewRow(
+                bill = bill,
                 selected = index in state.selectedIndices,
-                type = BillType.from(bill.type),
-                amountCents = bill.amount,
-                merchant = bill.merchant,
-                category = bill.category,
-                dateMillis = bill.date,
-                note = bill.note,
                 onToggle = { viewModel.toggleFileSelection(index) },
                 onEdit = { onEdit(index) }
             )
@@ -2397,23 +2393,19 @@ private fun reviewReasonLabel(reason: ReviewReason): String = stringResource(
  */
 @Composable
 private fun BillPreviewRow(
+    bill: ParsedBill,
     selected: Boolean,
-    type: BillType,
-    amountCents: Long?,
-    merchant: String,
-    category: String,
-    dateMillis: Long?,
-    note: String,
     onToggle: () -> Unit,
     onEdit: () -> Unit,
     isDuplicate: Boolean = false
 ) {
-    val context = LocalContext.current
-    val amountOk = amountCents != null && amountCents > 0
-    val merchantMissing = merchant.isBlank()
+    val amountOk = bill.amount > 0
+    val merchantMissing = bill.merchant.isBlank()
     val effectiveSelected = selected && amountOk
     // 待复核标记由已有字段派生（不新增数据列）：缺金额/缺日期=红，商户待确认/分类未识别=琥珀
-    val reviewReason = reviewReasonOf(amountCents, dateMillis, merchant, category)
+    val reviewReason = reviewReasonOf(
+        bill.amount, bill.date, bill.merchant, bill.category, bill.categoryResolved
+    )
     // 参考图：列表始终是纯白卡，选中态只用圆形勾表达（不加描边、不染底）
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -2429,118 +2421,163 @@ private fun BillPreviewRow(
                 .padding(start = 8.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // 圆形勾选标记（视觉 24dp 保持不变；触摸热区放大到 40dp，便于点按）
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .clickable(enabled = amountOk, role = Role.Checkbox, onClick = onToggle),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(24.dp)
-                        .clip(CircleShape)
-                        .background(if (effectiveSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
-                        .border(
-                            width = 1.5.dp,
-                            color = if (effectiveSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                            shape = CircleShape
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (effectiveSelected) {
-                        Icon(Icons.Filled.Check, null, tint = Color.White, modifier = Modifier.size(15.dp))
-                    }
-                }
-            }
+            BillPreviewSelection(effectiveSelected, amountOk, onToggle)
             Spacer(modifier = Modifier.width(4.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = when {
-                            merchantMissing && category.isNotBlank() && category != "其他" -> category
-                            merchantMissing -> stringResource(R.string.bill_import_unrecognized)
-                            else -> merchant
-                        },
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (merchantMissing) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                    if (merchantMissing) {
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Icon(
-                            Icons.Outlined.WarningAmber,
-                            contentDescription = stringResource(R.string.bill_import_unrecognized),
-                            modifier = Modifier.size(14.dp),
-                            tint = ExpenseRed
-                        )
-                    }
-                    if (isDuplicate) {
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Surface(
-                            color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.2f),
-                            shape = CircleShape
-                        ) {
-                            Text(
-                                stringResource(R.string.bill_import_duplicate_existing),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.tertiary,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(top = 2.dp)
-                ) {
-                    Text(
-                        text = dateMillis?.let { DateUtils.formatDisplayDate(context, it) }
-                            ?: stringResource(R.string.bill_import_unrecognized),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (dateMillis == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    if (category.isNotBlank() && category != "其他") {
-                        Text(" · ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(category, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                    }
-                }
-                // 待复核提示行：位于「日期 · 分类」下方
-                if (reviewReason != null) {
-                    Text(
-                        text = stringResource(R.string.bill_import_review_line, reviewReasonLabel(reviewReason)),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = reviewReasonColor(reviewReason),
-                        modifier = Modifier.padding(top = 2.dp)
-                    )
-                }
-                // 过滤 "/"、"-" 等无意义占位备注（微信账单常见）
-                if (!note.isBlank() && note != "/" && note != "-") {
-                    Text(
-                        note,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1
-                    )
-                }
-            }
+            BillPreviewDetails(
+                bill = bill,
+                merchantMissing = merchantMissing,
+                reviewReason = reviewReason,
+                isDuplicate = isDuplicate,
+                modifier = Modifier.weight(1f)
+            )
             Spacer(modifier = Modifier.width(4.dp))
-            // 参考图：金额不带 ± 号，仅用红/绿表达收支
+            BillPreviewAmount(bill = bill, amountOk = amountOk)
+        }
+    }
+}
+
+/** 文件账单行的 40dp 勾选区；视觉圆点保持 24dp。 */
+@Composable
+private fun BillPreviewSelection(selected: Boolean, enabled: Boolean, onToggle: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .clickable(enabled = enabled, role = Role.Checkbox, onClick = onToggle),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(24.dp)
+                .clip(CircleShape)
+                .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                .border(
+                    width = 1.5.dp,
+                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                    shape = CircleShape
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            if (selected) Icon(Icons.Filled.Check, null, tint = Color.White, modifier = Modifier.size(15.dp))
+        }
+    }
+}
+
+@Composable
+private fun BillPreviewDetails(
+    bill: ParsedBill,
+    merchantMissing: Boolean,
+    reviewReason: ReviewReason?,
+    isDuplicate: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier) {
+        BillPreviewMerchantLine(bill, merchantMissing, isDuplicate)
+        BillPreviewDateAndCategory(bill)
+        if (reviewReason != null) {
             Text(
-                text = if (amountOk) CurrencyUtils.formatCurrency(context, amountCents!!.toMoney()) else "--",
-                fontWeight = FontWeight.Bold,
-                color = when {
-                    !amountOk -> MaterialTheme.colorScheme.error
-                    type == BillType.INCOME -> IncomeGreen
-                    else -> ExpenseRed
-                },
-                style = MaterialTheme.typography.titleSmall
+                text = stringResource(R.string.bill_import_review_line, reviewReasonLabel(reviewReason)),
+                style = MaterialTheme.typography.labelSmall,
+                color = reviewReasonColor(reviewReason),
+                modifier = Modifier.padding(top = 2.dp)
+            )
+        }
+        BillPreviewNote(bill.note)
+    }
+}
+
+@Composable
+private fun BillPreviewMerchantLine(bill: ParsedBill, merchantMissing: Boolean, isDuplicate: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = when {
+                merchantMissing && bill.category.isNotBlank() && bill.category != "其他" -> bill.category
+                merchantMissing -> stringResource(R.string.bill_import_unrecognized)
+                else -> bill.merchant
+            },
+            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (merchantMissing) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            modifier = Modifier.weight(1f, fill = false)
+        )
+        if (merchantMissing) {
+            Spacer(modifier = Modifier.width(4.dp))
+            Icon(
+                Icons.Outlined.WarningAmber,
+                contentDescription = stringResource(R.string.bill_import_unrecognized),
+                modifier = Modifier.size(14.dp),
+                tint = ExpenseRed
+            )
+        }
+        if (isDuplicate) {
+            Spacer(modifier = Modifier.width(4.dp))
+            Surface(
+                color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.2f),
+                shape = CircleShape
+            ) {
+                Text(
+                    stringResource(R.string.bill_import_duplicate_existing),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BillPreviewDateAndCategory(bill: ParsedBill) {
+    val context = LocalContext.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(top = 2.dp)
+    ) {
+        Text(
+            text = DateUtils.formatDisplayDate(context, bill.date),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (bill.category.isNotBlank() && bill.category != "其他") {
+            Text(" · ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                bill.category,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
             )
         }
     }
+}
+
+@Composable
+private fun BillPreviewNote(note: String) {
+    // 过滤 "/"、"-" 等无意义占位备注（微信账单常见）
+    if (note.isNotBlank() && note != "/" && note != "-") {
+        Text(
+            note,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun BillPreviewAmount(bill: ParsedBill, amountOk: Boolean) {
+    val context = LocalContext.current
+    // 参考图：金额不带 ± 号，仅用红/绿表达收支
+    Text(
+        text = if (amountOk) CurrencyUtils.formatCurrency(context, bill.amount.toMoney()) else "--",
+        fontWeight = FontWeight.Bold,
+        color = when {
+            !amountOk -> MaterialTheme.colorScheme.error
+            BillType.from(bill.type) == BillType.INCOME -> IncomeGreen
+            else -> ExpenseRed
+        },
+        style = MaterialTheme.typography.titleSmall
+    )
 }
 
 /** 底部面板通用头部：标题 + 关闭按钮（编辑面板与教程面板共用，保证两个面板头部完全一致） */

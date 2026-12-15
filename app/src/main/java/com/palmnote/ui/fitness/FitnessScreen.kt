@@ -261,14 +261,12 @@ private fun PlansHeader(
  * （与同列表的 PlanRow 一致），实际卡高约 12 + 两行文字 + 12 ≈ 63dp；整卡可点，触摸目标 > 48dp。
  * 不为了对齐 54dp 单独改内边距 —— 那会让这张卡和下面的计划卡高度语言不一致。
  *
- * 副标题在「已定制过」时取 [FitnessPlans.splitSpecSummary]：原版是
- * `getSplitSpec(storage.getPlanPrefs().weekdays.length).summary`（如「每周 3 练 · 拉 / 推 / 腿」），
- * 那张 7 分支表已逐条移植到 [FitnessPlans]（见其 KDoc 引的 `getSplitSpec` 原文）。
- * 差异：原版按**问卷里选的训练日数**，本模块没有 planPrefs，用**已生成的计划数**代替 ——
- * 两者在「向导按 N 天生成」时相等；若用户事后手动增删计划，数字会偏。这一点**未能完全对齐**。
+ * 副标题只展示当前仍存在的向导生成计划数量。
+ * 不再从剩余计划数反推训练频次或分化，避免用户删除某份计划后看到失真的周安排；
+ * 也不擅自恢复已删除计划。问卷偏好仍由向导自己读取和保存，计划首页只呈现当前真实列表。
  */
 @Composable
-private fun CustomPlanCard(generatedPlanCount: Int, onClick: () -> Unit) {
+internal fun CustomPlanCard(generatedPlanCount: Int, onClick: () -> Unit) {
     val customised = generatedPlanCount > 0
     ModuleCard(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -288,11 +286,8 @@ private fun CustomPlanCard(generatedPlanCount: Int, onClick: () -> Unit) {
                 )
                 Text(
                     if (customised) {
-                        // 原版 `pages/templates/index.js`：`planSummary: storage.isAssessed()
-                        //   ? getSplitSpec(storage.getPlanPrefs().weekdays.length).summary : ''`
-                        // —— 已定制时副标题就是分化说明（如「每周 3 练 · 拉 / 推 / 腿」）。
-                        // 本模块以「已生成的计划数」充当那个 dayCount。
-                        FitnessPlans.splitSpecSummary(generatedPlanCount)
+                        stringResource(R.string.fitness_mine_plans) + " · " +
+                            stringResource(R.string.fitness_mine_plan_count, generatedPlanCount)
                     } else {
                         stringResource(R.string.fitness_plan_custom_hint)
                     },

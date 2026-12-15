@@ -12,6 +12,7 @@ import com.palmnote.data.db.entity.AccountBook
 import com.palmnote.data.db.entity.CategoryConfig
 import com.palmnote.data.db.entity.Wallet
 import com.palmnote.data.repository.BillRepositoryImpl
+import com.palmnote.domain.repository.BillRepository
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -90,9 +91,12 @@ class BillImportViewModelImportTest {
         db.close()
     }
 
-    private fun newViewModel(wallets: MutableStateFlow<List<Wallet>>) = BillImportViewModel(
+    private fun newViewModel(
+        wallets: MutableStateFlow<List<Wallet>>,
+        repository: BillRepository = repo
+    ) = BillImportViewModel(
         ctx,
-        repo,
+        repository,
         wallets,
         MutableStateFlow<List<CategoryConfig>>(emptyList()),
         MutableStateFlow<List<AccountBook>>(emptyList()),
@@ -289,5 +293,64 @@ class BillImportViewModelImportTest {
         vm.reset()
 
         assertTrue(vm.state.value.importedBillIds.isEmpty())
+    }
+
+    @Test
+    fun `选择具体分类后公开复核状态会清除分类未识别原因`() {
+        val bytes = wechatCsv("2026-07-20 12:30:00,商户消费,未知商户,,支出,45.00,微信支付,已支付,TX-CATEGORY")
+        vm.parseFile(fileContext(bytes), Uri.parse("content://t/category.csv"), "category.csv")
+        settle { vm.state.value.stage == ImportStage.PREVIEW }
+
+        val unresolved = vm.state.value.parsed.single().copy(category = "其他", categoryResolved = false)
+        vm.updateParsedBill(0, unresolved.copy(category = "餐饮"))
+
+        val edited = vm.state.value.parsed.single()
+        assertEquals("餐饮", edited.category)
+        assertTrue(edited.categoryResolved)
+        assertNull(reviewReasonOf(edited.amount, edited.date, edited.merchant, edited.category, edited.categoryResolved))
+    }
+
+    @Test
+    fun `撤销批次部分失败时保留未完成行并可通过公开入口重试`() {
+        val bytes = wechatCsv(
+            "2026-07-20 12:30:00,商户消费,美团,,支出,45.00,微信支付,已支付,TX-UNDO-PART-A",
+            "2026-07-21 12:30:00,商户消费,地铁,,支出,12.00,微信支付,已支付,TX-UNDO-PART-B"
+        )
+        var failedIdToThrow: Long? = null
+        var failNextDelete = false
+        // 用委托 fake 保留真实删除逻辑，只让第一次删除目标行失败；
+        // 这样重试路径直接调用真实仓储，不依赖 MockK suspend spy 的 callOriginal。
+        val repository = object : BillRepository by repo {
+            override suspend fun deleteBill(id: Long) {
+                if (id == failedIdToThrow && failNextDelete) {
+                    failNextDelete = false
+                    error("transient undo failure")
+                }
+                repo.deleteBill(id)
+            }
+        }
+        val partialVm = newViewModel(
+            MutableStateFlow(listOf(runBlocking { db.walletDao().getWalletById(walletId)!! })),
+            repository
+        )
+        partialVm.parseFile(fileContext(bytes), Uri.parse("content://t/undo-partial.csv"), "undo-partial.csv")
+        settle { partialVm.state.value.stage == ImportStage.PREVIEW }
+        partialVm.importSelected()
+        settle { partialVm.state.value.stage == ImportStage.DONE }
+
+        val ids = partialVm.state.value.importedBillIds
+        val failedId = ids.last()
+        failedIdToThrow = failedId
+        failNextDelete = true
+        partialVm.undoImport()
+        settle { partialVm.state.value.stage == ImportStage.DONE && partialVm.state.value.actionMessage != null }
+
+        assertEquals(listOf(failedId), partialVm.state.value.importedBillIds)
+        assertEquals(1, partialVm.state.value.importCount)
+        assertEquals(1, billsNow().size)
+
+        partialVm.undoImport()
+        settle { partialVm.state.value.stage == ImportStage.DONE && partialVm.state.value.importedBillIds.isEmpty() }
+        assertEquals(0, billsNow().size)
     }
 }

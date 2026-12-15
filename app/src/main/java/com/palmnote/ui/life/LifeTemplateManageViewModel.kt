@@ -10,8 +10,11 @@ import com.palmnote.domain.model.FieldConfig
 import com.palmnote.domain.repository.LifeTemplateRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -60,8 +63,8 @@ class LifeTemplateManageViewModel @Inject constructor(
         val closedCount: Int get() = rows.count { it.isHidden }
     }
 
-    val groups: StateFlow<List<TemplateGroup>> =
-        combine(
+    private val retry = MutableStateFlow(0L)
+    private val groupsReadState = combine(
             templateRepo.getAllTemplates(),
             itemDao.getItemCountsByTemplate(LIFE_DEMO_META),
             itemDao.getLastLogByTemplate(LIFE_DEMO_META)
@@ -79,8 +82,24 @@ class LifeTemplateManageViewModel @Inject constructor(
                         }
                     )
                 }
-        }.catchLife("templateManage.groups", emptyList())
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        }.asLifeReadState(retry)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LifeReadState.loading<List<TemplateGroup>>())
+
+    val groups: StateFlow<List<TemplateGroup>> = groupsReadState
+        .mapNotNull { it.value }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val groupsLoading: StateFlow<Boolean> = groupsReadState
+        .map { it.isLoading }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    val groupsError: StateFlow<Boolean> = groupsReadState
+        .map { it.hasError }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun retryGroups() {
+        retry.requestLifeRetry()
+    }
 
     /** 关闭 / 开启（硬开关）。零数据风险：不删记录、不动布局配置。 */
     fun setHidden(id: Long, hidden: Boolean) {

@@ -3,7 +3,9 @@ package com.palmnote.ui.fitness
 import com.palmnote.ui.components.ModuleCard
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -23,19 +25,26 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.EventNote
 import androidx.compose.material.icons.outlined.IosShare
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.MonitorWeight
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.ViewList
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -43,13 +52,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.palmnote.ui.theme.FitnessNumerals
 import com.palmnote.ui.theme.fitnessTint
 import com.palmnote.app.R
 import com.palmnote.ui.components.SecondaryTopAppBar
 import com.palmnote.ui.theme.FitnessIcon
-import com.palmnote.ui.theme.ModuleFitness
 import com.palmnote.ui.theme.Spacing
 
 /**
@@ -75,6 +84,7 @@ fun FitnessMineScreen(
     onOpenPlans: () -> Unit,
     viewModel: FitnessMineViewModel = hiltViewModel()
 ) {
+    val exportSnackbarHostState = remember { SnackbarHostState() }
     Scaffold(
         topBar = {
             SecondaryTopAppBar(
@@ -89,7 +99,8 @@ fun FitnessMineScreen(
                 }
             )
         },
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(exportSnackbarHostState) }
     ) { padding ->
         // 在 LazyColumn **外面**先算好分组：LazyListScope 的 lambda 不是 Composable 上下文，
         // 在里面调 @Composable 的 mineGroups 会编译失败（踩过一次）。
@@ -97,13 +108,13 @@ fun FitnessMineScreen(
         val values by viewModel.rowValues.collectAsStateWithLifecycle()
         val ctx = androidx.compose.ui.platform.LocalContext.current
         val sessions by viewModel.allSessions.collectAsStateWithLifecycle()
-        val doExport = rememberExportAction(ctx, sessions)
+        val doExport = rememberExportAction(ctx, sessions, exportSnackbarHostState)
         val groups = mineGroups(
             values = values,
             onOpenWeight = onOpenWeight,
+            onOpenProfile = onOpenProfile,
             onOpenLibrary = onOpenLibrary,
             onOpenPlans = onOpenPlans,
-            onOpenProfile = onOpenProfile,
             onOpenPrivacy = onOpenPrivacy,
             onExport = doExport
         )
@@ -125,7 +136,7 @@ fun FitnessMineScreen(
 }
 
 /**
- * 入口分组：数据类 / 内容类 / 设置类。
+ * 入口分组：训练数据 / 内容 / 设置。保留身体资料的直接入口，避免用户只能从计划向导中找到它。
  *
  * 分片而不是一片长列表 —— 三者语义不同，用户扫视时按「我想干什么」定位，
  * 不用从头读到底。抽成函数是为了守住 detekt 的 LongMethod 阈值。
@@ -135,13 +146,13 @@ fun FitnessMineScreen(
 private fun mineGroups(
     values: MineRowValues,
     onOpenWeight: () -> Unit,
+    onOpenProfile: () -> Unit,
     onOpenLibrary: () -> Unit,
     onOpenPlans: () -> Unit,
-    onOpenProfile: () -> Unit,
     onOpenPrivacy: () -> Unit,
     onExport: () -> Unit
 ): List<List<MineEntry>> = listOf(
-    // 数据类：三项都带当前值（原版 .row-val），不用点进去就知道现状。
+    // 数据类：带上最近体重和计划数量，不用点进去就知道现状。
     listOf(
         MineEntry(
             Icons.Outlined.MonitorWeight,
@@ -159,8 +170,7 @@ private fun mineGroups(
         MineEntry(
             Icons.Outlined.Person,
             stringResource(R.string.fitness_mine_profile),
-            onOpenProfile,
-            value = values.profileText.ifBlank { stringResource(R.string.fitness_mine_not_set) }
+            onOpenProfile
         )
     ),
     // 内容类
@@ -177,40 +187,87 @@ private fun mineGroups(
 
 
 /**
- * 把「导出」做成一个可复用的 lambda。
- *
- * 抽成独立函数是为了守住 [FitnessMineScreen] 的 LongMethod 阈值；
- * 有记录才导出，没有就 toast 一句 —— 弹一个空的系统分享面板比不响应更糟。
+ * 导出空数据用轻提示；异常提供可重试 Snackbar。重试不会修改或清理训练记录。
  */
 @Composable
 private fun rememberExportAction(
     context: android.content.Context,
-    sessions: List<com.palmnote.domain.model.FitnessSessionSummary>
-): () -> Unit = remember(context, sessions) {
-    {
-        if (!exportTrainingCsv(context, sessions)) {
-            android.widget.Toast.makeText(
-                context,
-                context.getString(R.string.fitness_mine_export_empty),
-                android.widget.Toast.LENGTH_SHORT
-            ).show()
+    sessions: List<com.palmnote.domain.model.FitnessSessionSummary>,
+    snackbarHostState: SnackbarHostState
+): () -> Unit {
+    val scope = rememberCoroutineScope()
+    val emptyMessage = stringResource(R.string.fitness_mine_export_empty)
+    val failureMessage = stringResource(R.string.fitness_mine_export_failed)
+    val retryLabel = stringResource(R.string.fitness_mine_export_retry)
+    var isExporting by remember { mutableStateOf(false) }
+
+    return remember(context, sessions, snackbarHostState, scope, emptyMessage, failureMessage, retryLabel) {
+        {
+            if (!isExporting) {
+                isExporting = true
+                when (exportTrainingCsv(context, sessions)) {
+                    FitnessCsvExportResult.EMPTY -> {
+                        android.widget.Toast.makeText(
+                            context,
+                            emptyMessage,
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                        isExporting = false
+                    }
+                    FitnessCsvExportResult.SUCCESS -> isExporting = false
+                    FitnessCsvExportResult.FAILURE -> scope.launch {
+                        try {
+                            retryCsvExportAfterFailure(
+                                context = context,
+                                sessions = sessions,
+                                snackbarHostState = snackbarHostState,
+                                failureMessage = failureMessage,
+                                retryLabel = retryLabel
+                            )
+                        } finally {
+                            isExporting = false
+                        }
+                    }
+                }
+            }
         }
     }
 }
 
-/**
- * 导出训练记录为 CSV。
- *
- * 原版 `exportData`（pages/mine/index.js）把 storage 里的 set 记录拼成 CSV 再交给
- * `wx.shareFileMessage`。Android 上没有等价 API，用 `ACTION_SEND` + FileProvider
- * 把文件交给系统分享面板 —— 用户选微信/邮件/网盘都行，App 不需要任何网络权限
- * （PalmNote 的清单里删了 INTERNET，这条约束必须守住）。
- *
- * 文件写在 `cacheDir/exports/`：缓存目录不需要额外权限，系统也会在空间紧张时自行清理。
- */
-private fun exportTrainingCsv(context: android.content.Context, sessions: List<com.palmnote.domain.model.FitnessSessionSummary>): Boolean {
-    if (sessions.isEmpty()) return false
-    val header = "日期,时长（秒）,组数,容量（kg）"
+private suspend fun retryCsvExportAfterFailure(
+    context: android.content.Context,
+    sessions: List<com.palmnote.domain.model.FitnessSessionSummary>,
+    snackbarHostState: SnackbarHostState,
+    failureMessage: String,
+    retryLabel: String
+) {
+    var result = snackbarHostState.showSnackbar(
+        message = failureMessage,
+        actionLabel = retryLabel,
+        withDismissAction = true
+    )
+    while (result == SnackbarResult.ActionPerformed) {
+        when (exportTrainingCsv(context, sessions)) {
+            FitnessCsvExportResult.EMPTY,
+            FitnessCsvExportResult.SUCCESS -> return
+            FitnessCsvExportResult.FAILURE -> {
+                result = snackbarHostState.showSnackbar(
+                    message = failureMessage,
+                    actionLabel = retryLabel,
+                    withDismissAction = true
+                )
+            }
+        }
+    }
+}
+
+internal enum class FitnessCsvExportResult { EMPTY, SUCCESS, FAILURE }
+
+internal fun exportTrainingCsv(
+    context: android.content.Context,
+    sessions: List<com.palmnote.domain.model.FitnessSessionSummary>
+): FitnessCsvExportResult = runFitnessCsvExport(sessions) {
+    val header = context.getString(R.string.fitness_mine_export_csv_header)
     val rows = sessions.map { s ->
         listOf(
             java.time.LocalDate.ofEpochDay(s.dateEpochDay).toString(),
@@ -220,33 +277,42 @@ private fun exportTrainingCsv(context: android.content.Context, sessions: List<c
         ).joinToString(",")
     }
     val csv = (listOf(header) + rows).joinToString("\n")
-    return runCatching {
-        val dir = java.io.File(context.cacheDir, "exports").apply { mkdirs() }
-        val file = java.io.File(dir, "fitness-" + System.currentTimeMillis() + ".csv")
-        file.writeText(csv)
-        val uri = androidx.core.content.FileProvider.getUriForFile(
-            context,
-            context.packageName + ".fileprovider",
-            file
-        )
-        val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-            type = "text/csv"
-            putExtra(android.content.Intent.EXTRA_STREAM, uri)
-            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            // 只加 FLAG 不够：系统分享面板（ChooserActivity）是另一个进程，
-            // 它拿不到 grant 除非 URI 同时出现在 ClipData 里。
-            // 真机 logcat 实测："Permission Denial: opening provider FileProvider
-            // from com.android.intentresolver ... that is not exported"。
-            // setClipData 会把这个 grant 一起带过去。
-            clipData = android.content.ClipData.newRawUri("fitness-csv", uri)
-        }
-        context.startActivity(
-            android.content.Intent.createChooser(intent, context.getString(R.string.fitness_mine_export))
-        )
-        true
-    }.getOrDefault(false)
+    val dir = java.io.File(context.cacheDir, "exports").apply { mkdirs() }
+    val file = java.io.File(dir, "fitness-" + System.currentTimeMillis() + ".csv")
+    file.writeBytes(encodeFitnessCsv(csv))
+    val uri = androidx.core.content.FileProvider.getUriForFile(
+        context,
+        context.packageName + ".fileprovider",
+        file
+    )
+    val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+        type = "text/csv"
+        putExtra(android.content.Intent.EXTRA_STREAM, uri)
+        addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        // Share targets receive the read grant through ClipData as well as the intent flag.
+        clipData = android.content.ClipData.newRawUri("fitness-csv", uri)
+    }
+    context.startActivity(
+        android.content.Intent.createChooser(intent, context.getString(R.string.fitness_mine_export))
+    )
 }
 
+/** UTF-8 BOM keeps localized CSV headers readable in spreadsheet apps that guess legacy encodings. */
+internal fun encodeFitnessCsv(csv: String): ByteArray =
+    ("\uFEFF" + csv).toByteArray(Charsets.UTF_8)
+
+internal inline fun runFitnessCsvExport(
+    sessions: List<com.palmnote.domain.model.FitnessSessionSummary>,
+    export: () -> Unit
+): FitnessCsvExportResult {
+    if (sessions.isEmpty()) return FitnessCsvExportResult.EMPTY
+    return try {
+        export()
+        FitnessCsvExportResult.SUCCESS
+    } catch (_: Exception) {
+        FitnessCsvExportResult.FAILURE
+    }
+}
 /**
  * 训练天数看板：本周 / 本月 / 累计。整卡可点进统计页。
  *
@@ -260,8 +326,7 @@ private fun exportTrainingCsv(context: android.content.Context, sessions: List<c
 @Composable
 private fun StatsBoard(stats: MineStatsUiState, onClick: () -> Unit) {
     ModuleCard(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        tint = ModuleFitness.copy(alpha = 0.06f)
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
     ) {
         Text(
             stringResource(R.string.fitness_stats_title),
@@ -344,17 +409,10 @@ private fun MineCard(entries: List<MineEntry>) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = entry.onClick)
-                    // 原版 .card .row { min-height: 104rpx } = 52dp。
-                    // 我们靠 12dp 上下 padding 撑出来约 44dp，低于 48dp 无障碍下限。
-                    .heightIn(min = 52.dp)
-                    .padding(horizontal = Spacing.md, vertical = Spacing.sm)
+                    .heightIn(min = 56.dp)
+                    .padding(horizontal = Spacing.md, vertical = 12.dp)
             ) {
-                Icon(
-                    entry.icon,
-                    contentDescription = null,
-                    tint = ModuleFitness,
-                    modifier = Modifier.size(FitnessIcon.action)
-                )
+                FitnessMineIconBadge(entry.icon)
                 Spacer(Modifier.width(Spacing.sm))
                 Text(
                     entry.title,
@@ -397,6 +455,25 @@ private fun MineCard(entries: List<MineEntry>) {
                 )
             }
         }
+    }
+}
+
+/** 健身「我的」列表沿用 App 的淡色圆形图标徽标，并适配深色主题。 */
+@Composable
+private fun FitnessMineIconBadge(icon: ImageVector) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(fitnessTint().copy(alpha = 0.12f)),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = fitnessTint(),
+            modifier = Modifier.size(FitnessIcon.action)
+        )
     }
 }
 

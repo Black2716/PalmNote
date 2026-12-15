@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -23,11 +24,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.FitnessCenter
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.Icon
@@ -54,14 +60,16 @@ import com.palmnote.domain.repository.StatsRange
 import com.palmnote.ui.components.SecondaryTopAppBar
 import com.palmnote.ui.components.PillToggle
 import androidx.compose.foundation.shape.RoundedCornerShape
-import com.palmnote.ui.theme.FitnessNumerals
 import com.palmnote.ui.theme.FitnessRadius
 import com.palmnote.ui.theme.FitnessSize
 import com.palmnote.ui.theme.LocalIsDarkTheme
-import com.palmnote.ui.theme.ModuleFitness
 import com.palmnote.ui.theme.Spacing
 import com.palmnote.ui.theme.TypeScale
 import com.palmnote.ui.theme.fitnessTint
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
 
 /** 图例色块边长。比热力格小，因为它只表示"深浅"不承载日期。 */
 private val LEGEND_SWATCH = 10.dp
@@ -73,8 +81,12 @@ private val LEGEND_SWATCH = 10.dp
  */
 private val MHEAT_CELL_HEIGHT = 32.dp
 
+/** 月视图日期格的实际触摸/语义目标；色块仍保持原版 32dp。 */
+private val MONTH_CELL_TOUCH_SIZE = 48.dp
+
 /** 月视图格间距。原版 `.mheat-grid { display: grid; ... gap: 10rpx; }` = 5dp。 */
 private val MHEAT_GAP = 5.dp
+private val MONTH_GRID_WIDTH = MONTH_CELL_TOUCH_SIZE * 7 + MHEAT_GAP * 6
 
 /** 月视图表头与网格的间距。原版 `.mheat-head { ... margin-bottom: 12rpx; }` = 6dp。 */
 private val MHEAT_HEAD_GAP = 6.dp
@@ -83,16 +95,12 @@ private val MHEAT_HEAD_GAP = 6.dp
  * 月视图表头。原版 `index.wxml`：
  * `<text wx:for="{{['一', '二', '三', '四', '五', '六', '日']}}" wx:key="*this">{{item}}</text>`。
  */
-private val DOW_LABELS = listOf("一", "二", "三", "四", "五", "六", "日")
-
 /**
  * 年视图左侧的行标签。原版 `index.wxml` `.heat-dow` 里只有四个 `<text>`：
  * `<text>一</text><text>三</text><text>五</text><text>日</text>`，
  * 靠 `.heat-dow { height: 204rpx; justify-content: space-between; }` 均匀铺在 7 行上。
  * 这里用「占满 7 个槽、只给偶数槽写字」还原同样的位置。
  */
-private val YEAR_DOW_LABELS = listOf("一", "三", "五", "日")
-
 /**
  * 年视图自动定位的最长等待。
  *
@@ -118,6 +126,9 @@ private val YEAR_MONTH_MARK_HEIGHT = 18.dp
  * 交叉验证：`.heat-dow { height: 204rpx }` = 102dp = 7×12dp + 6×3dp，正好对上。
  */
 private val YEAR_CELL_GAP = 3.dp
+
+/** 年视图每个 12dp 色块承载的最小触摸/语义目标。 */
+private val YEAR_CELL_TOUCH_SIZE = 48.dp
 
 /**
  * 训练统计页 —— 与原版 pages/summary 同职责。
@@ -159,7 +170,7 @@ fun FitnessStatsScreen(
                 start = Spacing.md, end = Spacing.md,
                 top = Spacing.xs, bottom = Spacing.xl
             ),
-            verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+            verticalArrangement = Arrangement.spacedBy(Spacing.cardGap)
         ) {
             item { RangeTabs(current = ui.range, onPick = viewModel::setRange) }
             item {
@@ -240,33 +251,39 @@ private fun PeriodHeader(
 private fun StatsTotals(ui: StatsUiState) {
     val stats = ui.stats ?: return
     ModuleCard(modifier = Modifier.fillMaxWidth()) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+        ) {
             // sessionCount 不走千分位：原版 wxml 里就是裸 {{stats.sessionCount}}。
             Total(
                 label = stringResource(R.string.fitness_stats_sessions),
-                value = stats.sessionCount.toString()
+                value = stats.sessionCount.toString(),
+                modifier = Modifier.weight(1f)
             )
             // minutesText / volumeText 都经 formatThousands（summary/index.js:64-65）。
             Total(
                 label = stringResource(R.string.fitness_stats_minutes_label),
-                value = formatThousands(stats.totalMinutes)
+                value = formatThousands(stats.totalMinutes),
+                modifier = Modifier.weight(1f)
             )
             Total(
                 label = stringResource(R.string.fitness_stats_volume_kg_label),
-                value = formatThousands(Math.round(stats.totalVolumeKg))
+                value = formatThousands(Math.round(stats.totalVolumeKg)),
+                modifier = Modifier.weight(1f)
             )
         }
     }
 }
 
 @Composable
-private fun Total(label: String, value: String) {
-    Column {
+private fun Total(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
         Text(
             value,
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
-            color = ModuleFitness
+            color = fitnessTint()
         )
         Text(
             label,
@@ -289,10 +306,9 @@ private fun Total(label: String, value: String) {
 private fun StatsHeatmap(ui: StatsUiState, onTapDay: (StatsDayCell) -> Unit) {
     val stats = ui.stats ?: return
     ModuleCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            stringResource(R.string.fitness_stats_heatmap),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold
+        StatsSectionHeading(
+            title = stringResource(R.string.fitness_stats_heatmap),
+            icon = Icons.Outlined.CalendarMonth
         )
         Spacer(Modifier.height(Spacing.xs))
         if (stats.sessionCount == 0) {
@@ -300,7 +316,7 @@ private fun StatsHeatmap(ui: StatsUiState, onTapDay: (StatsDayCell) -> Unit) {
                 icon = Icons.Outlined.FitnessCenter,
                 title = stringResource(R.string.fitness_stats_empty),
                 modifier = Modifier.fillMaxWidth(),
-                accent = ModuleFitness
+                accent = fitnessTint()
             )
             return@ModuleCard
         }
@@ -318,13 +334,18 @@ private fun StatsHeatmap(ui: StatsUiState, onTapDay: (StatsDayCell) -> Unit) {
 @Composable
 private fun WeekHeatmap(cells: List<StatsDayCell>, onTapDay: (StatsDayCell) -> Unit) {
     cells.chunked(7).forEach { row ->
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.xxs)
+        ) {
             for (cell in row) {
                 // 周视图是本地扩展（原版 summary 的周模式没有热力图），沿用改造前的画法：
                 // 补齐出来的行首空格子照样铺 level 0 底色，不按 inRange 判透明；
                 // 也不画今天的环 —— 圈只在年视图出现（原版 `.heat-cell.today-ring`）。
-                HeatCell(cell, gateOnRange = false, showTodayRing = false,
-                    onClick = { onTapDay(cell) })
+                HeatCell(
+                    cell, gateOnRange = false, showTodayRing = false,
+                    onClick = { onTapDay(cell) }
+                )
             }
         }
         Spacer(Modifier.height(Spacing.xxs))
@@ -339,36 +360,49 @@ private fun WeekHeatmap(cells: List<StatsDayCell>, onTapDay: (StatsDayCell) -> U
  * 这里用 `Row` 等分而不是 `LazyVerticalGrid`：行数固定 5/6，嵌套滚动没有收益。
  */
 @Composable
-private fun MonthHeatmap(cells: List<StatsDayCell>, onTapDay: (StatsDayCell) -> Unit) {
-    Row(Modifier.fillMaxWidth()) {
-        for (label in DOW_LABELS) {
-            Text(
-                label,
-                // 原版 `.mheat-head { font-size: 24rpx }` = 12sp。
-                fontSize = TypeScale.labelM,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
-    Spacer(Modifier.height(MHEAT_HEAD_GAP))
-    cells.chunked(7).forEach { row ->
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MHEAT_GAP)) {
-            for (i in 0 until 7) {
-                val cell = row.getOrNull(i)
-                if (cell == null) {
-                    Spacer(Modifier.weight(1f).height(MHEAT_CELL_HEIGHT))
-                } else {
-                    MonthHeatCell(
-                        cell = cell,
-                        onClick = { if (cell.inRange) onTapDay(cell) },
-                        modifier = Modifier.weight(1f)
+internal fun MonthHeatmap(cells: List<StatsDayCell>, onTapDay: (StatsDayCell) -> Unit) {
+    val scroll = rememberScrollState()
+    Box(Modifier.fillMaxWidth().horizontalScroll(scroll)) {
+        Column(Modifier.width(MONTH_GRID_WIDTH)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(MHEAT_GAP)) {
+                for (label in listOf(
+                    stringResource(R.string.fitness_weekday_mon),
+                    stringResource(R.string.fitness_weekday_tue),
+                    stringResource(R.string.fitness_weekday_wed),
+                    stringResource(R.string.fitness_weekday_thu),
+                    stringResource(R.string.fitness_weekday_fri),
+                    stringResource(R.string.fitness_weekday_sat),
+                    stringResource(R.string.fitness_weekday_sun)
+                )) {
+                    Text(
+                        label,
+                        // 原版 `.mheat-head { font-size: 24rpx }` = 12sp。
+                        fontSize = TypeScale.labelM,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.width(MONTH_CELL_TOUCH_SIZE)
                     )
                 }
             }
+            Spacer(Modifier.height(MHEAT_HEAD_GAP))
+            cells.chunked(7).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(MHEAT_GAP)) {
+                    for (i in 0 until 7) {
+                        val cell = row.getOrNull(i)
+                        if (cell == null) {
+                            Spacer(Modifier.size(MONTH_CELL_TOUCH_SIZE))
+                        } else {
+                            MonthHeatCell(
+                                cell = cell,
+                                onClick = { if (cell.inRange) onTapDay(cell) },
+                                modifier = Modifier
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(MHEAT_GAP))
+            }
         }
-        Spacer(Modifier.height(MHEAT_GAP))
     }
 }
 
@@ -377,7 +411,7 @@ private fun MonthHeatmap(cells: List<StatsDayCell>, onTapDay: (StatsDayCell) -> 
  *
  * 列头 `monthMark` 只在某月 1 号所在的列出现（原版 `heat-m`），
  * 左侧固定「一 / 三 / 五 / 日」四行标签（原版 `heat-dow`，高度 204rpx = 102dp，
- * 与 7 个 24rpx=12dp 的格子 + 6 个 3dp 间距对齐）。
+ * 与 7 个 48dp 触摸行 + 6 个 3dp 间距对齐；12dp 色块居中绘制。
  */
 @Composable
 private fun YearHeatmap(ui: StatsUiState, onTapDay: (StatsDayCell) -> Unit) {
@@ -389,9 +423,9 @@ private fun YearHeatmap(ui: StatsUiState, onTapDay: (StatsDayCell) -> Unit) {
         // 等首帧布局完成：ScrollState 在未测量前 `maxValue` 是 0，直接滚会被夹回 0。
         // 内容不宽（maxValue 恒 0）时不能无限等，1 秒后放弃定位。
         withTimeoutOrNull(AUTO_SCROLL_WAIT_MS) { snapshotFlow { scroll.maxValue }.first { it > 0 } }
-        // 列宽 = 格子宽 + 列间距，与下面布局用的是同两个常量（12dp + 3dp），不另立魔数。
+        // 列宽 = 48dp 触摸目标 + 列间距；12dp 色块在目标中心绘制。
         // Dp 只能「Dp * Float」，不能「Int * Dp」—— 先转 Float 再乘。
-        val px = with(density) { ((FitnessSize.heatCell + YEAR_CELL_GAP) * target.toFloat()).roundToPx() }
+        val px = with(density) { ((YEAR_CELL_TOUCH_SIZE + YEAR_CELL_GAP) * target.toFloat()).roundToPx() }
         scroll.animateScrollTo(px.coerceAtMost(scroll.maxValue))
     }
     Row(Modifier.fillMaxWidth()) {
@@ -444,14 +478,23 @@ private fun YearDowRail() {
         // 跳过右侧的月份标记行，否则第一个「一」会比第一行格子高一格。
         Spacer(Modifier.height(YEAR_MONTH_MARK_HEIGHT))
         for (row in 0..6) {
-            Text(
-                YEAR_DOW_LABELS.getOrNull(row / 2)?.takeIf { row % 2 == 0 }.orEmpty(),
-                // 原版 `.heat-dow { font-size: 24rpx; line-height: 1; }` = 12sp。
-                fontSize = TypeScale.labelM,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                modifier = Modifier.height(FitnessSize.heatCell)
-            )
+            Box(
+                modifier = Modifier.height(YEAR_CELL_TOUCH_SIZE),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    listOf(
+                        stringResource(R.string.fitness_weekday_mon),
+                        stringResource(R.string.fitness_weekday_wed),
+                        stringResource(R.string.fitness_weekday_fri),
+                        stringResource(R.string.fitness_weekday_sun)
+                    ).getOrNull(row / 2)?.takeIf { row % 2 == 0 }.orEmpty(),
+                    // 原版 `.heat-dow { font-size: 24rpx; line-height: 1; }` = 12sp。
+                    fontSize = TypeScale.labelM,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+            }
         }
     }
 }
@@ -498,35 +541,66 @@ private fun HeatLegend() {
  * 月/年视图按 `inRange` 判透明，只有年视图画「今天」的环。
  */
 @Composable
-private fun HeatCell(
+internal fun HeatCell(
     cell: StatsDayCell,
     gateOnRange: Boolean,
     showTodayRing: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val cellDescription = heatCellDescription(context, cell)
     Box(
-        modifier = Modifier
-            .size(FitnessSize.heatCell)
-            // 原版 .heat-cell border-radius 4rpx = 2dp
-            .clip(RoundedCornerShape(FitnessSize.heatCellRadius))
-            .then(
-                if (!gateOnRange || cell.inRange) {
-                    Modifier.background(heatLevelColor(cell.level, LocalIsDarkTheme.current))
-                } else {
-                    Modifier
-                }
-            )
-            .then(
-                if (showTodayRing && cell.isToday) {
-                    // 原版 box-shadow 2rpx = 1dp 外描边；Compose 的 border 画在内侧，视觉近似。
-                    Modifier.border(1.dp, MaterialTheme.colorScheme.onSurface,
-                        RoundedCornerShape(FitnessSize.heatCellRadius))
-                } else {
-                    Modifier
-                }
-            )
-            .clickable(enabled = !gateOnRange || cell.inRange, onClick = onClick)
-    )
+        modifier = modifier
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            // Keep the description, role, and click action on one merged accessibility node.
+            // A distinct semantics node after clickable can be hidden behind its semantics boundary.
+            .semantics(mergeDescendants = true) {
+                contentDescription = cellDescription
+                role = Role.Button
+            }
+            .clickable(enabled = !gateOnRange || cell.inRange, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(FitnessSize.heatCell)
+                // 原版 .heat-cell border-radius 4rpx = 2dp
+                .clip(RoundedCornerShape(FitnessSize.heatCellRadius))
+                .then(
+                    if (!gateOnRange || cell.inRange) {
+                        Modifier.background(heatLevelColor(cell.level, LocalIsDarkTheme.current))
+                    } else {
+                        Modifier
+                    }
+                )
+                .then(
+                    if (showTodayRing && cell.isToday) {
+                        // 原版 box-shadow 2rpx = 1dp 外描边；Compose 的 border 画在内侧，视觉近似。
+                        Modifier.border(
+                            1.dp,
+                            MaterialTheme.colorScheme.onSurface,
+                            RoundedCornerShape(FitnessSize.heatCellRadius)
+                        )
+                    } else {
+                        Modifier
+                    }
+                )
+        )
+    }
+}
+
+private fun heatCellDescription(context: android.content.Context, cell: StatsDayCell): String {
+    val locale = if (android.os.Build.VERSION.SDK_INT >= 24) {
+        context.resources.configuration.locales[0] ?: Locale.getDefault()
+    } else {
+        @Suppress("DEPRECATION")
+        context.resources.configuration.locale ?: Locale.getDefault()
+    }
+    val date = LocalDate.ofEpochDay(cell.epochDay)
+        .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
+    val minutes = context.getString(R.string.fitness_stats_minutes)
+    return "$date, ${cell.minutes} $minutes"
 }
 
 /**
@@ -544,37 +618,49 @@ private fun HeatCell(
  */
 @Composable
 private fun MonthHeatCell(cell: StatsDayCell, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val cellDescription = heatCellDescription(context, cell)
     Box(
         modifier = modifier
-            .height(MHEAT_CELL_HEIGHT)
-            // 圆角 --r-sm 20rpx = 10dp，与 [FitnessSize.heatCellRadius] 同值。
-            .clip(RoundedCornerShape(FitnessRadius.small))
-            .then(
-                when {
-                    !cell.inRange -> Modifier
-                    cell.level > 0 ->
-                        Modifier.background(heatLevelColor(cell.level, LocalIsDarkTheme.current))
-                    // level 0 走 CSS 的 `--fill`，不是色阶第 0 档。
-                    else -> Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
-                }
-            )
+            .size(MONTH_CELL_TOUCH_SIZE)
+            .semantics(mergeDescendants = true) {
+                contentDescription = cellDescription
+                role = Role.Button
+            }
             .clickable(enabled = cell.inRange, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        if (cell.inRange) {
-            Text(
-                cell.dayOfMonth.toString(),
-                // 原版 `.mheat-cell { font-size: 24rpx }` = 12sp。
-                fontSize = TypeScale.labelM,
-                fontWeight = if (cell.level >= 3) FontWeight.Bold else FontWeight.Normal,
-                // level 0 不铺色阶（走 surfaceVariant），用常规墨色；
-                // level 1..4 铺了实色，必须用按底色算出来的对比色，否则读不出来（B-3）。
-                color = if (cell.level > 0) {
-                    onHeatColor(cell.level, LocalIsDarkTheme.current)
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                }
-            )
+        Box(
+            modifier = Modifier
+                .size(MHEAT_CELL_HEIGHT)
+                // 原版 `.mheat-cell` 视觉尺寸保持 32dp；外层只负责触摸和语义边界。
+                .clip(RoundedCornerShape(FitnessRadius.small))
+                .then(
+                    when {
+                        !cell.inRange -> Modifier
+                        cell.level > 0 ->
+                            Modifier.background(heatLevelColor(cell.level, LocalIsDarkTheme.current))
+                        // level 0 走 CSS 的 `--fill`，不是色阶第 0 档。
+                        else -> Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
+                    }
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            if (cell.inRange) {
+                Text(
+                    cell.dayOfMonth.toString(),
+                    // 原版 `.mheat-cell { font-size: 24rpx }` = 12sp。
+                    fontSize = TypeScale.labelM,
+                    fontWeight = if (cell.level >= 3) FontWeight.Bold else FontWeight.Normal,
+                    // level 0 不铺色阶（走 surfaceVariant），用常规墨色；
+                    // level 1..4 铺了实色，必须用按底色算出来的对比色，否则读不出来（B-3）。
+                    color = if (cell.level > 0) {
+                        onHeatColor(cell.level, LocalIsDarkTheme.current)
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                )
+            }
         }
     }
 }
@@ -671,7 +757,26 @@ private fun onHeatColor(level: Int, isDark: Boolean): androidx.compose.ui.graphi
  */
 private fun showDayToast(context: android.content.Context, cell: StatsDayCell) {
     val date = java.time.LocalDate.ofEpochDay(cell.epochDay)
-    val md = date.monthValue.toString() + "月" + date.dayOfMonth + "日"
-    val text = if (cell.minutes > 0) md + " · " + cell.minutes + " 分钟" else md + " · 休息"
+    val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
+    val dateLabel = date.format(java.time.format.DateTimeFormatter.ofPattern("MMM d", locale))
+    val text = if (cell.minutes > 0) {
+        context.getString(R.string.fitness_stats_heatmap_minutes_toast, dateLabel, cell.minutes)
+    } else {
+        context.getString(R.string.fitness_stats_heatmap_rest_toast, dateLabel)
+    }
     android.widget.Toast.makeText(context, text, android.widget.Toast.LENGTH_SHORT).show()
+}
+
+internal fun formatStatsPeriodLabel(
+    range: StatsRange,
+    from: LocalDate,
+    to: LocalDate,
+    locale: Locale
+): String = when (range) {
+    StatsRange.WEEK -> {
+        val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
+        "${from.format(formatter)} – ${to.format(formatter)}"
+    }
+    StatsRange.MONTH -> from.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale))
+    StatsRange.YEAR -> from.format(DateTimeFormatter.ofPattern("yyyy", locale))
 }

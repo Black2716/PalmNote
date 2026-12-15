@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -35,6 +37,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.palmnote.app.R
@@ -45,6 +50,7 @@ import com.palmnote.ui.theme.FitnessRadius
 import com.palmnote.ui.theme.FitnessSize
 import com.palmnote.ui.theme.ModuleFitness
 import com.palmnote.ui.theme.Spacing
+import com.palmnote.ui.theme.fitnessTint
 import com.palmnote.ui.theme.TypeScale
 
 /**
@@ -70,7 +76,12 @@ import com.palmnote.ui.theme.TypeScale
  * 是因为它属于「怎么看这一组」的控制，不属于「这是哪个动作」。
  */
 @Composable
-internal fun SetHeadRow(timed: Boolean, onToggleCue: () -> Unit) {
+internal fun SetHeadRow(
+    timed: Boolean,
+    cueExpanded: Boolean = false,
+    onToggleCue: () -> Unit
+) {
+    val cueLabel = stringResource(R.string.fitness_cue_accessibility_label)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -101,13 +112,19 @@ internal fun SetHeadRow(timed: Boolean, onToggleCue: () -> Unit) {
         Box(
             modifier = Modifier
                 .size(FitnessSize.doneTouch)
-                .clickable(onClick = onToggleCue),
+                .toggleable(
+                    value = cueExpanded,
+                    enabled = true,
+                    role = Role.Switch,
+                    onValueChange = { onToggleCue() }
+                )
+                .semantics { contentDescription = cueLabel },
             contentAlignment = Alignment.Center
         ) {
             Text(
                 stringResource(R.string.fitness_cue_toggle),
                 style = MaterialTheme.typography.labelSmall,
-                color = ModuleFitness
+                color = fitnessTint()
             )
         }
     }
@@ -204,7 +221,7 @@ private fun DeleteSetDialog(setIndex: Int, onDismiss: () -> Unit, onConfirm: () 
         title = { Text(stringResource(R.string.fitness_delete_set, setIndex)) },
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text(stringResource(R.string.fitness_delete), color = ModuleFitness)
+                Text(stringResource(R.string.fitness_delete), color = fitnessTint())
             }
         },
         dismissButton = {
@@ -255,13 +272,23 @@ private fun TimedValueCell(
         modifier = modifier
     )
 }
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SetIndexCell(index: Int, dim: Float, editable: Boolean, onRequestDelete: () -> Unit) {
+private fun SetIndexCell(index: Int, dim: Float, editable: Boolean, canDelete: Boolean, onRequestDelete: () -> Unit) {
+    val deleteLabel = stringResource(R.string.fitness_set_delete_accessibility, index)
     Box(
         modifier = Modifier
             .width(indexColWidth)
             .height(FitnessSize.setRow)
-            .clickable(enabled = editable, onClick = onRequestDelete),
+            .combinedClickable(
+                enabled = editable && canDelete,
+                onClickLabel = deleteLabel,
+                onLongClickLabel = deleteLabel,
+                role = Role.Button,
+                onClick = onRequestDelete,
+                onLongClick = onRequestDelete
+            )
+            .semantics { contentDescription = deleteLabel },
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -276,6 +303,7 @@ internal fun SetRow(
     set: FitnessSet,
     timed: Boolean,
     editable: Boolean,
+    canDelete: Boolean = true,
     onToggle: () -> Unit,
     onEdit: (SetField) -> Unit,
     onRpe: (String) -> Unit,
@@ -296,7 +324,8 @@ internal fun SetRow(
                 // 原版 bindlongpress 挂在整行；这里同位置，且只在可编辑时生效
                 // （已结束的训练是历史快照，不允许增减组）。
                 .combinedClickable(
-                    enabled = editable,
+                    enabled = editable && canDelete,
+                    onLongClickLabel = stringResource(R.string.fitness_set_delete_accessibility, set.setIndex),
                     onLongClick = { confirming = true },
                     onClick = {}
                 )
@@ -305,6 +334,7 @@ internal fun SetRow(
                 index = set.setIndex,
                 dim = dim,
                 editable = editable,
+                canDelete = canDelete,
                 onRequestDelete = { confirming = true }
             )
             if (timed) {
@@ -354,9 +384,11 @@ internal fun SetRow(
 @Composable
 private fun RpeChips(current: String, editable: Boolean, onPick: (String) -> Unit) {
     Row(
-        modifier = Modifier.padding(
-            start = indexColWidth, top = Spacing.rowGap, bottom = Spacing.rowGap
-        ),
+        modifier = Modifier
+            .selectableGroup()
+            .padding(
+                start = indexColWidth, top = Spacing.rowGap, bottom = Spacing.rowGap
+            ),
         horizontalArrangement = Arrangement.spacedBy(Spacing.xxs)
     ) {
         RpeChip(
@@ -382,13 +414,19 @@ private fun RpeChip(label: String, selected: Boolean, editable: Boolean, onClick
                 if (selected) ModuleFitness.copy(alpha = 0.16f)
                 else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
             )
-            .clickable(enabled = editable, onClick = onClick)
+            .toggleable(
+                value = selected,
+                enabled = editable,
+                role = Role.RadioButton,
+                onValueChange = { onClick() }
+            )
+            .semantics { contentDescription = label }
             .padding(horizontal = Spacing.xs, vertical = Spacing.rowGap)
     ) {
         Text(
             label,
             fontSize = TypeScale.chip,
-            color = if (selected) ModuleFitness else MaterialTheme.colorScheme.onSurfaceVariant
+            color = if (selected) fitnessTint() else MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -453,11 +491,20 @@ private fun RepsCell(
  */
 @Composable
 private fun DoneToggle(done: Boolean, editable: Boolean, onToggle: () -> Unit) {
+    val actionLabel = stringResource(
+        if (done) R.string.fitness_set_mark_incomplete else R.string.fitness_set_mark_complete
+    )
     Box(
         modifier = Modifier
             .size(FitnessSize.doneTouch)
             .clip(CircleShape)
-            .clickable(enabled = editable, onClick = onToggle),
+            .toggleable(
+                value = done,
+                enabled = editable,
+                role = Role.Checkbox,
+                onValueChange = { onToggle() }
+            )
+            .semantics { contentDescription = actionLabel },
         contentAlignment = Alignment.Center
     ) {
         Box(
@@ -477,7 +524,7 @@ private fun DoneToggle(done: Boolean, editable: Boolean, onToggle: () -> Unit) {
             if (done) {
                 Icon(
                     Icons.Filled.Check,
-                    stringResource(R.string.fitness_set_done),
+                    contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(FitnessIcon.inline)
                 )

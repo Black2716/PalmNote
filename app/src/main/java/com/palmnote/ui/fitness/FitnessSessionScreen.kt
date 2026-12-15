@@ -3,6 +3,7 @@ package com.palmnote.ui.fitness
 import com.palmnote.ui.components.ModuleCard
 import com.palmnote.ui.components.ModuleEmptyState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,6 +21,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.FitnessCenter
 import com.palmnote.ui.components.AppDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -53,6 +55,28 @@ import com.palmnote.ui.components.SecondaryTopAppBar
 import com.palmnote.ui.theme.FitnessSize
 import com.palmnote.ui.theme.ModuleFitness
 import com.palmnote.ui.theme.Spacing
+import com.palmnote.ui.theme.fitnessTint
+
+/** Follow-active requests must not briefly reuse a state produced for a previous explicit ID. */
+internal fun sessionStateMatchesRequest(
+    requestSessionId: Long,
+    stateRequestSessionId: Long?,
+    loadedSessionId: Long?
+): Boolean = if (requestSessionId > 0L) {
+    loadedSessionId == requestSessionId
+} else {
+    stateRequestSessionId == requestSessionId
+}
+/** Loading 阶段不能展示「暂无动作」空态。 */
+internal fun shouldShowSessionEmptyState(ready: Boolean, hasBlocks: Boolean): Boolean =
+    ready && !hasBlocks
+
+internal fun sessionDialogBelongsToRequest(
+    dialogSessionId: Long?,
+    requestSessionId: Long,
+    loadedSessionId: Long?
+): Boolean = dialogSessionId != null && dialogSessionId > 0L && dialogSessionId == loadedSessionId &&
+    (requestSessionId <= 0L || dialogSessionId == requestSessionId)
 
 /**
  * 单次训练页（训练中与历史记录共用）。
@@ -79,30 +103,158 @@ fun FitnessSessionScreen(
     onFinished: (Long) -> Unit = { onBack() },
     viewModel: FitnessSessionViewModel = hiltViewModel()
 ) {
+    val screenState = rememberFitnessSessionScreenState(sessionId, viewModel)
+    val visibleUi = screenState.visibleUi
+    var editing by screenState.editing
+    var showPicker by screenState.showPicker
+    var confirmFinishSessionId by screenState.confirmFinishSessionId
+
+    SessionScaffold(
+        ui = visibleUi,
+        dependencies = SessionScaffoldDependencies(
+            snackbarHostState = screenState.snackbarHostState,
+            posterUrl = screenState.posterUrl,
+            imageLoader = screenState.imageLoader,
+            viewModel = viewModel
+        ),
+        actions = SessionScaffoldActions(
+            onBack = onBack,
+            onRetry = viewModel::retryLoad,
+            onFinish = { confirmFinishSessionId = visibleUi.session?.id },
+            onAddExercise = { showPicker = true },
+            onEdit = { set, field ->
+                visibleUi.session?.id?.let { editing = SetEditTarget(it, set, field) }
+            },
+            onOpenDetail = onOpenMediaDetail
+        )
+    )
+
+    SessionDialogs(
+        editing = screenState.visibleEditing,
+        confirmFinish = screenState.confirmFinish,
+        isFinishing = screenState.isFinishing,
+        picker = PickerCallbacks(
+            visible = showPicker,
+            favorites = screenState.favorites,
+            onDismiss = { showPicker = false },
+            onPick = { id -> viewModel.addExerciseById(id); showPicker = false },
+            onToggleFavorite = viewModel::toggleFavorite
+        ),
+        onDismissEdit = { editing = null },
+        onConfirmEdit = { t, w, r, s ->
+            viewModel.updateSetValues(t.set, w, r, s, t.sessionId)
+            editing = null
+        },
+
+        onDismissFinish = { if (!screenState.isFinishing) confirmFinishSessionId = null },
+        onConfirmFinish = {
+            confirmFinishSessionId?.takeIf { finishedId ->
+                sessionDialogBelongsToRequest(finishedId, sessionId, visibleUi.session?.id)
+            }?.let { finishedId ->
+                viewModel.finish(finishedId) { onFinished(finishedId) }
+            }
+        }
+    )
+}
+
+
+
+@Composable
+private fun rememberFitnessSessionScreenState(
+    sessionId: Long,
+    viewModel: FitnessSessionViewModel
+): FitnessSessionScreenState {
     val ui by viewModel.state.collectAsStateWithLifecycle()
+    // A shared ViewModel may still hold the previous session during the ID switch.
+    val sessionMatchesRequest = sessionStateMatchesRequest(
+        requestSessionId = sessionId,
+        stateRequestSessionId = ui.requestedSessionId,
+        loadedSessionId = ui.session?.id
+    )
+    val requestMatches = ui.requestedSessionId == sessionId
+    val visibleUi = if (sessionMatchesRequest || requestMatches) ui
+        else SessionUiState(requestedSessionId = sessionId)
     val isFinishing by viewModel.isFinishing.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val imageLoader = FitnessImageLoaderHolder.loaderOrNull
-    // 封面 URL 由仓储算（纯字符串拼接，无 IO），交给 Coil 按需加载与缓存。
-    // **不再有"整页唯一的媒体状态"** —— 那个设计导致所有动作卡渲染同一个视频。
-    val posterOf: (String) -> String? = viewModel::posterUrl
     val favorites by viewModel.favoriteExerciseIds.collectAsStateWithLifecycle()
-    var editing by remember { mutableStateOf<SetEditTarget?>(null) }
-    var showPicker by remember { mutableStateOf(false) }
-    var confirmFinish by remember { mutableStateOf(false) }
+    val editing = remember { mutableStateOf<SetEditTarget?>(null) }
+    val showPicker = remember { mutableStateOf(false) }
+    val confirmFinishSessionId = remember { mutableStateOf<Long?>(null) }
+    val visibleEditing = editing.value?.takeIf {
+        sessionDialogBelongsToRequest(it.sessionId, sessionId, visibleUi.session?.id)
+    }
+    val confirmFinish = sessionDialogBelongsToRequest(
+        confirmFinishSessionId.value, sessionId, visibleUi.session?.id
+    )
+    LaunchedEffect(sessionId) {
+        editing.value = null
+        confirmFinishSessionId.value = null
+        showPicker.value = false
+    }
     SessionLoadEffect(sessionId, viewModel)
     FinishFailureEffect(viewModel, snackbarHostState)
+    return FitnessSessionScreenState(
+        visibleUi = visibleUi,
+        isFinishing = isFinishing,
+        snackbarHostState = snackbarHostState,
+        imageLoader = FitnessImageLoaderHolder.loaderOrNull,
+        posterUrl = viewModel::posterUrl,
+        favorites = favorites,
+        editing = editing,
+        showPicker = showPicker,
+        confirmFinishSessionId = confirmFinishSessionId,
+        visibleEditing = visibleEditing,
+        confirmFinish = confirmFinish
+    )
+}
 
+private data class FitnessSessionScreenState(
+    val visibleUi: SessionUiState,
+    val isFinishing: Boolean,
+    val snackbarHostState: SnackbarHostState,
+    val imageLoader: coil3.ImageLoader?,
+    val posterUrl: (String) -> String?,
+    val favorites: Set<String>,
+    val editing: androidx.compose.runtime.MutableState<SetEditTarget?>,
+    val showPicker: androidx.compose.runtime.MutableState<Boolean>,
+    val confirmFinishSessionId: androidx.compose.runtime.MutableState<Long?>,
+    val visibleEditing: SetEditTarget?,
+    val confirmFinish: Boolean
+)
+
+private data class SessionScaffoldDependencies(
+    val snackbarHostState: SnackbarHostState,
+    val posterUrl: (String) -> String?,
+    val imageLoader: coil3.ImageLoader?,
+    val viewModel: FitnessSessionViewModel
+)
+
+private data class SessionScaffoldActions(
+    val onBack: () -> Unit,
+    val onRetry: () -> Unit,
+    val onFinish: () -> Unit,
+    val onAddExercise: () -> Unit,
+    val onEdit: (FitnessSet, SetField) -> Unit,
+    val onOpenDetail: (String) -> Unit
+)
+
+@Composable
+private fun SessionScaffold(
+    ui: SessionUiState,
+    dependencies: SessionScaffoldDependencies,
+    actions: SessionScaffoldActions
+) {
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { SnackbarHost(dependencies.snackbarHostState) },
         topBar = {
             SessionTopBar(
                 title = ui.session?.title.orEmpty(),
                 elapsedText = ui.elapsedText,
                 isActive = ui.isActive,
-                onBack = onBack,
-                onFinish = { confirmFinish = true },
-                onAddExercise = { showPicker = true }
+                ready = ui.ready,
+                onBack = actions.onBack,
+                onFinish = actions.onFinish,
+                onAddExercise = actions.onAddExercise
             )
         },
         containerColor = MaterialTheme.colorScheme.background
@@ -110,36 +262,15 @@ fun FitnessSessionScreen(
         SessionBody(
             ui = ui,
             padding = padding,
-            posterUrl = posterOf,
-            imageLoader = imageLoader,
-            viewModel = viewModel,
-            onEdit = { set, field -> editing = SetEditTarget(set, field) },
-            onOpenDetail = onOpenMediaDetail
+            posterUrl = dependencies.posterUrl,
+            imageLoader = dependencies.imageLoader,
+            viewModel = dependencies.viewModel,
+            onRetry = actions.onRetry,
+            onEdit = actions.onEdit,
+            onOpenDetail = actions.onOpenDetail
         )
     }
-
-    SessionDialogs(
-        editing = editing,
-        confirmFinish = confirmFinish,
-        isFinishing = isFinishing,
-        picker = PickerCallbacks(
-            visible = showPicker,
-            favorites = favorites,
-            onDismiss = { showPicker = false },
-            onPick = { id -> viewModel.addExerciseById(id); showPicker = false },
-            onToggleFavorite = viewModel::toggleFavorite
-        ),
-        onDismissEdit = { editing = null },
-        onConfirmEdit = { t, w, r, s -> viewModel.updateSetValues(t.set, w, r, s); editing = null },
-
-        onDismissFinish = { if (!isFinishing) confirmFinish = false },
-        onConfirmFinish = {
-            val finishedId = ui.session?.id ?: -1L
-            viewModel.finish { if (finishedId > 0) onFinished(finishedId) else onBack() }
-        }
-    )
 }
-
 
 @Composable
 private fun SessionLoadEffect(sessionId: Long, viewModel: FitnessSessionViewModel) {
@@ -170,6 +301,7 @@ private fun SessionTopBar(
     title: String,
     elapsedText: String,
     isActive: Boolean,
+    ready: Boolean,
     onBack: () -> Unit,
     onFinish: () -> Unit,
     onAddExercise: () -> Unit
@@ -198,14 +330,14 @@ private fun SessionTopBar(
             }
         },
         actions = {
-            if (isActive) {
+            if (ready && isActive) {
                 IconButton(onClick = onAddExercise) {
                     Icon(Icons.Filled.Add, stringResource(R.string.fitness_add_exercise))
                 }
                 TextButton(onClick = onFinish) {
-                    Text(stringResource(R.string.fitness_finish), color = ModuleFitness)
+                    Text(stringResource(R.string.fitness_finish), color = fitnessTint())
                 }
-            } else {
+            } else if (ready) {
                 Text(
                     stringResource(R.string.fitness_session_finished),
                     style = MaterialTheme.typography.labelMedium,
@@ -225,17 +357,18 @@ private fun SessionBody(
     posterUrl: (String) -> String?,
     imageLoader: coil3.ImageLoader?,
     viewModel: FitnessSessionViewModel,
+    onRetry: () -> Unit,
     onEdit: (FitnessSet, SetField) -> Unit,
     onOpenDetail: (String) -> Unit
 ) {
     // 组行的回调集中在这里：它们都直接打 ViewModel，
     // 没有必要让外壳再拆成五个参数层层传下去。
     val setCallbacks = SetCallbacks(
-        onToggle = viewModel::toggleSet,
+        onToggle = { viewModel.toggleSet(it, ui.session?.id ?: -1L) },
         onEdit = onEdit,
-        onRpe = viewModel::setRpe,
-        onAddSet = viewModel::addSet,
-        onDeleteSet = viewModel::deleteSet
+        onRpe = { set, rpe -> viewModel.setRpe(set, rpe, ui.session?.id ?: -1L) },
+        onAddSet = { viewModel.addSet(it, ui.session?.id ?: -1L) },
+        onDeleteSet = { viewModel.deleteSet(it, ui.session?.id ?: -1L) }
     )
     // 菜单的可用性依赖 block 在列表中的位置，所以按 block 惰性构造：
     // 原版 `if (i > 0)` / `if (i < count - 1)`（pages/session/index.js:432-433）。
@@ -264,7 +397,8 @@ private fun SessionBody(
             menuOf = menuOf,
             posterUrl = posterUrl,
             imageLoader = imageLoader,
-            onOpenDetail = onOpenDetail
+            onOpenDetail = onOpenDetail,
+            onRetry = onRetry
         )
     }
 }
@@ -317,7 +451,7 @@ private fun SessionDialogs(
             text = { Text(stringResource(R.string.fitness_finish_confirm)) },
             confirmButton = {
                 TextButton(onClick = onConfirmFinish, enabled = !isFinishing) {
-                    Text(stringResource(R.string.fitness_finish), color = ModuleFitness)
+                    Text(stringResource(R.string.fitness_finish), color = fitnessTint())
                 }
             },
             dismissButton = {
@@ -338,7 +472,8 @@ private fun SessionContent(
     menuOf: (ExerciseBlock) -> ExerciseMenuCallbacks,
     posterUrl: (String) -> String?,
     imageLoader: coil3.ImageLoader?,
-    onOpenDetail: (String) -> Unit
+    onOpenDetail: (String) -> Unit,
+    onRetry: () -> Unit
 ) {
     LazyColumn(
         modifier = modifier,
@@ -348,14 +483,27 @@ private fun SessionContent(
         ),
         verticalArrangement = Arrangement.spacedBy(Spacing.xs)
     ) {
-        item {
-            SessionProgressCard(
-                doneSets = ui.doneSets,
-                totalSets = ui.totalSets,
-                volumeKg = ui.volumeKg
-            )
+        if (ui.ready) {
+            item {
+                SessionProgressCard(
+                    doneSets = ui.doneSets,
+                    totalSets = ui.totalSets,
+                    volumeKg = ui.volumeKg
+                )
+            }
         }
-        if (ui.blocks.isEmpty()) {
+        if (ui.loadError) {
+            item { SessionLoadErrorCard(onRetry = onRetry) }
+        } else if (!ui.ready) {
+            item {
+                Box(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.md),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = fitnessTint())
+                }
+            }
+        } else if (shouldShowSessionEmptyState(ready = ui.ready, hasBlocks = ui.blocks.isNotEmpty())) {
             item { SessionEmptyCard() }
         }
         items(ui.blocks, key = { it.orderIndex }) { block ->
@@ -368,6 +516,20 @@ private fun SessionContent(
                 imageLoader = imageLoader,
                 onOpenDetail = onOpenDetail
             )
+        }
+    }
+}
+
+@Composable
+private fun SessionLoadErrorCard(onRetry: () -> Unit) {
+    ModuleCard(modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.md)) {
+        Text(
+            stringResource(R.string.life_data_load_error),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        TextButton(onClick = onRetry) {
+            Text(stringResource(R.string.life_screen_retry), color = fitnessTint())
         }
     }
 }
@@ -399,7 +561,7 @@ private fun SessionProgressCard(doneSets: Int, totalSets: Int, volumeKg: Float) 
                     stringResource(R.string.fitness_session_volume, formatWeight(volumeKg)),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
-                    color = ModuleFitness
+                    color = fitnessTint()
                 )
             }
         }
@@ -443,7 +605,7 @@ internal fun partLabel(part: FitnessPart): String = stringResource(
 /** 要编辑哪一项。重量与次数分开编辑，与组行上的两个独立格子对应。 */
 enum class SetField { WEIGHT, REPS, DURATION }
 
-private data class SetEditTarget(val set: FitnessSet, val field: SetField) {
+private data class SetEditTarget(val sessionId: Long, val set: FitnessSet, val field: SetField) {
     /** 弹窗打开时的初始文本；空串表示这一格还没填过。 */
     fun initialText(): String = when (field) {
         SetField.WEIGHT -> if (set.weightKg > 0f) formatWeight(set.weightKg) else ""
@@ -564,7 +726,7 @@ private fun SetValueDialog(
                         if (target.field == SetField.DURATION) parsed.roundToInt() else target.set.durationSec
                     )
                 }
-            ) { Text(stringResource(R.string.fitness_save), color = ModuleFitness) }
+            ) { Text(stringResource(R.string.fitness_save), color = fitnessTint()) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.fitness_cancel)) }

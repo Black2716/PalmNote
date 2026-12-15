@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import com.palmnote.ui.theme.ModuleLife
 import com.palmnote.ui.theme.TypeScale
 
+internal fun moduleEmptyStateHintColor(onSurfaceVariant: Color): Color = onSurfaceVariant
+
 /** Shared module empty-state visual; callers retain ownership of copy, actions and business conditions. */
 @Composable
 fun ModuleEmptyState(
@@ -61,7 +63,7 @@ fun ModuleEmptyState(
             Text(
                 hint,
                 fontSize = TypeScale.bodyS,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                color = moduleEmptyStateHintColor(MaterialTheme.colorScheme.onSurfaceVariant),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 24.dp)
             )

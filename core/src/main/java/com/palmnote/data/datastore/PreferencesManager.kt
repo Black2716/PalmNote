@@ -34,7 +34,9 @@ data class FitnessProfilePrefs(
     val pushUpLevelKey: String? = null,
     /** 用户手动覆盖的体重；null = 跟随最近一次体重记录。 */
     val bodyWeightKg: Float? = null,
-    val experienced: Boolean = false
+    val experienced: Boolean = false,
+    /** Three-way profile choice; null migrates the legacy boolean to beginner/intermediate. */
+    val experienceKey: String? = null
 )
 
 @Singleton
@@ -134,6 +136,7 @@ class PreferencesManager @Inject constructor(
 
         /** 健身：是否已有系统训练经验（半年以上）。默认 false = 按新手估算起始重量。 */
         val FITNESS_EXPERIENCED = booleanPreferencesKey("fitness_experienced")
+        val FITNESS_EXPERIENCE = stringPreferencesKey("fitness_experience")
 
         // ── 健身画像 ────────────────────────────────────────────────
         // 这些值全部参与起始重量估算（见 FitnessPlans.estimateWeight）。
@@ -648,6 +651,15 @@ class PreferencesManager @Inject constructor(
         context.dataStore.edit { it[FITNESS_EXPERIENCED] = value }
     }
 
+    /** Persist the profile’s three-way choice while keeping legacy estimation consumers in sync. */
+    suspend fun setFitnessExperience(value: String) {
+        require(value in setOf("beginner", "intermediate", "advanced"))
+        context.dataStore.edit { prefs ->
+            prefs[FITNESS_EXPERIENCE] = value
+            prefs[FITNESS_EXPERIENCED] = value == "advanced"
+        }
+    }
+
     /**
      * 健身画像的原始偏好（字符串/数值，未做枚举解析）。
      *
@@ -661,7 +673,8 @@ class PreferencesManager @Inject constructor(
             age = p[FITNESS_AGE],
             pushUpLevelKey = p[FITNESS_PUSHUP_LEVEL],
             bodyWeightKg = p[FITNESS_BODY_WEIGHT],
-            experienced = p[FITNESS_EXPERIENCED] ?: false
+            experienced = p[FITNESS_EXPERIENCED] ?: false,
+            experienceKey = p[FITNESS_EXPERIENCE]
         )
     }.distinctUntilChanged()
 

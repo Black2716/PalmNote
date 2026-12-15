@@ -8,6 +8,7 @@ import androidx.room.withTransaction
 import com.palmnote.data.db.dao.FitnessTemplateDao
 import com.palmnote.data.db.dao.FitnessWeightDao
 import com.palmnote.data.db.entity.FitnessWeight
+import com.palmnote.data.datastore.FitnessProfilePrefs
 import com.palmnote.data.datastore.PreferencesManager
 import com.palmnote.data.db.entity.FitnessSession
 import com.palmnote.data.db.entity.FitnessSet
@@ -149,7 +150,9 @@ class FitnessRepositoryImpl @Inject constructor(
                 val day = start.plusDays(offset)
                 StatsBucket(
                     key = day.toString(),
-                    label = WEEKDAY_LABELS[offset.toInt()],
+                    // Weekday labels are presentation text; the stats UI resolves them
+                    // through string resources so English does not inherit Chinese labels.
+                    label = (offset + 1L).toString(),
                     minutes = daily[day.toEpochDay()] ?: 0
                 )
             }
@@ -195,9 +198,6 @@ class FitnessRepositoryImpl @Inject constructor(
     }
 
     private companion object {
-        /** 原版 storage.js:1223 `['一', '二', '三', '四', '五', '六', '日']`。 */
-        val WEEKDAY_LABELS = listOf("一", "二", "三", "四", "五", "六", "日")
-
         /** 上移/下移的中间态 orderIndex。负数不可能与真实顺序值（0 起）冲突。 */
         const val TEMP_ORDER_SENTINEL = -1
     }
@@ -301,6 +301,11 @@ class FitnessRepositoryImpl @Inject constructor(
             )
         )
         val profile = estimateProfile()
+        // 向导生成的计划目标保存在动作上；编辑计划新增的动作可能没有目标，
+        // 因此先从本 session 的动作集合中找首个有效目标作为 fallback。
+        val sessionGoal = items.firstNotNullOfOrNull { item ->
+            item.goalKey?.takeIf(::isValidGoalKey)
+        }
         // 上次各动作的反馈：只看 RPE，用它的倍率微调本次起始重量。
         // 放在这里而不是 estimateWeight 内部，是因为估算是纯函数（只依赖画像），
         // 而 RPE 是"历史数据"，混进去会让纯函数变成有状态的。
@@ -312,7 +317,8 @@ class FitnessRepositoryImpl @Inject constructor(
         val sets = items.flatMapIndexed { orderIndex, item ->
             val part = FitnessPart.fromKey(item.partKey)
             val weight = if (recomputeWeights && item.durationSec == 0) {
-                val base = FitnessPlans.estimateWeight(item.exerciseId, profile)
+                val goal = item.goalKey?.takeIf(::isValidGoalKey) ?: sessionGoal ?: profile.goal
+                val base = FitnessPlans.estimateWeight(item.exerciseId, profile.copy(goal = goal))
                 // 负重量已扣过器材档位取整，这里再乘一次倍率后重新取整，
                 // 否则会出现 31.5kg 这种健身房配不出来的重量。
                 val factor = FitnessPlans.rpeWeightFactor(lastRpe[item.exerciseId].orEmpty())
@@ -550,12 +556,14 @@ class FitnessRepositoryImpl @Inject constructor(
      */
     override suspend fun createPlanBatch(templates: List<FitnessTemplate>): List<Long> {
         if (templates.isEmpty()) return emptyList()
-        templateDao.deleteGenerated()
-        val base = (templateDao.maxSortOrder() ?: 0)
-        val ordered = templates.mapIndexed { i, t ->
-            t.copy(generated = true, sortOrder = base + (i + 1) * 10)
+        return appDatabase.withTransaction {
+            templateDao.deleteGenerated()
+            val base = templateDao.maxSortOrder() ?: 0
+            val ordered = templates.mapIndexed { i, template ->
+                template.copy(generated = true, sortOrder = base + (i + 1) * 10)
+            }
+            templateDao.insertAll(ordered)
         }
-        return templateDao.insertAll(ordered)
     }
 
     /**
@@ -684,43 +692,59 @@ class FitnessRepositoryImpl @Inject constructor(
             )
         }
 
-    /**
-     * 当前生效的画像。
-     *
-     * 取值优先级：
-     * 1. **体重**：用户手动覆盖 > 最近一次体重记录 > 中性默认值。
-     *    手动覆盖是为了让"记录里没有但我知道自己多重"的场景也能估准。
-     * 2. **性别/年龄/俯卧撑水平**：偏好里有就用，没有用默认（null = 未设置）。
-     * 3. **经验**：沿用旧键 fitness_experienced（已有数据不能丢）。
-     *
-     * 解析放在这里而不是 PreferencesManager：core 的 datastore 只存原始值，
-     * 把"字符串 → 枚举"的语义留给 app 层，避免 core 依赖 domain 的估算枚举。
-     */
+    private fun isValidGoalKey(goalKey: String): Boolean =
+        goalKey == "hypertrophy" || goalKey == "strength" || goalKey == "fat_loss"
+
+    /** 当前生效的估算画像；画像字段使用同一套解析逻辑供开练与体重页复用。 */
     private suspend fun estimateProfile(): FitnessPlans.Profile {
         val prefs = preferences.fitnessProfilePrefs.first()
+        val latestWeight = if (prefs.bodyWeightKg == null) weightDao.latest()?.weightKg else null
+        return prefs.toEstimationProfile(latestWeight)
+    }
+
+    /**
+     * experienceKey 是三档经验的唯一来源；缺失时只兼容旧布尔值，避免把旧 false
+     * 静默解释成 BEGINNER。旧 true 保留原 experienced=true 估算倍率。
+     */
+    private fun FitnessProfilePrefs.toEstimationProfile(
+        latestWeightKg: Float?
+    ): FitnessPlans.Profile {
         val fallback = FitnessPlans.Profile()
         return FitnessPlans.Profile(
-            bodyWeightKg = prefs.bodyWeightKg
-                ?: weightDao.latest()?.weightKg
-                ?: fallback.bodyWeightKg,
-            gender = when (prefs.genderKey) {
-                "female" -> FitnessPlans.Gender.FEMALE
-                "male" -> FitnessPlans.Gender.MALE
-                else -> fallback.gender
-            },
-            experience = when {
-                prefs.experienced -> FitnessPlans.Experience.ADVANCED
-                else -> fallback.experience
-            },
-            pushUpLevel = when (prefs.pushUpLevelKey) {
-                "0_5" -> FitnessPlans.PushUpLevel.L0_5
-                "6_15" -> FitnessPlans.PushUpLevel.L6_15
-                "16_30" -> FitnessPlans.PushUpLevel.L16_30
-                "30_plus" -> FitnessPlans.PushUpLevel.L30_PLUS
-                else -> fallback.pushUpLevel
-            },
-            age = prefs.age ?: fallback.age
+            bodyWeightKg = bodyWeightKg ?: latestWeightKg ?: fallback.bodyWeightKg,
+            gender = genderKey.toEstimationGender(fallback.gender),
+            experience = experienceKey.toEstimationExperience(fallback.experience),
+            experienced = experienceKey == null && experienced,
+            pushUpLevel = pushUpLevelKey.toEstimationPushUpLevel(fallback.pushUpLevel),
+            age = age ?: fallback.age
         )
+    }
+
+    private fun String?.toEstimationExperience(
+        fallback: FitnessPlans.Experience
+    ): FitnessPlans.Experience = when (this) {
+        "beginner" -> FitnessPlans.Experience.BEGINNER
+        "intermediate" -> FitnessPlans.Experience.INTERMEDIATE
+        "advanced" -> FitnessPlans.Experience.ADVANCED
+        else -> fallback
+    }
+
+    private fun String?.toEstimationGender(
+        fallback: FitnessPlans.Gender
+    ): FitnessPlans.Gender = when (this) {
+        "female" -> FitnessPlans.Gender.FEMALE
+        "male" -> FitnessPlans.Gender.MALE
+        else -> fallback
+    }
+
+    private fun String?.toEstimationPushUpLevel(
+        fallback: FitnessPlans.PushUpLevel
+    ): FitnessPlans.PushUpLevel = when (this) {
+        "0_5" -> FitnessPlans.PushUpLevel.L0_5
+        "6_15" -> FitnessPlans.PushUpLevel.L6_15
+        "16_30" -> FitnessPlans.PushUpLevel.L16_30
+        "30_plus" -> FitnessPlans.PushUpLevel.L30_PLUS
+        else -> fallback
     }
 
     override fun observeWeights(): Flow<List<FitnessWeight>> = weightDao.observeAll()
@@ -742,15 +766,10 @@ class FitnessRepositoryImpl @Inject constructor(
     override suspend fun deleteWeight(id: Long) = weightDao.delete(id)
 
     override fun observeEstimationProfile(): Flow<FitnessPlans.Profile> =
-        kotlinx.coroutines.flow.combine(
+        combine(
             weightDao.observeLatest(),
-            preferences.fitnessExperienced
-        ) { latest, experienced ->
-            FitnessPlans.Profile(
-                bodyWeightKg = latest?.weightKg ?: FitnessPlans.Profile().bodyWeightKg,
-                experienced = experienced
-            )
-        }
+            preferences.fitnessProfilePrefs
+        ) { latest, prefs -> prefs.toEstimationProfile(latest?.weightKg) }
 
     override suspend fun setExperienced(value: Boolean) {
         preferences.setFitnessExperienced(value)

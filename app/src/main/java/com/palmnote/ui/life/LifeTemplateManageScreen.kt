@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -69,6 +70,8 @@ fun LifeTemplateManageScreen(
     viewModel: LifeTemplateManageViewModel = hiltViewModel()
 ) {
     val groups by viewModel.groups.collectAsStateWithLifecycle()
+    val groupsLoading by viewModel.groupsLoading.collectAsStateWithLifecycle()
+    val groupsError by viewModel.groupsError.collectAsStateWithLifecycle()
     var pendingClose by remember { mutableStateOf<LifeTemplateManageViewModel.TemplateRow?>(null) }
     var pendingRestore by remember { mutableStateOf<LifeTemplateManageViewModel.TemplateRow?>(null) }
     var actionRow by remember { mutableStateOf<LifeTemplateManageViewModel.TemplateRow?>(null) }
@@ -100,65 +103,23 @@ fun LifeTemplateManageScreen(
             )
         }
     ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                .padding(innerPadding),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(Spacing.xs)
-        ) {
-            item {
-                Text(
-                    stringResource(R.string.life_template_manage_sub),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 2.dp, bottom = 2.dp)
-                )
-            }
-            groups.forEach { group ->
-                item(key = "header-${group.category}") {
-                    // 组标题右侧计数：「4 个 · 2 个已关闭」（ed_10）
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(start = 2.dp, top = Spacing.xxs),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            categoryChipLabel(group.category),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(Modifier.weight(1f))
-                        Text(
-                            stringResource(
-                                R.string.life_template_group_count,
-                                group.rows.size,
-                                group.closedCount
-                            ),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+        TemplateManageContent(
+            groups = groups,
+            isLoading = groupsLoading,
+            hasError = groupsError,
+            innerPadding = innerPadding,
+            onRetry = viewModel::retryGroups,
+            onEditTemplate = onEditTemplate,
+            onToggleTemplate = { row, checked ->
+                // 关闭「有记录」的模板才二次确认；开启永远直接生效（开关即撤销）
+                if (!checked && row.itemCount > 0) {
+                    pendingClose = row
+                } else {
+                    viewModel.setHidden(row.id, !checked)
                 }
-                items(group.rows, key = { it.id }) { row ->
-                    TemplateRowCard(
-                        row = row,
-                        onClick = { onEditTemplate(row.id) },
-                        onToggle = { checked ->
-                            // 关闭「有记录」的模板才二次确认；开启永远直接生效（开关即撤销）
-                            if (!checked && row.itemCount > 0) {
-                                pendingClose = row
-                            } else {
-                                viewModel.setHidden(row.id, !checked)
-                            }
-                        },
-                        onLongPress = { actionRow = row }
-                    )
-                }
-            }
-            item { Spacer(Modifier.height(Spacing.lg)) }
-        }
+            },
+            onLongPress = { actionRow = it }
+        )
     }
 
     // 关闭确认（§4.8(7)）：必须说清两件事 —— 记录不会被删除 + 哪些出口会一起静默
@@ -229,68 +190,25 @@ fun LifeTemplateManageScreen(
 
     // 长按操作菜单（ed_8）：编辑 / 恢复出厂 / 隐藏 / 删除
     actionRow?.let { row ->
-        AppDialog(
-            onDismissRequest = { actionRow = null },
-            title = { Text(templateRowTitle(row), fontWeight = FontWeight.Bold) },
-            text = {
-                Column {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().clickable {
-                            onEditTemplate(row.id)
-                            actionRow = null
-                        }.padding(vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Filled.Edit, null, tint = MaterialTheme.colorScheme.onSurface)
-                        Spacer(Modifier.width(12.dp))
-                        Text(stringResource(R.string.life_template_edit), color = MaterialTheme.colorScheme.onSurface)
-                    }
-                    if (row.isBuiltin) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        Row(
-                            modifier = Modifier.fillMaxWidth().clickable {
-                                pendingRestore = row
-                                actionRow = null
-                            }.padding(vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Filled.Restore, null, tint = MaterialTheme.colorScheme.tertiary)
-                            Spacer(Modifier.width(12.dp))
-                            Text(stringResource(R.string.life_template_restore_factory), color = MaterialTheme.colorScheme.tertiary)
-                        }
-                    }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Row(
-                        modifier = Modifier.fillMaxWidth().clickable {
-                            viewModel.setHidden(row.id, !row.isHidden)
-                            actionRow = null
-                        }.padding(vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(if (row.isHidden) Icons.Filled.Visibility else Icons.Filled.VisibilityOff, null, tint = MaterialTheme.colorScheme.onSurface)
-                        Spacer(Modifier.width(12.dp))
-                        Text(stringResource(if (row.isHidden) R.string.life_template_restore else R.string.life_template_hide), color = MaterialTheme.colorScheme.onSurface)
-                    }
-                    if (!row.isBuiltin) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        Row(
-                            modifier = Modifier.fillMaxWidth().clickable {
-                                pendingDelete = row
-                                actionRow = null
-                            }.padding(vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error)
-                            Spacer(Modifier.width(12.dp))
-                            Text(stringResource(R.string.life_template_delete), color = MaterialTheme.colorScheme.error)
-                        }
-                    } else {
-                        Spacer(Modifier.height(6.dp))
-                        Text(stringResource(R.string.life_template_builtin_no_delete), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
+        TemplateActionsDialog(
+            row = row,
+            onDismiss = { actionRow = null },
+            onEdit = {
+                onEditTemplate(row.id)
+                actionRow = null
             },
-            confirmButton = { TextButton(onClick = { actionRow = null }) { Text(stringResource(R.string.settings_cancel)) } }
+            onRestore = {
+                pendingRestore = row
+                actionRow = null
+            },
+            onToggle = {
+                viewModel.setHidden(row.id, !row.isHidden)
+                actionRow = null
+            },
+            onDelete = {
+                pendingDelete = row
+                actionRow = null
+            }
         )
     }
 
@@ -310,6 +228,145 @@ fun LifeTemplateManageScreen(
             },
             dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text(stringResource(R.string.settings_cancel)) } }
         )
+    }
+}
+
+@Composable
+private fun TemplateManageContent(
+    groups: List<LifeTemplateManageViewModel.TemplateGroup>,
+    isLoading: Boolean,
+    hasError: Boolean,
+    innerPadding: PaddingValues,
+    onRetry: () -> Unit,
+    onEditTemplate: (Long) -> Unit,
+    onToggleTemplate: (LifeTemplateManageViewModel.TemplateRow, Boolean) -> Unit,
+    onLongPress: (LifeTemplateManageViewModel.TemplateRow) -> Unit
+) {
+    when {
+        isLoading -> Box(
+            Modifier.fillMaxSize().padding(innerPadding),
+            contentAlignment = Alignment.Center
+        ) { LifeReadLoadingState() }
+        hasError -> Box(
+            Modifier.fillMaxSize().padding(innerPadding),
+            contentAlignment = Alignment.Center
+        ) { LifeReadErrorState(onRetry = onRetry) }
+        else -> LazyColumn(
+            modifier = Modifier.fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(innerPadding),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+        ) {
+            item {
+                Text(
+                    stringResource(R.string.life_template_manage_sub),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 2.dp, bottom = 2.dp)
+                )
+            }
+            groups.forEach { group ->
+                item(key = "header-${group.category}") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(start = 2.dp, top = Spacing.xxs),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            categoryChipLabel(group.category),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.weight(1f))
+                        Text(
+                            stringResource(R.string.life_template_group_count, group.rows.size, group.closedCount),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                items(group.rows, key = { it.id }) { row ->
+                    TemplateRowCard(
+                        row = row,
+                        onClick = { onEditTemplate(row.id) },
+                        onToggle = { onToggleTemplate(row, it) },
+                        onLongPress = { onLongPress(row) }
+                    )
+                }
+            }
+            item { Spacer(Modifier.height(Spacing.lg)) }
+        }
+    }
+}
+
+@Composable
+private fun TemplateActionsDialog(
+    row: LifeTemplateManageViewModel.TemplateRow,
+    onDismiss: () -> Unit,
+    onEdit: () -> Unit,
+    onRestore: () -> Unit,
+    onToggle: () -> Unit,
+    onDelete: () -> Unit
+) {
+    AppDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(templateRowTitle(row), fontWeight = FontWeight.Bold) },
+        text = {
+            Column {
+                TemplateMenuAction(
+                    icon = Icons.Filled.Edit,
+                    label = stringResource(R.string.life_template_edit),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    onClick = onEdit
+                )
+                if (row.isBuiltin) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    TemplateMenuAction(
+                        icon = Icons.Filled.Restore,
+                        label = stringResource(R.string.life_template_restore_factory),
+                        color = MaterialTheme.colorScheme.tertiary,
+                        onClick = onRestore
+                    )
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                TemplateMenuAction(
+                    icon = if (row.isHidden) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
+                    label = stringResource(if (row.isHidden) R.string.life_template_restore else R.string.life_template_hide),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    onClick = onToggle
+                )
+                if (!row.isBuiltin) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    TemplateMenuAction(
+                        icon = Icons.Filled.Delete,
+                        label = stringResource(R.string.life_template_delete),
+                        color = MaterialTheme.colorScheme.error,
+                        onClick = onDelete
+                    )
+                } else {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        stringResource(R.string.life_template_builtin_no_delete),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) } }
+    )
+}
+
+@Composable
+private fun TemplateMenuAction(icon: ImageVector, label: String, color: Color, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, contentDescription = null, tint = color)
+        Spacer(Modifier.width(12.dp))
+        Text(label, color = color)
     }
 }
 

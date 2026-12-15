@@ -35,10 +35,15 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,10 +56,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -72,7 +77,9 @@ import com.palmnote.ui.theme.ModuleFitness
 import com.palmnote.ui.theme.Spacing
 import com.palmnote.ui.theme.StatusHeld
 import com.palmnote.ui.theme.TypeScale
+import java.text.DecimalFormatSymbols
 import java.time.LocalDate
+import java.util.Locale
 
 /**
  * 体重 / 身体数据页。
@@ -93,8 +100,22 @@ fun FitnessWeightScreen(
 ) {
     val ui by viewModel.state.collectAsStateWithLifecycle()
     var adding by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val deleteFailedMessage = stringResource(R.string.fitness_weight_delete_failed)
+    val deleteRetryLabel = stringResource(R.string.fitness_weight_delete_retry)
+
+    LaunchedEffect(ui.deleteFailedId) {
+        val failedId = ui.deleteFailedId ?: return@LaunchedEffect
+        val result = snackbarHostState.showSnackbar(
+            message = deleteFailedMessage,
+            actionLabel = deleteRetryLabel,
+            withDismissAction = true
+        )
+        if (result == SnackbarResult.ActionPerformed) viewModel.delete(failedId)
+    }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             SecondaryTopAppBar(
                 title = stringResource(R.string.fitness_weight_title),
@@ -128,6 +149,8 @@ fun FitnessWeightScreen(
             // `form: { date: today, weightKg: this.data.overview.current || '' }`
             // —— 没记录时是空串，有记录时预填最新值。
             initialKg = ui.trend.latestKg,
+            saving = ui.saving,
+            saveFailed = ui.saveFailed,
             onDismiss = { adding = false },
             onConfirm = { kg, note, date ->
                 // 用既有的 recordAt(date, ...) —— 它的签名正好匹配，
@@ -145,7 +168,7 @@ private fun WeightContent(
     onAdd: () -> Unit,
     onDelete: (Long) -> Unit,
     onExperiencedChange: (Boolean) -> Unit,
-    onTargetChange: (Float?) -> Unit
+    onTargetChange: (Float?, () -> Unit) -> Unit
 ) {
     LazyColumn(
         modifier = modifier,
@@ -296,7 +319,7 @@ private fun DeltaBadge(delta: Float, style: androidx.compose.ui.text.TextStyle) 
  * 而「还差 3 kg」才是用户真正想知道的那句话。
  */
 @Composable
-private fun TargetCard(ui: WeightUiState, onTargetChange: (Float?) -> Unit) {
+private fun TargetCard(ui: WeightUiState, onTargetChange: (Float?, () -> Unit) -> Unit) {
     var editing by remember { mutableStateOf(false) }
     ModuleCard(modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -326,8 +349,10 @@ private fun TargetCard(ui: WeightUiState, onTargetChange: (Float?) -> Unit) {
     if (editing) {
         TargetDialog(
             current = ui.targetKg,
+            saving = ui.targetSaving,
+            saveFailed = ui.targetSaveFailed,
             onDismiss = { editing = false },
-            onConfirm = { kg -> onTargetChange(kg); editing = false }
+            onConfirm = { kg -> onTargetChange(kg) { editing = false } }
         )
     }
 }
@@ -347,38 +372,126 @@ private fun targetHint(ui: WeightUiState): String {
 @Composable
 private fun TargetDialog(
     current: Float?,
+    saving: Boolean,
+    saveFailed: Boolean,
     onDismiss: () -> Unit,
     onConfirm: (Float?) -> Unit
 ) {
     var text by remember { mutableStateOf(current?.let { formatWeight(it) } ?: "") }
+    val inputLocale = LocalConfiguration.current.locales.get(0) ?: Locale.getDefault()
+    val validInput = isValidTargetWeightInput(text, inputLocale)
     AppDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!saving) onDismiss() },
         title = { Text(stringResource(R.string.fitness_weight_target_title)) },
         text = {
             OutlinedTextField(
                 value = text,
-                onValueChange = { t -> text = t.filter { it.isDigit() || it == '.' } },
+                onValueChange = { text = it },
                 singleLine = true,
                 label = { Text(stringResource(R.string.fitness_weight_target_label)) },
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                     keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal
                 )
             )
+            if (saveFailed) {
+                Text(
+                    text = stringResource(R.string.fitness_weight_save_failed),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
         },
         confirmButton = {
             TextButton(onClick = {
-                // 空输入 = 取消目标；这是"清空"的唯一入口，别让空值悄悄变成 0
-                val value = text.toFloatOrNull()
-                onConfirm(if (value != null && value > 0f) value else null)
-            }) {
-                Text(stringResource(R.string.fitness_save), color = ModuleFitness)
+                // 只有明确清空才取消目标；格式错误或非正数不能误删已有目标。
+                val value = parseWeightInput(text, inputLocale)
+                if (!saving && text.isBlank()) onConfirm(null)
+                else if (!saving && value != null && value > 0f) onConfirm(value)
+            }, enabled = validInput && !saving) {
+                Text(
+                    stringResource(if (saving) R.string.fitness_weight_saving else R.string.fitness_save),
+                    color = ModuleFitness
+                )
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.fitness_cancel)) }
+            TextButton(onClick = onDismiss, enabled = !saving) {
+                Text(stringResource(R.string.fitness_cancel))
+            }
         }
     )
 }
+
+/** 统一接受用户 locale 的小数符号及常见的另一种小数符号；不接受分组或混合分隔符。 */
+internal fun parseWeightInput(text: String, locale: Locale = Locale.getDefault()): Float? {
+    val value = text.trim()
+    if (value.isEmpty()) return null
+    val normalized = normalizeWeightInput(value, DecimalFormatSymbols.getInstance(locale)) ?: return null
+    return normalized.toFloatOrNull()?.takeIf { it.isFinite() }
+}
+
+private fun normalizeWeightInput(value: String, symbols: DecimalFormatSymbols): String? {
+    val separator = value.firstOrNull { isDecimalSeparator(it, symbols) }
+    if (!isValidWeightInput(value, separator, symbols)) return null
+
+    return buildString {
+        value.forEach { char ->
+            when {
+                char == separator -> append('.')
+                Character.digit(char, 10) >= 0 -> append(Character.digit(char, 10))
+                else -> append(char)
+            }
+        }
+    }
+}
+
+private fun isValidWeightInput(
+    value: String,
+    separator: Char?,
+    symbols: DecimalFormatSymbols
+): Boolean = !hasMixedDecimalSeparators(value, symbols) &&
+    !hasInvalidDecimalSeparator(value, separator) &&
+    !hasUnsupportedWeightCharacter(value, symbols) &&
+    !isAmbiguousGrouping(value, separator, symbols)
+
+private fun hasMixedDecimalSeparators(value: String, symbols: DecimalFormatSymbols): Boolean =
+    value.filter { isDecimalSeparator(it, symbols) }.toSet().size > 1
+
+private fun isDecimalSeparator(char: Char, symbols: DecimalFormatSymbols): Boolean =
+    char == '.' || char == ',' || char == symbols.decimalSeparator
+
+private fun hasInvalidDecimalSeparator(value: String, separator: Char?): Boolean =
+    separator != null && (value.count { it == separator } != 1 ||
+        Character.digit(value.first(), 10) < 0 || Character.digit(value.last(), 10) < 0)
+
+private fun hasUnsupportedWeightCharacter(value: String, symbols: DecimalFormatSymbols): Boolean =
+    value.any {
+        Character.digit(it, 10) < 0 && !isDecimalSeparator(it, symbols)
+    }
+
+private fun isAmbiguousGrouping(
+    value: String,
+    separator: Char?,
+    symbols: DecimalFormatSymbols
+): Boolean {
+    if (separator == null || separator != symbols.groupingSeparator || separator == symbols.decimalSeparator) {
+        return false
+    }
+    // 形如 1,234 / 1.234 与分组写法相同，无法可靠判断是小数还是千位分组，拒绝而不猜。
+    val fractionDigits = value.substringAfter(separator).length
+    val integerDigits = value.substringBefore(separator).length
+    return fractionDigits == 3 && integerDigits in 1..3
+}
+
+/** 空值用于明确清除目标；非空输入必须是有限正数，避免格式错误被解释成清除。 */
+internal fun isValidPositiveWeightInput(text: String, locale: Locale = Locale.getDefault()): Boolean =
+    parseWeightInput(text, locale)?.let { it > 0f } == true
+
+internal fun isValidRecordedWeightInput(text: String, locale: Locale = Locale.getDefault()): Boolean =
+    parseWeightInput(text, locale)?.let(::isValidRecordedWeightKg) == true
+
+internal fun isValidTargetWeightInput(text: String, locale: Locale = Locale.getDefault()): Boolean =
+    text.isBlank() || isValidPositiveWeightInput(text, locale)
 
 /** 起始重量依据：当前画像如何影响估算 + 经验开关。 */
 @Composable
@@ -546,38 +659,54 @@ private fun DeleteWeightDialog(row: WeightRow, onDismiss: () -> Unit, onConfirm:
 private fun WeightDialog(
     /** 当前最新体重；null = 还没记过，输入框保持空。 */
     initialKg: Float?,
+    saving: Boolean,
+    saveFailed: Boolean,
     onDismiss: () -> Unit,
     onConfirm: (Float, String, LocalDate) -> Unit
 ) {
     var kg by remember { mutableStateOf(initialKg?.let { formatWeight(it) } ?: "") }
+    val inputLocale = LocalConfiguration.current.locales.get(0) ?: Locale.getDefault()
     var note by remember { mutableStateOf("") }
     var date by remember { mutableStateOf(LocalDate.now()) }
     var pickDate by remember { mutableStateOf(false) }
+    val validWeight = isValidRecordedWeightInput(kg, inputLocale)
     AppDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!saving) onDismiss() },
         title = { Text(stringResource(R.string.fitness_weight_add)) },
         text = {
             WeightDialogFields(
                 date = date,
                 onPickDate = { pickDate = true },
                 kg = kg,
-                onKgChange = { t -> kg = t.filter { it.isDigit() || it == '.' } },
+                onKgChange = { kg = it },
                 note = note,
                 onNoteChange = { note = it }
             )
+            if (saveFailed) {
+                Text(
+                    text = stringResource(R.string.fitness_weight_save_failed),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
         },
         confirmButton = {
             TextButton(
                 onClick = {
-                    val value = kg.toFloatOrNull()
-                    if (value != null && value > 0f) onConfirm(value, note, date)
-                }
+                    parseWeightInput(kg, inputLocale)?.let { value -> onConfirm(value, note, date) }
+                },
+                enabled = validWeight && !saving
             ) {
-                Text(stringResource(R.string.fitness_save), color = ModuleFitness)
+                Text(
+                    stringResource(if (saving) R.string.fitness_weight_saving else R.string.fitness_save),
+                    color = ModuleFitness
+                )
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.fitness_cancel)) }
+            TextButton(onClick = onDismiss, enabled = !saving) {
+                Text(stringResource(R.string.fitness_cancel))
+            }
         }
     )
     if (pickDate) {
@@ -631,6 +760,7 @@ private fun WeightDialogFields(
             onValueChange = onKgChange,
             singleLine = true,
             label = { Text(stringResource(R.string.fitness_weight_value)) },
+            supportingText = { Text(stringResource(R.string.fitness_weight_supported_range)) },
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                 keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal
             )

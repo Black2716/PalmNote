@@ -1,3 +1,17 @@
+## [1.5.2] - 2026-12-14
+
+### Added
+- Added account filtering to bill advanced search; account filters include income and expense entries and exclude transfers.
+
+### Changed
+- Sort bill details by transaction date rather than creation or update time.
+- Stop automatically importing fitness plans into Life; move confidently identified legacy imports to the recycle bin, while leaving edited or ambiguous entries pending rather than risking accidental deletion.
+- Refined readability, accessibility, localized date presentation, and state feedback across the dashboard, bills, Life, Fitness, backup, onboarding, and settings.
+
+### Fixed
+- Improved backup restore progress and failure feedback, Life loading/error states, and Fitness training, plan-editing, statistics, weight-entry, and CSV-export edge cases.
+- Corrected bill amount validation and import review/cancellation behavior.
+
 ## [1.5.1] - 2026-12-07
 
 ### Changed

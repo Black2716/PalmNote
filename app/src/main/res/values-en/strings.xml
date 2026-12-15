@@ -267,6 +267,10 @@
   <string name="bill_filter_amount_min">Min Amount</string>
   <string name="bill_filter_amount_max">Max Amount</string>
   <string name="bill_filter_category">Category</string>
+  <string name="bill_filter_account">Account</string>
+  <string name="bill_filter_account_hint">Account filters apply only to income and expense entries; transfers are excluded.</string>
+  <string name="bill_filter_all_accounts">All accounts</string>
+  <string name="bill_filter_account_unavailable">Account unavailable</string>
   <string name="bill_filter_apply">Apply Filter</string>
   <string name="bill_filter_clear">Clear Filter</string>
   <!-- Dashboard Module -->
@@ -679,6 +683,8 @@
   <string name="onboarding_mod_life_body">To-dos, anniversaries and habits</string>
   <string name="onboarding_mod_vault_title">Password vault</string>
   <string name="onboarding_mod_vault_body">Locally encrypted storage</string>
+  <string name="onboarding_mod_fitness_title">Fitness</string>
+  <string name="onboarding_mod_fitness_body">Plan workouts, track sets and see progress</string>
   <string name="onboarding_bill_f1">Multiple ledgers and wallets</string>
   <string name="onboarding_bill_f2">Budgets, monthly/yearly reports and calendar view</string>
   <string name="onboarding_bill_f3">Bill file import (encrypted ZIP) and flow export</string>
@@ -686,17 +692,17 @@
   <string name="onboarding_life_f2">Habit heatmap and mood journal</string>
   <string name="onboarding_life_f3">Anniversary countdowns and focus timer</string>
   <string name="onboarding_vault_f1">Password generator with strength meter</string>
-  <string name="onboarding_vault_f2">Biometric unlock, clipboard auto-clear after copy</string>
+  <string name="onboarding_vault_f2">Biometric unlock; clear the clipboard manually after copying. The system or keyboard may retain a copy.</string>
   <string name="onboarding_vault_f3">Field-level AES-256-GCM encryption</string>
   <string name="onboarding_safety_title">Four things to know before you start</string>
-  <string name="onboarding_local_title">Your Data Stays on This Phone</string>
-  <string name="onboarding_local_body">No network, no collection, no upload — the app declares no network permission.</string>
+  <string name="onboarding_local_title">Your Data Is Stored on This Device by Default</string>
+  <string name="onboarding_local_body">Your records are processed on this device by default; opening a workout demo may use the network to download and cache its video.</string>
   <string name="onboarding_pin_title">A Forgotten Password Cannot Be Recovered</string>
-  <string name="onboarding_pin_body">It protects your vault only; encrypted backups use a separate backup password you set. Both live only on this device, so please remember them.</string>
+  <string name="onboarding_pin_body">It protects your vault only; the backup password is separate and optional. Restoring an encrypted backup on another device requires the original password, which cannot be recovered if forgotten.</string>
   <string name="onboarding_uninstall_title">Uninstalling or Clearing Data Erases Everything</string>
   <string name="onboarding_uninstall_body">This device holds the only copy — there is no cloud to restore from.</string>
   <string name="onboarding_backup_title">Backups Are Up to You</string>
-  <string name="onboarding_backup_body">Exported backups require a password of at least 6 characters; forgetting it is equally unrecoverable.</string>
+  <string name="onboarding_backup_body">A backup password is optional; without one, backups are unencrypted. Restoring an encrypted backup on another device requires the original password set when it was created; if forgotten, it cannot be recovered.</string>
   <string name="onboarding_start">Get Started</string>
   <string name="onboarding_next">Next</string>
   <string name="onboarding_skip">Skip</string>
@@ -752,7 +758,10 @@
   <string name="reimbursement_tab_done">Reimbursed</string>
   <string name="reimbursement_pending_total">Awaiting reimbursement</string>
   <string name="reimbursement_pending_count">%1$d items</string>
-  <string name="reimbursement_pending_card_subtitle">%1$d items · %2$s left</string>
+  <plurals name="reimbursement_pending_card_subtitle">
+    <item quantity="one">1 item · %2$s left</item>
+    <item quantity="other">%1$d items · %2$s left</item>
+  </plurals>
   <string name="reimbursement_received_total">Received back</string>
   <string name="reimbursement_empty_pending">Nothing awaiting reimbursement</string>
   <string name="reimbursement_empty_pending_hint">Turn on "Reimbursable" when recording an expense and it will show up here</string>
@@ -1112,16 +1121,16 @@
   <string name="backup_title">Backup &amp; Restore</string>
   <string name="backup_operation_success">Operation successful</string>
   <string name="backup_now">Back up now</string>
-  <string name="backup_password_required">Password is required to restore this backup</string>
+  <string name="backup_password_required">Enter the password set when this backup was created to restore it</string>
   <string name="backup_password_label">Backup password</string>
   <string name="backup_password_dialog_title">Set a backup password</string>
-  <string name="backup_password_hint">6+ characters; leave empty to keep backups unencrypted. Unrecoverable if forgotten</string>
-  <string name="backup_password_desc">When set, all backups are encrypted and restorable on a new phone</string>
+  <string name="backup_password_hint">6+ characters; leave empty to keep backups unencrypted. Restoring an encrypted backup on another device requires this password, which cannot be recovered if forgotten.</string>
+  <string name="backup_password_desc">Backups are encrypted when set; restoring on another device requires this password</string>
   <string name="backup_password_set">Set</string>
   <string name="backup_password_unset">Not set</string>
   <string name="backup_password_wrong_or_corrupted">Incorrect password, or the backup file is damaged</string>
   <string name="backup_error_key_import_failed">Restore could not finish: this device could not store the database key carried by the backup, so the current data cannot be decrypted. Restore the pre-restore snapshot from the backup list to recover your data.</string>
-  <string name="backup_password_unset_hint">Backups without a password are effectively unencrypted; set one to encrypt</string>
+  <string name="backup_password_unset_hint">Backups without a password are unencrypted; set one to restore encrypted backups on another device</string>
   <string name="backup_password_used_before_hint">You had a backup password before; automatic backups are now unencrypted</string>
   <string name="backup_error_export_failed">Could not write to the selected folder. Make sure it is writable or choose another folder.</string>
   <string name="backup_existing_count">On-device %1$d · Folder %2$d</string>
@@ -1910,7 +1919,7 @@
   <string name="about_group_copy">Copy group number</string>
   <string name="about_group_open">Open in QQ</string>
   <string name="about_group_open_failed">QQ not found — group number copied, you can add it manually</string>
-  <string name="about_privacy_desc">How your data is protected: local-only, no network permission</string>
+  <string name="about_privacy_desc">Records stay on-device by default; workout demos download on demand</string>
   <string name="about_license_desc">Open-source components used by this app</string>
   <string name="about_open_source_note">PalmNote is open source under GPL-3.0. Thanks to all open-source contributors.</string>
   <string name="wallet_default_set">Set as default wallet</string>
@@ -2271,6 +2280,9 @@
   <string name="fitness_finish">Finish</string>
   <string name="fitness_finish_confirm">You cannot add sets after finishing. Continue?</string>
   <string name="fitness_finish_failed">Could not finish the workout. Please try again.</string>
+  <string name="fitness_exercise_detail_start_failed">Could not start the workout. Please try again.</string>
+  <string name="fitness_exercise_detail_append_failed">Could not add this exercise to the workout. Please try again.</string>
+  <string name="fitness_exercise_detail_resume_failed">Could not return to the current workout. Please try again.</string>
   <string name="fitness_add_exercise">Add exercise</string>
   <string name="fitness_favorite_toggle">Favorite</string>
   <string name="fitness_rpe_easy">Easy</string>
@@ -2278,6 +2290,8 @@
   <string name="fitness_add_exercise_title">Choose exercise</string>
   <string name="fitness_set_index">%1$d</string>
   <string name="fitness_set_done">Done</string>
+  <string name="fitness_set_mark_complete">Mark set as complete</string>
+  <string name="fitness_set_mark_incomplete">Mark set as incomplete</string>
   <string name="fitness_add_set">+ Add set</string>
   <string name="fitness_delete_set">Delete set %1$d</string>
   <string name="fitness_ex_menu_more">Exercise options</string>
@@ -2333,7 +2347,11 @@
   <string name="fitness_plan_item_empty">No exercises yet — add one below</string>
   <string name="fitness_plan_delete_item">Remove this exercise</string>
   <string name="fitness_plan_saved">Saved</string>
+  <string name="fitness_plan_operation_failed">Could not save or delete the plan. Please try again.</string>
+  <string name="fitness_wizard_generation_failed">Could not create the plan. Your answers are saved; please try again.</string>
   <string name="fitness_plan_name_required">Give the plan a name first</string>
+  <string name="fitness_plan_stepper_decrease">Decrease %1$s by %2$d (current value: %3$d)</string>
+  <string name="fitness_plan_stepper_increase">Increase %1$s by %2$d (current value: %3$d)</string>
   <string name="fitness_plan_delete">Delete plan</string>
   <string name="fitness_plan_delete_confirm">The plan will be removed from the list. Past workout records are kept.</string>
   <string name="fitness_ok">Got it</string>
@@ -2346,6 +2364,11 @@
   <string name="fitness_weight_title">Weight</string>
   <string name="fitness_weight_add">Log weight</string>
   <string name="fitness_weight_value">Weight (kg)</string>
+  <string name="fitness_weight_saving">Saving…</string>
+  <string name="fitness_weight_save_failed">Could not save weight. Please try again.</string>
+  <string name="fitness_weight_delete_failed">Could not delete weight entry. Please try again.</string>
+  <string name="fitness_weight_delete_retry">Retry</string>
+  <string name="fitness_weight_supported_range">Weight must be between 20 and 300 kg</string>
   <string name="fitness_weight_note">Note</string>
   <string name="fitness_weight_note_hint">e.g. morning, fasted</string>
   <string name="fitness_weight_latest">Current</string>
@@ -2377,6 +2400,14 @@
   <string name="fitness_media_hide">Hide demo</string>
   <string name="fitness_detail_cues">Form cues</string>
   <string name="fitness_detail_notes">Notes</string>
+  <string name="fitness_report_error_title">Could not load workout summary</string>
+  <string name="fitness_report_error_hint">Something went wrong while loading this summary. Retry, or go back and open it again.</string>
+  <string name="fitness_report_retry">Retry</string>
+  <string name="fitness_report_loading">Loading workout summary…</string>
+  <string name="fitness_report_unavailable_title">Workout summary unavailable</string>
+  <string name="fitness_report_unavailable_hint">This workout may have been deleted or cannot be loaded right now. Go back and reopen the summary.</string>
+  <string name="fitness_report_timed_detail">%1$d sets · %2$d sec</string>
+  <string name="fitness_report_duration_unavailable">%1$d sets · duration unavailable</string>
   <string name="fitness_report_title">Workout summary</string>
   <string name="fitness_report_sets">sets</string>
   <string name="fitness_report_exercises">exercises</string>
@@ -2470,6 +2501,8 @@
   <string name="fitness_stats_year">Year</string>
   <string name="fitness_stats_today">Today</string>
   <string name="fitness_stats_minutes">minutes</string>
+  <string name="fitness_stats_heatmap_minutes_toast">%1$s · %2$d minutes</string>
+  <string name="fitness_stats_heatmap_rest_toast">%1$s · Rest</string>
   <string name="fitness_stats_days_count">days</string>
   <string name="fitness_stats_volume_kg">volume kg</string>
   <string name="fitness_stats_minutes_label">Duration (min)</string>
@@ -2518,11 +2551,11 @@
   <string name="fitness_reps_column">Reps</string>
   <string name="fitness_duration_column">Time</string>
   <string name="fitness_cue_toggle">Tips</string>
+  <string name="fitness_cue_accessibility_label">Form cues</string>
+  <string name="fitness_set_delete_accessibility">Set %1$d, tap or long press to open delete confirmation</string>
   <string name="fitness_wizard_skip">Skip</string>
   <string name="fitness_library_fav">Favorites</string>
-  <string name="fitness_library_custom">Custom</string>
   <string name="fitness_library_empty_fav">No favorites yet</string>
-  <string name="fitness_library_empty_custom">Custom exercises are not supported yet</string>
   <string name="fitness_day_no_plan">No training plan yet</string>
   <string name="fitness_day_no_plan_hint">Create a plan, or start an empty session</string>
   <string name="fitness_day_rest">Rest day</string>
@@ -2541,6 +2574,7 @@
   <string name="fitness_dock_resume">Back to current workout</string>
   <string name="fitness_profile_age">Age</string>
   <string name="fitness_profile_age_unit">y</string>
+  <string name="fitness_profile_age_range_hint">Enter an age from 10 to 95.</string>
   <string name="fitness_profile_unset">Not set</string>
   <string name="fitness_profile_body_stats">Body stats</string>
   <string name="nav_fitness">Fitness</string>
@@ -2548,6 +2582,9 @@
   <string name="fitness_go_customize">Customize a training plan</string>
   <string name="fitness_dock_switch">Switch workout</string>
   <string name="fitness_dock_again">Extra session</string>
+  <string name="fitness_future_start_title">Workout will be dated today</string>
+  <string name="fitness_future_start_message">You selected a future date. A workout started now will be recorded today, not on the selected date. Start anyway?</string>
+  <string name="fitness_future_start_confirm">Start for today</string>
   <string name="fitness_start_sheet_title">Pick a workout</string>
   <string name="fitness_start_sheet_meta">%1$d exercises · about %2$d min</string>
   <string name="fitness_mine_plans">My plans</string>
@@ -2555,6 +2592,11 @@
   <string name="fitness_mine_profile">Body profile</string>
   <string name="fitness_mine_no_record">Not logged</string>
   <string name="fitness_mine_not_set">Not set</string>
+  <string name="fitness_mine_export_csv_header">Date,Duration (seconds),Sets,Volume (kg)</string>
   <string name="fitness_mine_export">Export data</string>
   <string name="fitness_mine_export_empty">No workouts to export yet</string>
+  <string name="fitness_mine_export_failed">Export failed. Please try again.</string>
+  <string name="fitness_mine_export_retry">Retry</string>
+  <string name="fitness_wizard_profile_summary">%1$s · age %2$d · %3$s · push-ups %4$s · weight %5$s kg</string>
+  <string name="fitness_wizard_edit_profile">Edit body profile</string>
 </resources>

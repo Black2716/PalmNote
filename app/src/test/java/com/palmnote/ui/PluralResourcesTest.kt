@@ -41,6 +41,8 @@ class PluralResourcesTest {
         assertEquals("1 item", res.getQuantityString(R.plurals.life_category_detail_count, 1, 1))
         assertEquals("Locked. Retry in 1 second.", res.getQuantityString(R.plurals.vault_locked_out, 1, 1))
         assertEquals("Off · 1 record kept", res.getQuantityString(R.plurals.life_template_closed_kept, 1, 1))
+        assertEquals("1 item · \$1.00 left", res.getQuantityString(R.plurals.reimbursement_pending_card_subtitle, 1, 1, "\$1.00"))
+        assertEquals("3 items · \$3.00 left", res.getQuantityString(R.plurals.reimbursement_pending_card_subtitle, 3, 3, "\$3.00"))
         // 这条的撇号在原资源里是 \' 转义（同一个 plurals 里两种写法混用会让 AAPT2 崩），
         // 取出来应当是未转义的普通撇号；而资源里的双引号是**保留空白用的标记**、会被编译器剥掉，
         // 所以实际文本里没有引号（原串本来就是这样）
@@ -58,5 +60,6 @@ class PluralResourcesTest {
         // 中文只给 other 一档，数量为 1 时也必须原样输出
         assertEquals("1天后", res.getQuantityString(R.plurals.widget_days_later, 1, 1))
         assertEquals("1 条", res.getQuantityString(R.plurals.bill_count, 1, 1))
+        assertEquals("1 笔 · 剩余 ¥10", res.getQuantityString(R.plurals.reimbursement_pending_card_subtitle, 1, 1, "¥10"))
     }
 }

@@ -47,3 +47,21 @@ git-workspace push fork main     # 需要认证时用这个（自动带 token）
 - 构建：`./gradlew :app:detekt :core:detekt :app:lintDebug :app:assembleDebug --no-daemon --no-configuration-cache`
   （`--no-configuration-cache` 是必需的：清了 build 目录后缓存会引用不存在的路径报假错）
 - 同一时间只跑一个 gradle。
+
+## Agent skills
+
+### Issue tracker
+
+Issues 和 specs 存放在 `.scratch/<feature-slug>/`。See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+使用 `needs-triage`、`needs-info`、`ready-for-agent`、`ready-for-human`、`wontfix`。See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context：根目录 `GLOSSARY.md` 和 `docs/adr/`。See `docs/agents/domain.md`.
+
+### 中文输出
+
+使用简体中文交流时，表达应自然、直接。普通叙述使用完整中文；专用概念首次出现时可附英文，后文沿用一致的中文称呼。产品名、命令、代码标识符和配置值保持原样。提问、任务和状态汇报应清楚说明实际行动与结果，不逐字直译英文，不堆砌术语。涉及状态、条件和操作时，保持含义准确。

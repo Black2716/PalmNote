@@ -4,21 +4,31 @@ import com.palmnote.ui.components.ModuleCard
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -26,10 +36,12 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.Arrangement
 import com.palmnote.app.R
 import com.palmnote.domain.repository.StatsBucket
 import com.palmnote.domain.repository.StatsPartSlice
@@ -37,6 +49,7 @@ import com.palmnote.domain.repository.StatsRange
 import com.palmnote.ui.theme.ModuleFitness
 import com.palmnote.ui.theme.Spacing
 import com.palmnote.ui.theme.TypeScale
+import com.palmnote.ui.theme.fitnessTint
 import kotlin.math.ceil
 
 /**
@@ -85,7 +98,9 @@ internal fun LazyListScope.statsSections(ui: StatsUiState) {
     // 原版 summary/index.wxml：
     //   <view class="label">{{mode === 'year' ? '每月时长（分钟）' : '每天时长（分钟）'}}</view>
     //   <view class="card chart-card"><canvas type="2d" id="chart" class="chart"></canvas></view>
-    item { StatsChartCard(range = ui.range, buckets = stats.buckets) }
+    if (stats.buckets.any { it.minutes > 0 }) {
+        item { StatsChartCard(range = ui.range, buckets = stats.buckets) }
+    }
 
     // 原版 summary/index.wxml：<block wx:if="{{stats.parts.length > 0}}"> 各部位组数 </block>
     // —— 空列表整块不渲染。
@@ -102,6 +117,36 @@ internal fun LazyListScope.statsSections(ui: StatsUiState) {
     }
 }
 
+/** 统计分区标题：复用 App 常见的淡色圆形图标徽标，并保留健身绿作为模块强调色。 */
+@Composable
+internal fun StatsSectionHeading(title: String, icon: ImageVector) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(32.dp)
+                .clip(CircleShape)
+                .background(fitnessTint().copy(alpha = 0.12f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = fitnessTint(),
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
 /** 柱状图卡片。标题文案随粒度切换（周/月 = 每天，年 = 每月）。 */
 @Composable
 private fun StatsChartCard(range: StatsRange, buckets: List<StatsBucket>) {
@@ -111,13 +156,29 @@ private fun StatsChartCard(range: StatsRange, buckets: List<StatsBucket>) {
         R.string.fitness_stats_chart_daily
     }
     ModuleCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            stringResource(title),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold
+        StatsSectionHeading(
+            title = stringResource(title),
+            icon = Icons.Outlined.BarChart
         )
         Spacer(Modifier.height(Spacing.xs))
-        BucketChart(buckets)
+        val weekdayLabels = listOf(
+            stringResource(R.string.fitness_weekday_mon),
+            stringResource(R.string.fitness_weekday_tue),
+            stringResource(R.string.fitness_weekday_wed),
+            stringResource(R.string.fitness_weekday_thu),
+            stringResource(R.string.fitness_weekday_fri),
+            stringResource(R.string.fitness_weekday_sat),
+            stringResource(R.string.fitness_weekday_sun)
+        )
+        BucketChart(
+            buckets = if (range == StatsRange.WEEK) {
+                buckets.map { bucket ->
+                    bucket.copy(label = weekdayLabels.getOrNull(bucket.label.toIntOrNull()?.minus(1) ?: -1).orEmpty())
+                }
+            } else {
+                buckets
+            }
+        )
     }
 }
 
@@ -265,10 +326,9 @@ private fun topRoundedBar(x: Float, top: Float, w: Float, h: Float, r: Float): P
 @Composable
 private fun StatsPartsCard(parts: List<StatsPartSlice>) {
     ModuleCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            stringResource(R.string.fitness_stats_parts),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold
+        StatsSectionHeading(
+            title = stringResource(R.string.fitness_stats_parts),
+            icon = Icons.Outlined.FitnessCenter
         )
         Spacer(Modifier.height(Spacing.xs))
         // 满格基准取第一项：原版 summary/index.js:65
@@ -327,12 +387,12 @@ private fun PartRow(slice: StatsPartSlice, maxSets: Int) {
 @Composable
 private fun StatsSummaryCard(exerciseCount: Int, totalSets: Int) {
     ModuleCard(modifier = Modifier.fillMaxWidth()) {
-        SummaryRow(
+        StatsSummaryRow(
             label = stringResource(R.string.fitness_stats_exercises_done),
             value = stringResource(R.string.fitness_stats_value_count, exerciseCount)
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        SummaryRow(
+        StatsSummaryRow(
             label = stringResource(R.string.fitness_stats_sets_done),
             value = stringResource(R.string.fitness_stats_value_sets, totalSets)
         )
@@ -341,23 +401,55 @@ private fun StatsSummaryCard(exerciseCount: Int, totalSets: Int) {
 
 /** 单行「左标题 + 右数值」，对应原版 .row { min-height: 96rpx; } + .row-val。 */
 @Composable
-private fun SummaryRow(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth().height(SUMMARY_ROW_HEIGHT)
-            .padding(horizontal = Spacing.xxs),
-        verticalAlignment = Alignment.CenterVertically
+internal fun StatsSummaryRow(label: String, value: String) {
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxWidth().heightIn(min = SUMMARY_ROW_HEIGHT)
+            .padding(horizontal = Spacing.xxs)
     ) {
-        Text(
-            label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f)
-        )
-        Text(
-            value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
+        // Preserve the compact one-line design at normal sizes, but don't let the unweighted
+        // trailing value consume the row width when text scaling or a narrow window is used.
+        val useStackedLayout = maxWidth < 240.dp || LocalDensity.current.fontScale >= 1.5f
+        if (useStackedLayout) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.xxs),
+                horizontalAlignment = Alignment.Start
+            ) {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    softWrap = true
+                )
+                Text(
+                    value,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.End,
+                    softWrap = true
+                )
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                    softWrap = true
+                )
+                Text(
+                    value,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    softWrap = true
+                )
+            }
+        }
     }
 }

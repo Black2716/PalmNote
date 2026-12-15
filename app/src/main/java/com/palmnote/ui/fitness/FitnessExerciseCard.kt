@@ -204,12 +204,13 @@ internal fun ExerciseBlockCard(
             )
             Spacer(Modifier.height(Spacing.xxs))
         }
-        SetHeadRow(timed = block.timed, onToggleCue = { expanded = !expanded })
+        SetHeadRow(timed = block.timed, cueExpanded = expanded, onToggleCue = { expanded = !expanded })
         block.sets.forEach { set ->
             SetRow(
                 set = set,
                 timed = block.timed,
                 editable = editable,
+                canDelete = block.sets.size > 1,
                 onToggle = { sets.onToggle(set) },
                 onRpe = { rpe -> sets.onRpe(set, rpe) },
                 onEdit = { field -> sets.onEdit(set, field) },

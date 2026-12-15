@@ -163,11 +163,9 @@ private fun CalendarDateCell(
             style = style.dayTextStyle,
             fontWeight = if (day.isToday || day.isSelected) FontWeight.Bold else FontWeight.Normal,
             color = resolvedTextColor,
-            modifier = if (day.markers.isEmpty()) {
-                Modifier.align(Alignment.Center)
-            } else {
-                Modifier.align(Alignment.TopCenter).padding(top = style.dateTextTopPadding)
-            }
+            // Keep the date on a stable centered baseline. Markers are overlaid at the bottom,
+            // so adding a dot never shifts the day number upward relative to unmarked dates.
+            modifier = Modifier.align(Alignment.Center)
         )
         if (day.markers.isNotEmpty()) {
             Row(

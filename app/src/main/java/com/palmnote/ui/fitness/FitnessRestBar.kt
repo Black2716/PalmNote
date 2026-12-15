@@ -26,6 +26,7 @@ import com.palmnote.ui.theme.FitnessNumerals
 import com.palmnote.ui.theme.FitnessRadius
 import com.palmnote.ui.theme.ModuleFitness
 import com.palmnote.ui.theme.Spacing
+import com.palmnote.ui.theme.fitnessTint
 
 /**
  * 休息倒计时条。
@@ -77,10 +78,10 @@ internal fun RestBar(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         RestActionButton(onClick = onSub) {
-                            Text(stringResource(R.string.fitness_rest_sub), color = ModuleFitness)
+                            Text(stringResource(R.string.fitness_rest_sub), color = fitnessTint())
                         }
                         RestActionButton(onClick = onAdd) {
-                            Text(stringResource(R.string.fitness_rest_add), color = ModuleFitness)
+                            Text(stringResource(R.string.fitness_rest_add), color = fitnessTint())
                         }
                     }
                 }
@@ -91,10 +92,10 @@ internal fun RestBar(
                 ) {
                     RestTimerContent(rest, Modifier.weight(1f))
                     RestActionButton(onClick = onSub) {
-                        Text(stringResource(R.string.fitness_rest_sub), color = ModuleFitness)
+                        Text(stringResource(R.string.fitness_rest_sub), color = fitnessTint())
                     }
                     RestActionButton(onClick = onAdd) {
-                        Text(stringResource(R.string.fitness_rest_add), color = ModuleFitness)
+                        Text(stringResource(R.string.fitness_rest_add), color = fitnessTint())
                     }
                     RestActionButton(onClick = onSkip) {
                         Text(stringResource(R.string.fitness_rest_skip), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -116,7 +117,7 @@ private fun RestTimerContent(rest: RestUiState, modifier: Modifier = Modifier) {
             },
             style = FitnessNumerals.clock,
             fontWeight = FontWeight.Bold,
-            color = ModuleFitness,
+            color = fitnessTint(),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

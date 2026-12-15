@@ -5,6 +5,7 @@ import com.palmnote.domain.model.FitnessPlanItem
 import com.palmnote.domain.repository.FitnessRepository
 import com.palmnote.domain.repository.FitnessStats
 import com.palmnote.domain.util.FitnessPlans
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -41,6 +42,8 @@ class FitnessPlanEditViewModelTest {
     /** 只记录调用的假仓储：本测试不关心落库细节。 */
     private class FakeRepo(seed: FitnessTemplate?) : FitnessRepository {
         val saved = mutableListOf<FitnessTemplate>()
+        var saveBarrier: CompletableDeferred<Unit>? = null
+        var saveFailure: Exception? = null
         val deleted = mutableListOf<Long>()
         private val templates = MutableStateFlow(seed?.let { listOf(it) } ?: emptyList())
 
@@ -48,7 +51,9 @@ class FitnessPlanEditViewModelTest {
             flowOf(templates.value.firstOrNull { it.id == templateId })
 
         override suspend fun saveTemplate(template: FitnessTemplate): Long {
+            saveFailure?.let { throw it }
             saved += template
+            saveBarrier?.await()
             return if (template.id == 0L) 99L else template.id
         }
 
@@ -191,6 +196,86 @@ class FitnessPlanEditViewModelTest {
             original.copy(name = "Updated plan", itemsJson = FitnessPlans.encodeItems(updatedItems)),
             repo.saved.single()
         )
+    }
+
+    @Test
+    fun repeatedSaveWhileInsertIsInFlightOnlyWritesOnce() = runBlocking {
+        val repo = FakeRepo(null).apply { saveBarrier = CompletableDeferred() }
+        val vm = FitnessPlanEditViewModel(repo)
+        val collector = launch { vm.state.collect { } }
+        kotlinx.coroutines.yield()
+        vm.updateName("New plan")
+        vm.addExercise("0025")
+        var callbacks = 0
+
+        vm.save { callbacks++ }
+        vm.save { callbacks++ }
+
+        assertEquals("重复点击不能重复插入", 1, repo.saved.size)
+        assertTrue(vm.isSaving.value)
+        repo.saveBarrier?.complete(Unit)
+        kotlinx.coroutines.yield()
+        assertEquals(1, callbacks)
+        assertTrue("成功回调导航前保持防重入状态", vm.isSaving.value)
+        collector.cancel()
+    }
+
+    @Test
+    fun failedSaveRestoresButtonAndExposesRetryFeedback() = runBlocking {
+        val repo = FakeRepo(null).apply { saveFailure = IllegalStateException("disk full") }
+        val vm = FitnessPlanEditViewModel(repo)
+        val collector = launch { vm.state.collect { } }
+        kotlinx.coroutines.yield()
+        vm.updateName("New plan")
+        vm.addExercise("0025")
+
+        vm.save {}
+
+        assertTrue(!vm.isSaving.value)
+        assertTrue(vm.hasOperationFailed.value)
+        vm.consumeOperationFailure()
+        assertTrue(!vm.hasOperationFailed.value)
+        collector.cancel()
+    }
+
+
+    @Test
+    fun addingSameExerciseTwiceKeepsOnlyOneNewPlanItem() = runBlocking {
+        val vm = FitnessPlanEditViewModel(FakeRepo(null))
+        val collector = launch { vm.state.collect { } }
+        kotlinx.coroutines.yield()
+        vm.updateName("New plan")
+
+        assertTrue(vm.addExercise("0025"))
+        assertTrue("重复动作不能再次添加", !vm.addExercise("0025"))
+
+        assertEquals(listOf("0025"), vm.state.value.items.map { it.exerciseId })
+        collector.cancel()
+    }
+
+    @Test
+    fun legacyDuplicateItemsRemainEditableAndAreSavedIndependently() = runBlocking {
+        val first = FitnessPlans.decodeItems(seed().itemsJson).single().copy(sets = 3)
+        val second = first.copy(sets = 5, reps = 10)
+        val legacy = seed().copy(itemsJson = FitnessPlans.encodeItems(listOf(first, second)))
+        val repo = FakeRepo(legacy)
+        val vm = FitnessPlanEditViewModel(repo)
+        vm.bind(legacy.id)
+        val collector = launch { vm.state.collect { } }
+        kotlinx.coroutines.yield()
+
+        assertEquals("旧计划里的重复动作必须完整显示", listOf(first, second), vm.state.value.items)
+        assertTrue("已存在重复动作仍不可新增同一动作", !vm.addExercise(first.exerciseId))
+        vm.updateSets(0, 4)
+        vm.removeItem(1)
+        vm.save {}
+        kotlinx.coroutines.yield()
+        collector.cancel()
+
+        assertEquals(listOf(first.copy(sets = 4)), FitnessPlans.decodeItems(repo.saved.single().itemsJson))
+        assertEquals(legacy.weekday, repo.saved.single().weekday)
+        assertEquals(legacy.generated, repo.saved.single().generated)
+        assertEquals(legacy.sortOrder, repo.saved.single().sortOrder)
     }
 
     @Test

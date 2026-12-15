@@ -82,11 +82,12 @@ data class FitnessPlanItem(
      * 组间休息秒数；0 = 未指定，运行时按动作属性回落（见 [com.palmnote.domain.util.FitnessRest.defaultRestSec]）。
      *
      * 单独存一份而不是每次现算，是因为**目标会改变它**：
-     * 力量目标的组间休息要明显长于减脂，而这件事在生成计划时就已经知道，
-     * 到训练时再算就丢了目标信息（动作元数据里没有"用户练的是什么目标"）。
+     * 力量目标的组间休息要明显长于减脂，因此生成计划时同时保存休息值与目标元数据。
      */
     val restSec: Int = 0,
-    val note: String = ""
+    val note: String = "",
+    /** 生成该计划时选择的目标；旧计划没有此字段时保持 null。 */
+    val goalKey: String? = null
 )
 
 /** 训练计划（从模板实例化出来的、可直接开练的清单）。 */

@@ -120,6 +120,13 @@ private val bottomNavItems = listOf(
     ),
 )
 
+internal fun startDestinationFor(cachedStartPage: String): Any = when (cachedStartPage) {
+    "bill" -> TabBill
+    "life" -> TabLife
+    "fitness" -> TabFitness
+    else -> TabDashboard
+}
+
 /**
  * 切到一个 tab：**栈里已经有这个 tab 就先弹回去**，没有才按标准 tab 切换压栈。
  *
@@ -181,11 +188,7 @@ private fun DemoModeBannerSlot(demoModeVm: DemoModeViewModel) {
 @Composable
 fun PalmNoteNavHost() {
     val navController = rememberNavController()
-    val startTab: Any = when (PalmNoteApp.cachedStartPage) {
-        "bill" -> TabBill
-        "life" -> TabLife
-        else -> TabDashboard
-    }
+    val startTab: Any = startDestinationFor(PalmNoteApp.cachedStartPage)
 
     // 处理小组件跳转
     val pendingNav = PalmNoteApp.pendingNavigation
@@ -453,7 +456,8 @@ fun PalmNoteNavHost() {
             composable<FitnessWizard> {
                 FitnessWizardScreen(
                     onCancel = { navController.popBackStack() },
-                    onGenerated = { navController.popBackStack() }
+                    onGenerated = { navController.popBackStack() },
+                    onOpenProfile = { navController.navigate(FitnessProfile) }
                 )
             }
 

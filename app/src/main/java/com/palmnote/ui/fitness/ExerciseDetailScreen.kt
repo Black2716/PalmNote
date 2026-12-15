@@ -36,20 +36,23 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.PlaybackException
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import coil3.compose.AsyncImage
@@ -102,6 +105,19 @@ fun ExerciseDetailScreen(
 }
 
 @Composable
+internal fun ExerciseDetailTopBarTitle(title: String) {
+    Text(
+        text = title,
+        modifier = Modifier.semantics { contentDescription = title },
+        style = MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onSurface,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis
+    )
+}
+
+@Composable
 internal fun ExerciseDetailContent(
     exerciseId: String,
     onBack: () -> Unit,
@@ -117,11 +133,19 @@ internal fun ExerciseDetailContent(
     val actionMode by viewModel.actionMode.collectAsStateWithLifecycle()
     val activeSession by viewModel.activeSession.collectAsStateWithLifecycle()
     val activeSessionId = activeSession?.id ?: 0L
-
+    val isProcessingAction by viewModel.isProcessingAction.collectAsStateWithLifecycle()
+    val actionFailed by viewModel.actionFailed.collectAsStateWithLifecycle()
+    LaunchedEffect(actionMode) {
+        viewModel.onActionModeUpdated(actionMode)
+    }
     Scaffold(
         topBar = {
             SecondaryTopAppBar(
-                title = exercise?.name ?: stringResource(R.string.fitness_title),
+                title = {
+                    ExerciseDetailTopBarTitle(
+                        exercise?.name ?: stringResource(R.string.fitness_title)
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.fitness_back))
@@ -137,7 +161,9 @@ internal fun ExerciseDetailContent(
                 // START：交给 ViewModel 建一场只含该动作的训练，成功后跳转。
                 onStart = { viewModel.startQuick(exerciseId, onStartQuick) },
                 onAppend = { viewModel.addToActive(activeSessionId, exerciseId) },
-                onResume = onOpenSession
+                onResume = onOpenSession,
+                isProcessing = isProcessingAction,
+                actionFailed = actionFailed
             )
         }
     ) { padding ->
@@ -171,6 +197,7 @@ private fun LazyListScope.detailItems(
         StageVideo(
             videoUrl = video,
             posterUrl = poster,
+            fallbackLabel = exercise?.let { partLabel(it.part) },
             modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)
         )
     }
@@ -196,6 +223,7 @@ private fun LazyListScope.detailItems(
 private fun StageVideo(
     videoUrl: String?,
     posterUrl: String?,
+    fallbackLabel: String?,
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -209,7 +237,7 @@ private fun StageVideo(
         // 第一层：封面。**永远先铺上**，视频就绪后再盖上去。
         // 这是"点缩略图先黑屏"的根治手段 —— 之前只有 videoUrl 为空才画封面，
         // 有 URL 时下层什么都没有，PlayerView 的黑底就直接露出来了。
-        PosterOnly(posterUrl)
+        PosterOnly(posterUrl, fallbackLabel)
 
         if (videoUrl.isNullOrBlank()) return@Box
 
@@ -230,6 +258,11 @@ private fun StageVideo(
             val listener = object : Player.Listener {
                 override fun onRenderedFirstFrame() {
                     firstFrameRendered = true
+                }
+
+                override fun onPlayerError(error: PlaybackException) {
+                    // 隐藏已损坏/停帧的视频层，重新露出底层封面（若有）。
+                    firstFrameRendered = false
                 }
             }
             player.addListener(listener)
@@ -263,15 +296,26 @@ private fun StageVideo(
 }
 
 @Composable
-private fun PosterOnly(posterUrl: String?) {
-    if (posterUrl.isNullOrBlank()) return
-    AsyncImage(
-        model = posterUrl,
-        contentDescription = null,
-        imageLoader = FitnessImageLoaderHolder.loaderOrNull
-            ?: coil3.SingletonImageLoader.get(LocalContext.current),
-        modifier = Modifier.fillMaxSize()
-    )
+private fun PosterOnly(posterUrl: String?, fallbackLabel: String?) {
+    var posterFailed by remember(posterUrl) { mutableStateOf(false) }
+    if (posterUrl.isNullOrBlank() || posterFailed) {
+        if (!fallbackLabel.isNullOrBlank()) {
+            Text(
+                text = fallbackLabel,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    } else {
+        AsyncImage(
+            model = posterUrl,
+            contentDescription = null,
+            imageLoader = FitnessImageLoaderHolder.loaderOrNull
+                ?: coil3.SingletonImageLoader.get(LocalContext.current),
+            modifier = Modifier.fillMaxSize(),
+            onError = { posterFailed = true }
+        )
+    }
 }
 
 @Composable
@@ -330,11 +374,13 @@ private fun TextBlock(title: String, lines: List<String>) {
  * 语义相同但不需要手算底部留白。
  */
 @Composable
-private fun ExerciseDock(
+internal fun ExerciseDock(
     mode: ActionMode,
     onStart: () -> Unit,
     onAppend: () -> Unit,
-    onResume: () -> Unit
+    onResume: () -> Unit,
+    isProcessing: Boolean = false,
+    actionFailed: Boolean = false
 ) {
     if (mode == ActionMode.NONE) return
     val (label, action) = when (mode) {
@@ -343,18 +389,37 @@ private fun ExerciseDock(
         ActionMode.RESUME -> stringResource(R.string.fitness_dock_resume) to onResume
         ActionMode.NONE -> return
     }
+    val failureMessage = when (mode) {
+        ActionMode.START -> R.string.fitness_exercise_detail_start_failed
+        ActionMode.APPEND -> R.string.fitness_exercise_detail_append_failed
+        ActionMode.RESUME -> R.string.fitness_exercise_detail_resume_failed
+        ActionMode.NONE -> null
+    }
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.navigationBarsPadding()) {
-        Button(
-            onClick = action,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Spacing.md, vertical = Spacing.sm)
-                // 原版 .btn height: 96rpx = 48dp（FitnessSize.primaryButton）
-                .height(FitnessSize.primaryButton),
-            shape = RoundedCornerShape(FitnessRadius.control),
-            colors = ButtonDefaults.buttonColors(containerColor = ModuleFitness)
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            if (actionFailed && failureMessage != null) {
+                Text(
+                    text = stringResource(failureMessage),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            Button(
+                onClick = action,
+                enabled = !isProcessing,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Spacing.md, vertical = Spacing.sm)
+                    .height(FitnessSize.primaryButton),
+                shape = RoundedCornerShape(FitnessRadius.control),
+                colors = ButtonDefaults.buttonColors(containerColor = ModuleFitness)
+            ) {
+                Text(label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            }
         }
     }
 }

@@ -116,6 +116,7 @@ fun AddBillScreen(
                             .weight(1f)
                             .clip(MaterialTheme.shapes.small)
                             .background(if (expenseSelected) ExpenseRed else Color.Transparent)
+                            .heightIn(min = 48.dp)
                             .clickable(
                                 indication = null,
                                 interactionSource = remember { MutableInteractionSource() }
@@ -136,7 +137,11 @@ fun AddBillScreen(
                             stringResource(R.string.bill_expense),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = if (expenseSelected) FontWeight.Bold else FontWeight.Normal,
-                            color = if (expenseSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                            color = if (expenseSelected) {
+                                billSelectionContentColor(ExpenseRed, MaterialTheme.colorScheme.surface)
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
                         )
                     }
                     Box(
@@ -144,6 +149,7 @@ fun AddBillScreen(
                             .weight(1f)
                             .clip(MaterialTheme.shapes.small)
                             .background(if (incomeSelected) StatusActive else Color.Transparent)
+                            .heightIn(min = 48.dp)
                             .clickable(
                                 indication = null,
                                 interactionSource = remember { MutableInteractionSource() }
@@ -165,7 +171,11 @@ fun AddBillScreen(
                             stringResource(R.string.bill_income),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = if (incomeSelected) FontWeight.Bold else FontWeight.Normal,
-                            color = if (incomeSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                            color = if (incomeSelected) {
+                                billSelectionContentColor(StatusActive, MaterialTheme.colorScheme.surface)
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
                         )
                     }
                     Box(
@@ -173,6 +183,7 @@ fun AddBillScreen(
                             .weight(1f)
                             .clip(MaterialTheme.shapes.small)
                             .background(if (transferSelected) InfoBlue else Color.Transparent)
+                            .heightIn(min = 48.dp)
                             .clickable(
                                 indication = null,
                                 interactionSource = remember { MutableInteractionSource() }
@@ -194,7 +205,11 @@ fun AddBillScreen(
                             stringResource(R.string.bill_transfer),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = if (transferSelected) FontWeight.Bold else FontWeight.Normal,
-                            color = if (transferSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                            color = if (transferSelected) {
+                                billSelectionContentColor(InfoBlue, MaterialTheme.colorScheme.surface)
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
                         )
                     }
                 }

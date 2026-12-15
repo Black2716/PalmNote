@@ -65,7 +65,7 @@ import kotlin.math.abs
 
 /**
  * A 版月历（设计稿 doubao_html「今日看板日历优化」落地，严格对齐）：
- * - 表头：标题（左，点击回今天）+ 年月展示 + 右上角「周 | 月」分段切换；
+ * - 表头：单一日期标题（点击回今天）+ 右上角「周 | 月」分段切换；
  * - 格子：正方形（aspect-ratio 1:1）、圆角 12dp、日期 13sp；
  * - 每天底部三色点编码出现的分类（计划蓝 / 时间粉 / 记录绿），钉在格底；
  * - **底色 / 圆点只随「有明确日期（`dueDate`）」的条目**，与下方看板列表同口径：
@@ -91,7 +91,7 @@ import kotlin.math.abs
  * 点击某日即选中并驱动下方看板。
  *
  * **头部职责**（用户反馈定稿）：左上角标题 = 点击**回到今天**；右上角 = 「周 | 月」分段切换 +
- * 当前年月（纯展示）。周视图只显示选中日所在周的一行格子（样式、圆点、选中环与月视图完全同源），
+ * 标题采用看板选中日期，不再并列展示另一份年月文本。周视图只显示选中日所在周的一行格子（样式、圆点、选中环与月视图完全同源），
  * 跨月的周里非本月日灰字。
  */
 @Composable
@@ -155,6 +155,7 @@ fun LifeMonthCalendar(
             weekMode = weekMode,
             onToggleMode = onWeekModeChange,
             displayMonth = headerMonth,
+            showMonthContext = headerMonth != YearMonth.from(selectedDate),
             onToday = { onSelectDate(today) }
         )
         Spacer(modifier = Modifier.height(16.dp))
@@ -236,6 +237,7 @@ private fun MonthHeader(
     weekMode: Boolean,
     onToggleMode: (Boolean) -> Unit,
     displayMonth: YearMonth,
+    showMonthContext: Boolean,
     onToday: () -> Unit
 ) {
     Row(
@@ -255,13 +257,15 @@ private fun MonthHeader(
                 .padding(vertical = 2.dp, horizontal = 4.dp)
         )
         Spacer(modifier = Modifier.weight(1f))
-        Text(
-            stringResource(R.string.life_weekly_calendar_month_header, displayMonth.year, displayMonth.monthValue),
-            fontWeight = FontWeight.Medium,
-            fontSize = TypeScale.metricValue,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(end = 10.dp)
-        )
+        if (showMonthContext) {
+            Text(
+                stringResource(R.string.life_weekly_calendar_month_header, displayMonth.year, displayMonth.monthValue),
+                fontWeight = FontWeight.Medium,
+                fontSize = TypeScale.metricValue,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(end = 10.dp)
+            )
+        }
         // 右上角：周/月分段切换（替代原 < > 按钮；切月/切周只靠左右滑动）。
         ModeToggle(weekMode = weekMode, onToggleMode = onToggleMode)
     }

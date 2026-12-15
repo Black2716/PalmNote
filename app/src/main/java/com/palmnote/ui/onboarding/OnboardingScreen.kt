@@ -41,8 +41,10 @@ import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.Flight
+import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.Button
@@ -64,6 +66,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -74,6 +77,7 @@ import androidx.compose.ui.unit.sp
 import com.palmnote.app.R
 import com.palmnote.ui.theme.LocalIsDarkTheme
 import com.palmnote.ui.theme.ModuleBill
+import com.palmnote.ui.theme.ModuleFitness
 import com.palmnote.ui.theme.ModuleLife
 import kotlin.math.abs
 import kotlinx.coroutines.launch
@@ -142,6 +146,18 @@ private val modulePages = listOf(
             OnboardingFeature(R.string.onboarding_vault_f1, Icons.Outlined.AutoAwesome),
             OnboardingFeature(R.string.onboarding_vault_f2, Icons.Outlined.Fingerprint),
             OnboardingFeature(R.string.onboarding_vault_f3, Icons.Outlined.EnhancedEncryption)
+        )
+    ),
+    OnboardingModulePage(
+        icon = Icons.Outlined.FitnessCenter,
+        tint = ModuleFitness,
+        tintDark = Color(0xFF8DA286),
+        titleRes = R.string.onboarding_mod_fitness_title,
+        bodyRes = R.string.onboarding_mod_fitness_body,
+        features = listOf(
+            OnboardingFeature(R.string.fitness_start_from_plan, Icons.Outlined.PlayArrow),
+            OnboardingFeature(R.string.fitness_plans_title, Icons.Outlined.EditNote),
+            OnboardingFeature(R.string.fitness_library_title, Icons.Outlined.FitnessCenter)
         )
     )
 )
@@ -297,6 +313,14 @@ private fun onboardingAccentFor(page: Int, pageCount: Int, primary: Color): Colo
 private fun onboardingWashFor(page: Int, pageCount: Int, primary: Color, background: Color): Color =
     if (page <= 0) background else lerp(background, onboardingAccentFor(page, pageCount, primary), 0.10f)
 
+/** Choose the higher-contrast foreground for the page-colored primary CTA. */
+internal fun onboardingContentColor(background: Color): Color {
+    val luminance = background.luminance()
+    val whiteContrast = 1.05f / (luminance + 0.05f)
+    val blackContrast = (luminance + 0.05f) / 0.05f
+    return if (whiteContrast >= blackContrast) Color.White else Color.Black
+}
+
 /**
  * 底部操作区：页点指示器 + 主按钮（下一步 / 开始使用）+ 跳过（最后一页渲染同款空占位）。
  *
@@ -323,13 +347,9 @@ private fun OnboardingBottomBar(
             .padding(horizontal = 24.dp)
             .height(50.dp),
         shape = MaterialTheme.shapes.medium,
-        // 文字色用 onPrimary（浅色=白、深色=黑），而不是写死白或按亮度反色：
-        // 深色模式下 8 个主题色里 7 个是**亮色**（绿/蓝/紫/橙/红/青绿/粉），
-        // 白字只有 2.0~3.6:1（读不出来），黑字是 5.9~11.6:1；
-        // 模块色与安全绿是不随主题变化的深色，两种字色都 ≥3.3:1。
         colors = ButtonDefaults.buttonColors(
             containerColor = accent,
-            contentColor = MaterialTheme.colorScheme.onPrimary
+            contentColor = onboardingContentColor(accent)
         )
     ) {
         Text(

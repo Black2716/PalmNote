@@ -19,6 +19,7 @@ import com.palmnote.data.worker.BudgetAlertWorker
 import com.palmnote.data.worker.LifeDailyCheckWorker
 import com.palmnote.data.backup.AutoBackupScheduler
 import com.palmnote.domain.repository.AccountBookRepository
+import com.palmnote.domain.repository.LifeItemRepository
 import com.palmnote.domain.repository.WalletRepository
 import com.palmnote.ui.notification.NotificationHelper
 import dagger.hilt.android.HiltAndroidApp
@@ -39,6 +40,7 @@ class PalmNoteApp : Application(), Configuration.Provider {
     @Inject lateinit var preferencesManager: PreferencesManager
     @Inject lateinit var walletRepository: WalletRepository
     @Inject lateinit var accountBookRepository: AccountBookRepository
+    @Inject lateinit var lifeItemRepository: LifeItemRepository
     @Inject lateinit var lifeDataSeeder: LifeDataSeeder
     @Inject lateinit var demoDataSeeder: DemoDataSeeder
     @Inject lateinit var database: AppDatabase
@@ -147,7 +149,7 @@ class PalmNoteApp : Application(), Configuration.Provider {
             // 旧版本把备份写在应用专属外部存储（可被文件管理器读取），迁移到内部存储后旧文件不再外露
             BackupManager.migrateLegacyExternalBackups(this@PalmNoteApp)
             lifeDataSeeder.seedIfEmpty()
-            com.palmnote.data.UserPlanImporter.importIfNeeded(this@PalmNoteApp, database)
+            retireImportedLifePlans()
             // 演示数据同样在**启动时**保证最新：模板播完后调用；改过示例内容（SEED_VERSION +1）
             // 即自动重播种，不必等用户进生活页、也不必手动开关演示模式。
             demoDataSeeder.ensureSeeded(preferencesManager)
@@ -165,6 +167,16 @@ class PalmNoteApp : Application(), Configuration.Provider {
             preferencesManager.presetCategoryOverrides.first().let {
                 com.palmnote.ui.theme.ColorResolver.loadPresetColorOverrides(it)
             }
+        }
+    }
+
+    private suspend fun retireImportedLifePlans() {
+        try {
+            com.palmnote.data.UserPlanCleanup.removeImportedIfNeeded(this, database, lifeItemRepository)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            android.util.Log.e("PalmNote", "legacy plan cleanup failed; will retry on next launch", e)
         }
     }
 

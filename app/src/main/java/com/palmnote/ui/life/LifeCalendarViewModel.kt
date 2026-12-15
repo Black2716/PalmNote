@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
@@ -81,11 +82,13 @@ class LifeCalendarViewModel @Inject constructor(
      * 首页三卡 / 页内搜索的数据源：**条目 + 模板元数据**，演示感知（**互斥**）。
      * 卡片计数、逾期、待办补集、周历标记点都从这份全量行派生，避免多条重复 SQL。
      */
-    private val boardRowsSource = preferences.lifeDemoMode
+    private val boardRetry = MutableStateFlow(0L)
+    private val boardRowsReadState = preferences.lifeDemoMode
         .flatMapLatest { demo -> lifeItemDao.getBoardItemsDemoAware(demo, LIFE_DEMO_META) }
-        // 首页所有派生数据（三卡计数 / 逾期 / 待安排 / 月历密度）都源自这一条流，
-        // 兜底放在这里即可覆盖整棵派生树。
-        .catchLife("calendar.boardRows", emptyList())
+        .asLifeReadState(boardRetry)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LifeReadState.loading<List<LifeItemDao.LifeBoardItemRow>>())
+
+    private val boardRowsSource = boardRowsReadState.mapNotNull { it.value }
 
     val boardRows: StateFlow<List<LifeItemDao.LifeBoardItemRow>> =
         boardRowsSource.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -95,7 +98,15 @@ class LifeCalendarViewModel @Inject constructor(
      * 对用户是两种状态：没有这个门，首启会先闪一帧空看板再被数据填上。
      */
     val boardLoading: StateFlow<Boolean> =
-        boardRowsSource.map { false }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+        boardRowsReadState.map { it.isLoading }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    /** 首页读取错误：错误态不能伪装成「暂无记录」。 */
+    val boardError: StateFlow<Boolean> =
+        boardRowsReadState.map { it.hasError }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun retryBoard() {
+        boardRetry.requestLifeRetry()
+    }
 
     /**
      * 页内搜索的可搜文本（itemId → snippet）：解析每行 fieldsData 提取字符串值与清单行。

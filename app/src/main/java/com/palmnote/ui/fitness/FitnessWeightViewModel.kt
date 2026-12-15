@@ -16,6 +16,13 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
 
+/** 持久化体重记录支持的范围；界面校验之外再守一道 ViewModel 边界。 */
+internal fun isValidRecordedWeightKg(weightKg: Float): Boolean =
+    weightKg.isFinite() && weightKg in MIN_RECORDED_WEIGHT_KG..MAX_RECORDED_WEIGHT_KG
+
+private const val MIN_RECORDED_WEIGHT_KG = 20f
+private const val MAX_RECORDED_WEIGHT_KG = 300f
+
 /** 体重页上的一次称重（带相对变化，供列表直接渲染）。 */
 data class WeightRow(
     val record: FitnessWeight,
@@ -38,6 +45,14 @@ data class WeightTrend(
     val maxKg: Float? = null
 )
 
+private data class WeightMutationState(
+    val saving: Boolean,
+    val saveFailed: Boolean,
+    val targetSaving: Boolean,
+    val targetSaveFailed: Boolean,
+    val deleteFailedId: Long?
+)
+
 data class WeightUiState(
     val rows: List<WeightRow> = emptyList(),
     val trend: WeightTrend = WeightTrend(),
@@ -46,7 +61,12 @@ data class WeightUiState(
     val profile: FitnessPlans.Profile = FitnessPlans.Profile(),
     /** 目标体重；null = 未设置。 */
     val targetKg: Float? = null,
-    val ready: Boolean = false
+    val ready: Boolean = false,
+    val saving: Boolean = false,
+    val saveFailed: Boolean = false,
+    val targetSaving: Boolean = false,
+    val targetSaveFailed: Boolean = false,
+    val deleteFailedId: Long? = null
 ) {
     /** 距目标还差多少（正数 = 还要减）。未设目标或没有记录时为 null。 */
     val toTargetKg: Float?
@@ -78,13 +98,28 @@ class FitnessWeightViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val busy = MutableStateFlow(false)
+    private val saveFailed = MutableStateFlow(false)
+    private val targetBusy = MutableStateFlow(false)
+    private val targetSaveFailed = MutableStateFlow(false)
+    private val deleteBusy = MutableStateFlow(false)
+    private val deleteFailedId = MutableStateFlow<Long?>(null)
+
+    private val mutationState = combine(
+        busy,
+        saveFailed,
+        targetBusy,
+        targetSaveFailed,
+        deleteFailedId
+    ) { saving, failed, targetSaving, targetFailed, failedDeleteId ->
+        WeightMutationState(saving, failed, targetSaving, targetFailed, failedDeleteId)
+    }
 
     val state: StateFlow<WeightUiState> = combine(
         repository.observeWeights(),
         repository.observeEstimationProfile(),
-        busy,
+        mutationState,
         preferences.fitnessTargetWeight
-    ) { weights, profile, _, targetKg ->
+    ) { weights, profile, mutation, targetKg ->
         // observeWeights 按日期倒序：最后一条是最早的
         val rows = weights.mapIndexed { index, record ->
             val previous = weights.getOrNull(index + 1)
@@ -117,38 +152,77 @@ class FitnessWeightViewModel @Inject constructor(
             experienced = profile.experienced,
             profile = profile,
             targetKg = targetKg,
-            ready = true
+            ready = true,
+            saving = mutation.saving,
+            saveFailed = mutation.saveFailed,
+            targetSaving = mutation.targetSaving,
+            targetSaveFailed = mutation.targetSaveFailed,
+            deleteFailedId = mutation.deleteFailedId
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WeightUiState())
 
     /** 记录今天的体重；同一天重复记录会覆盖。 */
-    fun record(weightKg: Float, note: String, onDone: () -> Unit) {
-        if (weightKg <= 0f) return
-        busy.value = true
-        viewModelScope.launch {
-            repository.upsertWeight(LocalDate.now().toEpochDay(), weightKg, note)
-            busy.value = false
-            onDone()
-        }
-    }
+    fun record(weightKg: Float, note: String, onDone: () -> Unit) =
+        saveWeight(LocalDate.now(), weightKg, note, onDone)
 
     /** 补记某一天。 */
-    fun recordAt(date: LocalDate, weightKg: Float, note: String, onDone: () -> Unit) {
-        if (weightKg <= 0f) return
-        busy.value = true
+    fun recordAt(date: LocalDate, weightKg: Float, note: String, onDone: () -> Unit) =
+        saveWeight(date, weightKg, note, onDone)
+
+    private fun saveWeight(date: LocalDate, weightKg: Float, note: String, onDone: () -> Unit) {
+        if (!isValidRecordedWeightKg(weightKg) || !busy.compareAndSet(false, true)) return
+        saveFailed.value = false
         viewModelScope.launch {
-            repository.upsertWeight(date.toEpochDay(), weightKg, note)
-            busy.value = false
-            onDone()
+            val saved = try {
+                repository.upsertWeight(date.toEpochDay(), weightKg, note)
+                true
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                saveFailed.value = true
+                false
+            } finally {
+                busy.value = false
+            }
+            if (saved) onDone()
         }
     }
 
     fun delete(id: Long) {
-        viewModelScope.launch { repository.deleteWeight(id) }
+        if (!deleteBusy.compareAndSet(false, true)) return
+        deleteFailedId.value = null
+        viewModelScope.launch {
+            try {
+                repository.deleteWeight(id)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                deleteFailedId.value = id
+            } finally {
+                deleteBusy.value = false
+            }
+        }
     }
 
-    fun setTargetWeight(weightKg: Float?) {
-        viewModelScope.launch { preferences.setFitnessTargetWeight(weightKg) }
+    /** 目标值统一以 kg 持久化；null 表示明确清除。回调只在写入成功后执行。 */
+    fun setTargetWeight(weightKg: Float?, onDone: () -> Unit = {}) {
+        if (weightKg != null && (!weightKg.isFinite() || weightKg <= 0f)) return
+        if (!targetBusy.compareAndSet(false, true)) return
+        targetSaveFailed.value = false
+        viewModelScope.launch {
+            val saved = try {
+                preferences.setFitnessTargetWeight(weightKg)
+                true
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                targetSaveFailed.value = true
+                false
+            } finally {
+                targetBusy.value = false
+            }
+            if (saved) onDone()
+        }
     }
 
     fun setExperienced(value: Boolean) {

@@ -103,7 +103,9 @@ fun BillScreen(
                 "TRANSFER" -> base.filter { it.type == BillType.TRANSFER }
                 else -> base
             }
-            val sd = state.selectedDay
+            // 搜索是全账本范围的显式条件；隐藏日历时不能继续沿用页面上一次选中的日。
+            // 非搜索状态仍按当前选中日过滤，保持普通月/日浏览行为不变。
+            val sd = state.selectedDay.takeIf { state.searchQuery.isBlank() }
             if (sd != null) {
                 byType.filter { DateUtils.getDayOfMonth(it.date) == sd }
             } else {
@@ -112,7 +114,9 @@ fun BillScreen(
         }
     }
 
-    val groupedBills = remember(filteredBills) { filteredBills.groupBy { DateUtils.formatDate(it.date) }.mapValues { it.value.sortedByDescending { b -> b.createdAt } } }
+    val groupedBills = remember(filteredBills) {
+        sortBillDetails(filteredBills).groupBy { DateUtils.formatDate(it.date) }
+    }
     // 明细区按「视觉位置」从上往下连续编号：日期头与账单行在同一条时间线里依次错峰，
     // 入场是整块明细一次自上而下的扫过。之前每段日期各自从头编号（日期头固定 2、
     // 段内行从 3 起）、同屏几段并行起波，观感杂乱。上限仍为 10（500ms 起始），
@@ -490,6 +494,9 @@ fun BillScreen(
                 }
 
                 // Filter chips (fixed)
+                val filterSurface = MaterialTheme.colorScheme.background.let { background ->
+                    if (background.alpha < 1f) MaterialTheme.colorScheme.surface else background
+                }
                 AnimatedCard(index = 2) {
                     Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         // 英文下四个 chip（All / Expense / Income / Transfer）比中文宽得多，
@@ -500,18 +507,22 @@ fun BillScreen(
                             modifier = Modifier
                                 .weight(1f, fill = false)
                                 .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             val interactionSource = remember { MutableInteractionSource() }
                             Surface(
                                 shape = MaterialTheme.shapes.extraLarge,
                                 color = if (selectedFilter == "ALL") ModuleBill.copy(alpha = 0.85f) else Color.Transparent,
-                                modifier = Modifier.clickable(interactionSource = interactionSource, indication = null) { viewModel.setFilterType("ALL") }
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .clickable(interactionSource = interactionSource, indication = null) { viewModel.setFilterType("ALL") }
                             ) {
                                 Text(
                                     text = stringResource(R.string.bill_all),
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                    color = if (selectedFilter == "ALL") Color.White else MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                                    color = if (selectedFilter == "ALL") {
+                                        billSelectionContentColor(ModuleBill.copy(alpha = 0.85f), filterSurface)
+                                    } else MaterialTheme.colorScheme.onSurface,
                                     fontWeight = if (selectedFilter == "ALL") FontWeight.Bold else FontWeight.Normal,
                                     style = MaterialTheme.typography.labelLarge,
                                     maxLines = 1
@@ -521,19 +532,27 @@ fun BillScreen(
                             Surface(
                                 shape = MaterialTheme.shapes.extraLarge,
                                 color = if (selectedFilter == "EXPENSE") ExpenseRed.copy(alpha = 0.85f) else Color.Transparent,
-                                modifier = Modifier.clickable(interactionSource = interactionSource2, indication = null) { viewModel.setFilterType("EXPENSE") }
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .clickable(interactionSource = interactionSource2, indication = null) {
+                                        viewModel.setFilterType("EXPENSE")
+                                    }
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
                                     Icon(
                                         Icons.AutoMirrored.Outlined.TrendingDown,
                                         null,
                                         Modifier.size(16.dp),
-                                        tint = if (selectedFilter == "EXPENSE") Color.White else MaterialTheme.colorScheme.onSurface
+                                        tint = if (selectedFilter == "EXPENSE") {
+                                            billSelectionContentColor(ExpenseRed.copy(alpha = 0.85f), filterSurface)
+                                        } else MaterialTheme.colorScheme.onSurface
                                     )
                                     Spacer(Modifier.width(4.dp))
                                     Text(
                                         text = stringResource(R.string.bill_expense),
-                                        color = if (selectedFilter == "EXPENSE") Color.White else MaterialTheme.colorScheme.onSurface,
+                                        color = if (selectedFilter == "EXPENSE") {
+                                            billSelectionContentColor(ExpenseRed.copy(alpha = 0.85f), filterSurface)
+                                        } else MaterialTheme.colorScheme.onSurface,
                                         fontWeight = if (selectedFilter == "EXPENSE") FontWeight.Bold else FontWeight.Normal,
                                         style = MaterialTheme.typography.labelLarge,
                                         maxLines = 1
@@ -544,19 +563,27 @@ fun BillScreen(
                             Surface(
                                 shape = MaterialTheme.shapes.extraLarge,
                                 color = if (selectedFilter == "INCOME") StatusActive.copy(alpha = 0.85f) else Color.Transparent,
-                                modifier = Modifier.clickable(interactionSource = interactionSource3, indication = null) { viewModel.setFilterType("INCOME") }
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .clickable(interactionSource = interactionSource3, indication = null) {
+                                        viewModel.setFilterType("INCOME")
+                                    }
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
                                     Icon(
                                         Icons.AutoMirrored.Outlined.TrendingUp,
                                         null,
                                         Modifier.size(16.dp),
-                                        tint = if (selectedFilter == "INCOME") Color.White else MaterialTheme.colorScheme.onSurface
+                                        tint = if (selectedFilter == "INCOME") {
+                                            billSelectionContentColor(StatusActive.copy(alpha = 0.85f), filterSurface)
+                                        } else MaterialTheme.colorScheme.onSurface
                                     )
                                     Spacer(Modifier.width(4.dp))
                                     Text(
                                         text = stringResource(R.string.bill_income),
-                                        color = if (selectedFilter == "INCOME") Color.White else MaterialTheme.colorScheme.onSurface,
+                                        color = if (selectedFilter == "INCOME") {
+                                            billSelectionContentColor(StatusActive.copy(alpha = 0.85f), filterSurface)
+                                        } else MaterialTheme.colorScheme.onSurface,
                                         fontWeight = if (selectedFilter == "INCOME") FontWeight.Bold else FontWeight.Normal,
                                         style = MaterialTheme.typography.labelLarge,
                                         maxLines = 1
@@ -567,22 +594,28 @@ fun BillScreen(
                             Surface(
                                 shape = MaterialTheme.shapes.extraLarge,
                                 color = if (selectedFilter == "TRANSFER") InfoBlue.copy(alpha = 0.85f) else Color.Transparent,
-                                modifier = Modifier.clickable(
-                                    interactionSource = interactionSource4,
-                                    indication = null
-                                ) { viewModel.setFilterType("TRANSFER") }
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .clickable(
+                                        interactionSource = interactionSource4,
+                                        indication = null
+                                    ) { viewModel.setFilterType("TRANSFER") }
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
                                     Icon(
                                         Icons.Outlined.SwapVert,
                                         null,
                                         Modifier.size(16.dp),
-                                        tint = if (selectedFilter == "TRANSFER") Color.White else MaterialTheme.colorScheme.onSurface
+                                        tint = if (selectedFilter == "TRANSFER") {
+                                            billSelectionContentColor(InfoBlue.copy(alpha = 0.85f), filterSurface)
+                                        } else MaterialTheme.colorScheme.onSurface
                                     )
                                     Spacer(Modifier.width(4.dp))
                                     Text(
                                         text = stringResource(R.string.bill_transfer),
-                                        color = if (selectedFilter == "TRANSFER") Color.White else MaterialTheme.colorScheme.onSurface,
+                                        color = if (selectedFilter == "TRANSFER") {
+                                            billSelectionContentColor(InfoBlue.copy(alpha = 0.85f), filterSurface)
+                                        } else MaterialTheme.colorScheme.onSurface,
                                         fontWeight = if (selectedFilter == "TRANSFER") FontWeight.Bold else FontWeight.Normal,
                                         style = MaterialTheme.typography.labelLarge,
                                         maxLines = 1
@@ -592,7 +625,8 @@ fun BillScreen(
                         }
                         val hasAdvancedFilter = state.currentFilter.category != null ||
                             state.currentFilter.amountMin != null ||
-                            state.currentFilter.amountMax != null
+                            state.currentFilter.amountMax != null ||
+                            state.currentFilter.walletId != null
                         IconButton(onClick = { viewModel.toggleFilterSheet() }) {
                             Icon(
                                 imageVector = if (hasAdvancedFilter) Icons.Filled.FilterList else Icons.Outlined.FilterList,
@@ -804,6 +838,7 @@ fun BillScreen(
             onDismiss = { viewModel.toggleFilterSheet() },
             onApply = { filter -> viewModel.applyFilter(filter) },
             currentFilter = state.currentFilter,
+            wallets = state.wallets,
             expenseCategories = resolvedExpense + customExpenseCategories,
             incomeCategories = resolvedIncome + customIncomeCategories,
             presetOverrides = billPresetOverrides
@@ -884,8 +919,9 @@ private fun ReimbursementPendingCard(
                     fontWeight = FontWeight.Medium
                 )
                 Text(
-                    text = stringResource(
-                        R.string.reimbursement_pending_card_subtitle,
+                    text = pluralStringResource(
+                        R.plurals.reimbursement_pending_card_subtitle,
+                        count,
                         count,
                         CurrencyUtils.formatCurrency(context, remaining.toMoney())
                     ),

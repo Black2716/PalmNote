@@ -121,7 +121,7 @@ internal fun WeekStrip(
             )
         }
         CalendarWeekdayHeader(
-            labels = days.take(7).map { it.weekdayLabel },
+            labels = days.take(7).map { fitnessWeekdayLabel(it.date.dayOfWeek.value) },
             horizontalGap = Spacing.xxs
         )
         CalendarDayGrid(
@@ -147,6 +147,17 @@ internal fun WeekStrip(
             onSelectDate = onSelect
         )
     }
+}
+
+@Composable
+private fun fitnessWeekdayLabel(isoWeekday: Int): String = when (isoWeekday) {
+    1 -> stringResource(R.string.fitness_weekday_mon)
+    2 -> stringResource(R.string.fitness_weekday_tue)
+    3 -> stringResource(R.string.fitness_weekday_wed)
+    4 -> stringResource(R.string.fitness_weekday_thu)
+    5 -> stringResource(R.string.fitness_weekday_fri)
+    6 -> stringResource(R.string.fitness_weekday_sat)
+    else -> stringResource(R.string.fitness_weekday_sun)
 }
 
 /** 三项累计指标：容量 / 天数 / 次数。与 OpenFitLog 的个人页同口径，但只保留这三个。 */

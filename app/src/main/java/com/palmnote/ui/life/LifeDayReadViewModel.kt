@@ -8,8 +8,11 @@ import com.palmnote.data.db.dao.LIFE_DEMO_META
 import com.palmnote.data.db.dao.LifeItemDao
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
 import java.time.ZoneId
@@ -33,14 +36,30 @@ class LifeDayReadViewModel @Inject constructor(
     private val dateKey: String =
         savedStateHandle.get<String>(ARG_DATE_KEY).orEmpty().ifBlank { LocalDate.now().toString() }
 
-    val items: StateFlow<List<LifeItemDao.LifeDayItemRow>> =
-        preferences.lifeDemoMode
+    private val retry = MutableStateFlow(0L)
+    private val readState = preferences.lifeDemoMode
             .flatMapLatest { includeDemo ->
                 val (start, end) = dayRange(dateKey)
                 lifeItemDao.getItemsForDayDemoAware(start, end, includeDemo, LIFE_DEMO_META)
             }
-            .catchLife("dayRead.items", emptyList())
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+            .asLifeReadState(retry)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LifeReadState.loading<List<LifeItemDao.LifeDayItemRow>>())
+
+    val items: StateFlow<List<LifeItemDao.LifeDayItemRow>> = readState
+        .mapNotNull { it.value }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val itemsLoading: StateFlow<Boolean> = readState
+        .map { it.isLoading }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    val itemsError: StateFlow<Boolean> = readState
+        .map { it.hasError }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun retryItems() {
+        retry.requestLifeRetry()
+    }
 
     companion object {
         const val ARG_DATE_KEY = "dateKey"

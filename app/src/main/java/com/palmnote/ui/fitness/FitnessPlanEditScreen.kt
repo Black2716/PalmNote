@@ -37,6 +37,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -71,8 +73,9 @@ fun FitnessPlanEditScreen(
     viewModel: FitnessPlanEditViewModel = hiltViewModel()
 ) {
     val ui by viewModel.state.collectAsStateWithLifecycle()
+    val isSaving by viewModel.isSaving.collectAsStateWithLifecycle()
+    val operationFailed by viewModel.hasOperationFailed.collectAsStateWithLifecycle()
     var showPicker by remember { mutableStateOf(false) }
-    var showNameError by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
 
     LaunchedEffect(templateId) { viewModel.bind(templateId) }
@@ -82,9 +85,10 @@ fun FitnessPlanEditScreen(
             PlanEditTopBar(
                 isNew = ui.isNew,
                 canSave = ui.canSave,
+                isSaving = isSaving,
                 onBack = onBack,
                 onSave = {
-                    if (ui.canSave) viewModel.save(onBack) else showNameError = true
+                    if (ui.canSave) viewModel.save(onBack)
                 },
                 onDelete = { confirmDelete = true }
             )
@@ -110,26 +114,39 @@ fun FitnessPlanEditScreen(
     PlanEditDialogs(
         showPicker = showPicker,
         confirmDelete = confirmDelete,
-        showNameError = showNameError,
         onDismissPicker = { showPicker = false },
-        onPick = { id -> viewModel.addExercise(id); showPicker = false },
+        onPick = { id -> if (viewModel.addExercise(id)) showPicker = false },
         onDismissDelete = { confirmDelete = false },
         onConfirmDelete = { confirmDelete = false; viewModel.delete(onBack) },
-        onDismissNameError = { showNameError = false }
     )
+    PlanEditFailureDialog(operationFailed, viewModel::consumeOperationFailure)
+
 }
 
-/** 编辑页的三个弹层。抽出以守住外壳的函数长度阈值。 */
+
+@Composable
+private fun PlanEditFailureDialog(visible: Boolean, onDismiss: () -> Unit) {
+    if (!visible) return
+    AppDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.fitness_plan_edit_title)) },
+        text = { Text(stringResource(R.string.fitness_plan_operation_failed)) },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.fitness_ok), color = ModuleFitness)
+            }
+        }
+    )
+}
+/** 编辑页的两个弹层。抽出以守住外壳的函数长度阈值。 */
 @Composable
 private fun PlanEditDialogs(
     showPicker: Boolean,
     confirmDelete: Boolean,
-    showNameError: Boolean,
     onDismissPicker: () -> Unit,
     onPick: (String) -> Unit,
     onDismissDelete: () -> Unit,
     onConfirmDelete: () -> Unit,
-    onDismissNameError: () -> Unit
 ) {
     if (showPicker) {
         ExercisePickerSheet(onDismiss = onDismissPicker, onPick = onPick)
@@ -147,18 +164,6 @@ private fun PlanEditDialogs(
             dismissButton = {
                 TextButton(onClick = onDismissDelete) {
                     Text(stringResource(R.string.fitness_cancel))
-                }
-            }
-        )
-    }
-    if (showNameError) {
-        AppDialog(
-            onDismissRequest = onDismissNameError,
-            title = { Text(stringResource(R.string.fitness_plan_edit_title)) },
-            text = { Text(stringResource(R.string.fitness_plan_name_required)) },
-            confirmButton = {
-                TextButton(onClick = onDismissNameError) {
-                    Text(stringResource(R.string.fitness_ok), color = ModuleFitness)
                 }
             }
         )
@@ -191,6 +196,7 @@ private fun PlanEditContent(
                 name = ui.name,
                 subtitle = ui.subtitle,
                 onNameChange = viewModel::updateName,
+                showNameError = ui.name.isBlank(),
                 onSubtitleChange = viewModel::updateSubtitle
             )
         }
@@ -230,6 +236,7 @@ private fun PlanEditContent(
 private fun PlanEditTopBar(
     isNew: Boolean,
     canSave: Boolean,
+    isSaving: Boolean,
     onBack: () -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit
@@ -245,7 +252,7 @@ private fun PlanEditTopBar(
             // 删除只对**已存在**的计划出现：新建页没有可删的东西，
             // 露一个灰按钮只会让人疑惑。
             if (!isNew) {
-                IconButton(onClick = onDelete) {
+                IconButton(onClick = onDelete, enabled = !isSaving) {
                     Icon(
                         Icons.Outlined.Delete,
                         contentDescription = stringResource(R.string.fitness_plan_delete),
@@ -254,7 +261,7 @@ private fun PlanEditTopBar(
                     )
                 }
             }
-            TextButton(onClick = onSave, enabled = canSave) {
+            TextButton(onClick = onSave, enabled = canSave && !isSaving) {
                 Text(
                     stringResource(R.string.fitness_save),
                     color = if (canSave) ModuleFitness else MaterialTheme.colorScheme.outline,
@@ -274,10 +281,11 @@ private fun PlanEditTopBar(
  * 独立标签在任何状态下都不会和内容打架，左对齐也更整齐。
  */
 @Composable
-private fun PlanMetaFields(
+internal fun PlanMetaFields(
     name: String,
     subtitle: String,
     onNameChange: (String) -> Unit,
+    showNameError: Boolean,
     onSubtitleChange: (String) -> Unit
 ) {
     Column(Modifier.fillMaxWidth()) {
@@ -287,6 +295,12 @@ private fun PlanMetaFields(
             onValueChange = onNameChange,
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
+            isError = showNameError,
+            supportingText = if (showNameError) {
+                { Text(stringResource(R.string.fitness_plan_name_required)) }
+            } else {
+                null
+            },
             placeholder = { Text(stringResource(R.string.fitness_plan_name_hint)) },
             shape = ListCardShape
         )
@@ -385,13 +399,19 @@ private fun PlanItemRow(
  * 一个数字键盘弹起来要收回去才能看下一项，反而更慢。
  */
 @Composable
-private fun Stepper(
+internal fun Stepper(
     label: String,
     value: Int,
     onChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
     step: Int = 1
 ) {
+    val decreaseDescription = stringResource(
+        R.string.fitness_plan_stepper_decrease, label, step, value
+    )
+    val increaseDescription = stringResource(
+        R.string.fitness_plan_stepper_increase, label, step, value
+    )
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
         Text(
             label,
@@ -399,7 +419,11 @@ private fun Stepper(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.width(Spacing.xxs))
-        IconButton(onClick = { onChange(value - step) }, enabled = value - step >= 0) {
+        IconButton(
+            onClick = { onChange(value - step) },
+            enabled = value - step >= 0,
+            modifier = Modifier.semantics { contentDescription = decreaseDescription }
+        ) {
             Text("−", fontSize = TypeScale.metricValue, color = ModuleFitness)
         }
         Text(
@@ -408,7 +432,10 @@ private fun Stepper(
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
         )
-        IconButton(onClick = { onChange(value + step) }) {
+        IconButton(
+            onClick = { onChange(value + step) },
+            modifier = Modifier.semantics { contentDescription = increaseDescription }
+        ) {
             Text("+", fontSize = TypeScale.metricValue, color = ModuleFitness)
         }
     }

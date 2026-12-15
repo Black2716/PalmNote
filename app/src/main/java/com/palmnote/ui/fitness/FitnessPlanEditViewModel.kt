@@ -49,6 +49,14 @@ class FitnessPlanEditViewModel @Inject constructor(
 
     private val templateId = MutableStateFlow(0L)
     private val draft = MutableStateFlow(PlanEditUiState())
+    private val saving = MutableStateFlow(false)
+    val isSaving: StateFlow<Boolean> = saving
+    private val operationFailed = MutableStateFlow(false)
+    val hasOperationFailed: StateFlow<Boolean> = operationFailed
+
+    fun consumeOperationFailure() {
+        operationFailed.value = false
+    }
 
     /**
      * 载入结果：id = 0 时直接给空草稿；否则订阅该模板。
@@ -104,8 +112,13 @@ class FitnessPlanEditViewModel @Inject constructor(
     fun updateSubtitle(value: String) = editDraft { it.copy(subtitle = value) }
 
     /** 追加一个动作（默认 3 组 12 次；计时动作默认 3 组 45 秒）。 */
-    fun addExercise(exerciseId: String) {
-        val meta = FitnessExercises.find(exerciseId) ?: return
+    fun addExercise(exerciseId: String): Boolean {
+        val meta = FitnessExercises.find(exerciseId) ?: return false
+        val current = draft.value.takeIf { it.dirty } ?: state.value
+        if (!current.ready || current.templateId != templateId.value ||
+            current.items.any { it.exerciseId == meta.id }
+        ) return false
+
         val item = FitnessPlanItem(
             exerciseId = meta.id,
             exerciseName = meta.name,
@@ -116,6 +129,7 @@ class FitnessPlanEditViewModel @Inject constructor(
             startWeightKg = 0f
         )
         editDraft { it.copy(items = it.items + item) }
+        return true
     }
 
     fun removeItem(index: Int) = editDraft { current ->
@@ -158,15 +172,25 @@ class FitnessPlanEditViewModel @Inject constructor(
     /** Update editable fields without clearing the schedule, source, or ordering metadata. */
     fun save(onSaved: () -> Unit) {
         val snapshot = state.value
-        if (!snapshot.canSave || snapshot.templateId != templateId.value) return
+        if (saving.value || !snapshot.canSave || snapshot.templateId != templateId.value) return
+        saving.value = true
+        operationFailed.value = false
         val name = snapshot.name.trim()
         val subtitle = snapshot.subtitle.trim()
         val itemsJson = FitnessPlans.encodeItems(snapshot.items)
         val template = snapshot.originalTemplate?.copy(name = name, subtitle = subtitle, itemsJson = itemsJson)
             ?: FitnessTemplate(name = name, subtitle = subtitle, itemsJson = itemsJson)
         viewModelScope.launch {
-            repository.saveTemplate(template)
-            onSaved()
+            try {
+                repository.saveTemplate(template)
+                onSaved()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                saving.value = false
+                throw cancelled
+            } catch (_: Exception) {
+                operationFailed.value = true
+                saving.value = false
+            }
         }
     }
 
@@ -181,10 +205,20 @@ class FitnessPlanEditViewModel @Inject constructor(
      */
     fun delete(onDeleted: () -> Unit) {
         val id = templateId.value
-        if (id == 0L) return
+        if (id == 0L || saving.value) return
+        saving.value = true
+        operationFailed.value = false
         viewModelScope.launch {
-            repository.deleteTemplate(id)
-            onDeleted()
+            try {
+                repository.deleteTemplate(id)
+                onDeleted()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                saving.value = false
+                throw cancelled
+            } catch (_: Exception) {
+                operationFailed.value = true
+                saving.value = false
+            }
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.palmnote.ui.fitness
 
+import com.palmnote.ui.components.AppDialog
 import com.palmnote.ui.components.ModuleCard
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -12,13 +13,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -42,7 +44,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.DisposableEffect
 import com.palmnote.app.R
 import com.palmnote.domain.util.FitnessPlans
 import com.palmnote.domain.util.FitnessWizard
@@ -60,11 +66,8 @@ import com.palmnote.ui.theme.TypeScale
 private val CHIP_MIN_WIDTH = 36.dp
 
 /**
- * 计划向导：3 个问题 + 预览。
- *
- * 与 OpenFitLog 的 `plan-wizard` 同职责，但**只问 3 项**（天数/目标/经验）。
- * 原版问 8 项是因为它要据此估算重量、区分场地动作池；
- * 本模块的体重已由「体重」页提供，动作库也不分场地，再问就是让用户白点。
+ * 计划向导只收集计划偏好：天数、目标、场地/器材和单次时长，然后展示预览。
+ * 性别、训练经验、俯卧撑水平等个人档案信息由「身体资料」统一维护，不在这里重复询问。
  *
  * 关键：**预览不等于落库**。答完题先给一张"你的下周计划"，
  * 确认后才真的写入 4 份模板 —— 生成是不可撤销的副作用，不该在答题途中发生。
@@ -73,9 +76,18 @@ private val CHIP_MIN_WIDTH = 36.dp
 fun FitnessWizardScreen(
     onCancel: () -> Unit,
     onGenerated: () -> Unit,
+    onOpenProfile: () -> Unit,
     viewModel: FitnessWizardViewModel = hiltViewModel()
 ) {
     val ui by viewModel.state.collectAsStateWithLifecycle()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, viewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) viewModel.refreshProfile()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     Scaffold(
         topBar = {
@@ -98,7 +110,7 @@ fun FitnessWizardScreen(
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            WizardProgressHeader(ui = ui, onSkip = viewModel::next)
+            WizardProgressHeader(ui = ui)
             LazyColumn(
                 contentPadding = PaddingValues(
                     start = Spacing.md, end = Spacing.md,
@@ -106,24 +118,56 @@ fun FitnessWizardScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(Spacing.xs)
             ) {
-                when (ui.step) {
-                    0 -> item { QuestionBlock(stringResource(R.string.fitness_wizard_q_days)) { DaysOptions(ui, viewModel) } }
-                    1 -> item { QuestionBlock(stringResource(R.string.fitness_wizard_q_goal)) { GoalOptions(ui, viewModel) } }
-                    2 -> item { QuestionBlock(stringResource(R.string.fitness_wizard_q_exp)) { ExpOptions(ui, viewModel) } }
-                    3 -> item { QuestionBlock(stringResource(R.string.fitness_wizard_q_place)) { PlaceOptions(ui, viewModel) } }
-                    4 -> item { QuestionBlock(stringResource(R.string.fitness_wizard_q_stats)) { StatsOptions(ui, viewModel) } }
-                    else -> {
-                        item { PreviewHeader(ui) }
-                        items(ui.preview, key = { it.weekday.toString() + it.name }) { day ->
-                            PreviewDayCard(day)
-                        }
-                    }
+                item {
+                    WizardStepContent(
+                        step = ui.step,
+                        ui = ui,
+                        viewModel = viewModel,
+                        onOpenProfile = onOpenProfile
+                    )
                 }
             }
         }
     }
+    WizardGenerationFailureDialog(ui.generationFailed, viewModel::consumeGenerationFailure)
+
 }
 
+
+@Composable
+internal fun WizardStepContent(
+    step: Int,
+    ui: WizardUiState,
+    viewModel: FitnessWizardViewModel,
+    onOpenProfile: () -> Unit = {}
+) {
+    when (step) {
+        0 -> QuestionBlock(stringResource(R.string.fitness_wizard_q_days)) { DaysOptions(ui, viewModel) }
+        1 -> QuestionBlock(stringResource(R.string.fitness_wizard_q_goal)) { GoalOptions(ui, viewModel) }
+        2 -> QuestionBlock(stringResource(R.string.fitness_wizard_q_place)) { PlaceOptions(ui, viewModel) }
+        3 -> QuestionBlock(stringResource(R.string.fitness_wizard_duration)) { DurationOptions(ui, viewModel) }
+        else -> {
+            PreviewHeader(ui)
+            ProfileSummaryCard(ui.profile, onOpenProfile)
+            ui.preview.forEach { day -> PreviewDayCard(day) }
+        }
+    }
+}
+
+@Composable
+private fun WizardGenerationFailureDialog(visible: Boolean, onDismiss: () -> Unit) {
+    if (!visible) return
+    AppDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.fitness_wizard_title)) },
+        text = { Text(stringResource(R.string.fitness_wizard_generation_failed)) },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.fitness_ok), color = ModuleFitness)
+            }
+        }
+    )
+}
 @Composable
 private fun QuestionBlock(title: String, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth()) {
@@ -184,24 +228,6 @@ private fun GoalRow(
                 )
             }
             SelectionDot(selected)
-        }
-    }
-}
-
-@Composable
-private fun ExpOptions(ui: WizardUiState, viewModel: FitnessWizardViewModel) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        ExpRow(stringResource(R.string.fitness_wizard_exp_beginner), R.string.fitness_wizard_exp_beginner_desc,
-            ui.answers.experience == FitnessWizard.Experience.BEGINNER) {
-            viewModel.setExperience(FitnessWizard.Experience.BEGINNER)
-        }
-        ExpRow(stringResource(R.string.fitness_wizard_exp_inter), R.string.fitness_wizard_exp_inter_desc,
-            ui.answers.experience == FitnessWizard.Experience.INTERMEDIATE) {
-            viewModel.setExperience(FitnessWizard.Experience.INTERMEDIATE)
-        }
-        ExpRow(stringResource(R.string.fitness_wizard_exp_adv), R.string.fitness_wizard_exp_adv_desc,
-            ui.answers.experience == FitnessWizard.Experience.ADVANCED) {
-            viewModel.setExperience(FitnessWizard.Experience.ADVANCED)
         }
     }
 }
@@ -317,72 +343,52 @@ private fun PlaceOptions(ui: WizardUiState, viewModel: FitnessWizardViewModel) {
     }
 }
 
-/**
- * 身体数据与单次时长。
- *
- * 这一步决定**起始重量**：性别、年龄、俯卧撑水平各有一个乘子（见
- * [FitnessPlans.estimateWeight]）。不填也能用默认值，但填了估算会明显更准 ——
- * 女性 ×0.54 与男性差一倍，这不是小修正。
- */
+/** 单次时长是计划偏好，不再与个人档案字段混排。 */
 @Composable
-private fun StatsOptions(ui: WizardUiState, viewModel: FitnessWizardViewModel) {
+private fun DurationOptions(ui: WizardUiState, viewModel: FitnessWizardViewModel) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        Text(stringResource(R.string.fitness_wizard_gender), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-            // 并排两列：必须给 weight(1f)，不能沿用默认的 fillMaxWidth ——
-            // 否则第一个会占满整行，把 Female 和下面两块（俯卧撑/时长）挤出屏幕。
-            ExpRow(
-                stringResource(R.string.fitness_wizard_male),
-                R.string.fitness_wizard_male_desc,
-                ui.answers.gender == FitnessPlans.Gender.MALE,
-                Modifier.weight(1f)
-            ) { viewModel.setGender(FitnessPlans.Gender.MALE) }
-            ExpRow(
-                stringResource(R.string.fitness_wizard_female),
-                R.string.fitness_wizard_female_desc,
-                ui.answers.gender == FitnessPlans.Gender.FEMALE,
-                Modifier.weight(1f)
-            ) { viewModel.setGender(FitnessPlans.Gender.FEMALE) }
-        }
-
-        Spacer(Modifier.height(Spacing.xs))
-        Text(stringResource(R.string.fitness_wizard_q_pushup), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-        // 用 for 而不是 forEach：内部要调 @Composable（pushUpLabel），
-        // 而 forEach 的 lambda 不是 @Composable 上下文。
-        for (lv in FitnessPlans.PushUpLevel.entries) {
-            ExpRow(pushUpLabel(lv), pushUpDesc(lv),
-                ui.answers.pushUpLevel == lv) { viewModel.setPushUpLevel(lv) }
-        }
-
-        Spacer(Modifier.height(Spacing.xs))
-        Text(stringResource(R.string.fitness_wizard_duration), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-            // 同上：并排三列，weight 直接给卡片，不再套一层 Box。
-            for (d in FitnessWizard.Duration.entries) {
-                ExpRow(
-                    durationLabel(d),
-                    durationDesc(d),
-                    ui.answers.duration == d,
-                    Modifier.weight(1f)
-                ) { viewModel.setDuration(d) }
+        // 以最高卡片的内容高度作为整行高度，所有选项填满同一高度；
+        // 文案换行或本地化变长时仍会整体增高，不会互相错落或裁切。
+        Row(
+            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+        ) {
+            for (duration in FitnessWizard.Duration.entries) {
+                FitnessWizardDurationCard(
+                    title = durationLabel(duration),
+                    description = stringResource(durationDesc(duration)),
+                    selected = ui.answers.duration == duration,
+                    modifier = Modifier.weight(1f).fillMaxHeight()
+                ) { viewModel.setDuration(duration) }
             }
         }
     }
 }
 
 @Composable
-private fun pushUpLabel(lv: FitnessPlans.PushUpLevel): String = when (lv) {
-    FitnessPlans.PushUpLevel.L0_5 -> stringResource(R.string.fitness_wizard_pushup_0_5)
-    FitnessPlans.PushUpLevel.L6_15 -> stringResource(R.string.fitness_wizard_pushup_6_15)
-    FitnessPlans.PushUpLevel.L16_30 -> stringResource(R.string.fitness_wizard_pushup_16_30)
-    FitnessPlans.PushUpLevel.L30_PLUS -> stringResource(R.string.fitness_wizard_pushup_30p)
-}
-
-private fun pushUpDesc(lv: FitnessPlans.PushUpLevel): Int = when (lv) {
-    FitnessPlans.PushUpLevel.L0_5 -> R.string.fitness_wizard_pushup_0_5_desc
-    FitnessPlans.PushUpLevel.L6_15 -> R.string.fitness_wizard_pushup_6_15_desc
-    FitnessPlans.PushUpLevel.L16_30 -> R.string.fitness_wizard_pushup_16_30_desc
-    FitnessPlans.PushUpLevel.L30_PLUS -> R.string.fitness_wizard_pushup_30p_desc
+internal fun FitnessWizardDurationCard(
+    title: String,
+    description: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    ModuleCard(
+        modifier = modifier.clickable(onClick = onClick),
+        tint = if (selected) ModuleFitness.copy(alpha = 0.10f) else MaterialTheme.colorScheme.surface
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+                Text(
+                    description,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            SelectionDot(selected)
+        }
+    }
 }
 
 @Composable
@@ -423,6 +429,53 @@ private fun PreviewHeader(ui: WizardUiState) {
     }
 }
 
+
+@Composable
+private fun ProfileSummaryCard(profile: FitnessPlans.Profile, onEdit: () -> Unit) {
+    val gender = when (profile.gender) {
+        FitnessPlans.Gender.MALE -> stringResource(R.string.fitness_wizard_male)
+        FitnessPlans.Gender.FEMALE -> stringResource(R.string.fitness_wizard_female)
+    }
+    val experience = when (profile.experience) {
+        FitnessPlans.Experience.BEGINNER -> stringResource(R.string.fitness_wizard_exp_beginner)
+        FitnessPlans.Experience.INTERMEDIATE -> stringResource(R.string.fitness_wizard_exp_inter)
+        FitnessPlans.Experience.ADVANCED -> stringResource(R.string.fitness_wizard_exp_adv)
+    }
+    val pushUps = when (profile.pushUpLevel) {
+        FitnessPlans.PushUpLevel.L0_5 -> stringResource(R.string.fitness_wizard_pushup_0_5)
+        FitnessPlans.PushUpLevel.L6_15 -> stringResource(R.string.fitness_wizard_pushup_6_15)
+        FitnessPlans.PushUpLevel.L16_30 -> stringResource(R.string.fitness_wizard_pushup_16_30)
+        FitnessPlans.PushUpLevel.L30_PLUS -> stringResource(R.string.fitness_wizard_pushup_30p)
+    }
+    ModuleCard(modifier = Modifier.fillMaxWidth()) {
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.fitness_mine_profile),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(onClick = onEdit) {
+                    Text(stringResource(R.string.fitness_wizard_edit_profile))
+                }
+            }
+            Text(
+                stringResource(
+                    R.string.fitness_wizard_profile_summary,
+                    gender,
+                    profile.age,
+                    experience,
+                    pushUps,
+                    profile.bodyWeightKg.toString().trimEnd('0').trimEnd('.')
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
 @Composable
 private fun PreviewDayCard(day: FitnessWizard.PlannedDay) {
     ModuleCard(modifier = Modifier.fillMaxWidth()) {
@@ -457,17 +510,23 @@ private fun PreviewDayCard(day: FitnessWizard.PlannedDay) {
     }
 }
 
-private fun weekdayLabel(isoWeekday: Int): String =
-    listOf("一", "二", "三", "四", "五", "六", "日").getOrElse(isoWeekday - 1) { "?" }
+@Composable
+private fun weekdayLabel(isoWeekday: Int): String = when (isoWeekday) {
+    1 -> stringResource(R.string.fitness_weekday_mon)
+    2 -> stringResource(R.string.fitness_weekday_tue)
+    3 -> stringResource(R.string.fitness_weekday_wed)
+    4 -> stringResource(R.string.fitness_weekday_thu)
+    5 -> stringResource(R.string.fitness_weekday_fri)
+    6 -> stringResource(R.string.fitness_weekday_sat)
+    7 -> stringResource(R.string.fitness_weekday_sun)
+    else -> "?"
+}
 
 /**
- * 进度条 + 步数 + 跳过（原版 top-meta 的三件套）。
- *
- * 「跳过」只对**非必答**的步骤出现：必答项跳过会让算法缺少输入，
- * 生成的计划是错的 —— 那种"跳过"比不让跳更糟（见 WizardUiState.canSkip）。
+ * 进度条与步数。身体资料由健身画像统一维护，向导只保存计划偏好。
  */
 @Composable
-private fun WizardProgressHeader(ui: WizardUiState, onSkip: () -> Unit) {
+internal fun WizardProgressHeader(ui: WizardUiState) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xxs)
@@ -478,28 +537,17 @@ private fun WizardProgressHeader(ui: WizardUiState, onSkip: () -> Unit) {
             color = ModuleFitness,
             trackColor = ModuleFitness.copy(alpha = 0.15f)
         )
-        // 间距收到 8dp：12dp 时右端圆点与 "1 / 6" 之间空了一大块，
-        // 看上去进度条和计数是两件不相干的东西。
         Spacer(Modifier.width(Spacing.xs))
         Text(
             (ui.step + 1).toString() + " / " + STEP_COUNT.toInt(),
             style = FitnessNumerals.metric,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        if (ui.canSkip) {
-            Spacer(Modifier.width(Spacing.xs))
-            Text(
-                stringResource(R.string.fitness_wizard_skip),
-                style = MaterialTheme.typography.labelMedium,
-                color = ModuleFitness,
-                modifier = Modifier.clickable(onClick = onSkip)
-            )
-        }
     }
 }
 
 /** 向导总步数。改步骤时只改这里。 */
-private const val STEP_COUNT = 6f
+private const val STEP_COUNT = (WizardUiState.LAST_STEP + 1).toFloat()
 @Composable
 private fun WizardBottomBar(
     ui: WizardUiState,
@@ -516,6 +564,7 @@ private fun WizardBottomBar(
         if (!ui.isPreview) {
             Button(
                 onClick = onNext,
+                enabled = ui.canNext,
                 modifier = Modifier.weight(1f).height(FitnessSize.primaryButton),
                 colors = ButtonDefaults.buttonColors(containerColor = ModuleFitness)
             ) {

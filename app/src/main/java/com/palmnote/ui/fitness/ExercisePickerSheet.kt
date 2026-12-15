@@ -68,9 +68,6 @@ private data class PickerGroup(
     val exercises: List<FitnessExercise>
 )
 
-/** 收藏分组的标题。用常量而不是 stringResource：它在 remember 的 key 里参与计算，不是可组合上下文。 */
-private const val FAVORITE_LABEL = "收藏"
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExercisePickerSheet(
@@ -83,7 +80,8 @@ fun ExercisePickerSheet(
     var query by remember { mutableStateOf("") }
 
     val results = remember(query) { FitnessExercises.search(query) }
-    val grouped = remember(results, query, favorites) {
+    val favoriteLabel = stringResource(R.string.fitness_library_fav)
+    val grouped = remember(results, query, favorites, favoriteLabel) {
         if (query.isNotBlank()) {
             // 有关键词时不分组：分组标题在搜索结果里只剩噪音
             listOf(PickerGroup(null, results))
@@ -99,7 +97,7 @@ fun ExercisePickerSheet(
             )
             buildList {
                 if (favGroup.isNotEmpty()) {
-                    add(PickerGroup(FAVORITE_LABEL, favGroup))
+                    add(PickerGroup(favoriteLabel, favGroup))
                 }
                 order.forEach { part ->
                     val items = results.filter { ex -> ex.part == part && ex.id !in favorites }

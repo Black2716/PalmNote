@@ -4,6 +4,12 @@ import android.app.Application
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -65,5 +71,137 @@ class FitnessSetActionTouchTargetTest {
         addSet.performClick()
         assertEquals(1, rpePicks.intValue)
         assertEquals(1, addSetPicks.intValue)
+    }
+    @Test
+    fun rpeOptionsAreExposedAsOneSelectableGroup() {
+        compose.setContent {
+            MaterialTheme {
+                SetRow(
+                    set = FitnessSet(
+                        sessionId = 1,
+                        exerciseId = "row",
+                        exerciseName = "Cable row",
+                        part = "back",
+                        orderIndex = 0,
+                        setIndex = 1,
+                        done = true
+                    ),
+                    timed = false,
+                    editable = false,
+                    onToggle = {},
+                    onEdit = {},
+                    onRpe = {},
+                    onRequestDelete = {}
+                )
+            }
+        }
+
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup)).fetchSemanticsNode()
+        compose.onNodeWithText("Easy").assertIsOff().assertIsNotEnabled()
+        compose.onNodeWithText("Hard").assertIsOff().assertIsNotEnabled()
+    }
+
+    @Test
+    fun rpeSelectionIsExposedSemanticallyWithoutChangingCompletionState() {
+        compose.setContent {
+            MaterialTheme {
+                SetRow(
+                    set = FitnessSet(
+                        sessionId = 1,
+                        exerciseId = "row",
+                        exerciseName = "Cable row",
+                        part = "back",
+                        orderIndex = 0,
+                        setIndex = 1,
+                        done = true,
+                        rpe = "easy"
+                    ),
+                    timed = false,
+                    editable = false,
+                    onToggle = {},
+                    onEdit = {},
+                    onRpe = {},
+                    onRequestDelete = {}
+                )
+            }
+        }
+
+        compose.onNodeWithText("Easy").assertIsOn().assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Mark set as incomplete").assertIsOn()
+    }
+
+    @Test
+    fun cueToggleExposesExpandedState() {
+        val expanded = androidx.compose.runtime.mutableStateOf(false)
+        compose.setContent {
+            MaterialTheme {
+                SetHeadRow(timed = false, cueExpanded = expanded.value) {
+                    expanded.value = !expanded.value
+                }
+            }
+        }
+
+        val cueToggle = compose.onNodeWithContentDescription("Form cues")
+        cueToggle.assertIsOff()
+        cueToggle.performClick()
+        compose.onNodeWithContentDescription("Form cues").assertIsOn()
+    }
+
+    @Test
+    fun completedSetToggleExposesStateAndLocalizedActionLabel() {
+        val toggles = mutableIntStateOf(0)
+        compose.setContent {
+            MaterialTheme {
+                SetRow(
+                    set = FitnessSet(
+                        sessionId = 1,
+                        exerciseId = "row",
+                        exerciseName = "Cable row",
+                        part = "back",
+                        orderIndex = 0,
+                        setIndex = 1,
+                        done = true
+                    ),
+                    timed = false,
+                    editable = true,
+                    onToggle = { toggles.intValue++ },
+                    onEdit = {},
+                    onRpe = {},
+                    onRequestDelete = {}
+                )
+            }
+        }
+
+        val toggle = compose.onNodeWithContentDescription("Mark set as incomplete")
+        toggle.assertIsOn()
+        toggle.performClick()
+        assertEquals("completed set should remain operable", 1, toggles.intValue)
+    }
+
+    @Test
+    fun historicalSetToggleIsDisabled() {
+        compose.setContent {
+            MaterialTheme {
+                SetRow(
+                    set = FitnessSet(
+                        sessionId = 1,
+                        exerciseId = "row",
+                        exerciseName = "Cable row",
+                        part = "back",
+                        orderIndex = 0,
+                        setIndex = 1,
+                        done = false
+                    ),
+                    timed = false,
+                    editable = false,
+                    onToggle = {},
+                    onEdit = {},
+                    onRpe = {},
+                    onRequestDelete = {}
+                )
+            }
+        }
+
+        compose.onNodeWithContentDescription("Mark set as complete").assertIsNotEnabled()
     }
 }

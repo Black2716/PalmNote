@@ -2,7 +2,9 @@ package com.palmnote.ui.theme
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import com.palmnote.domain.util.BuiltinGoalTemplate
 
 // ============================================================
@@ -39,6 +41,39 @@ val StatusLost = Color(0xFFEA4335)
  */
 val IncomeGreenLight = Color(0xFF8FE8C0)
 val StatusSold = Color(0xFFFBBC04)
+
+private fun contrastRatio(foreground: Color, background: Color): Float {
+    val foregroundLuminance = foreground.luminance()
+    val backgroundLuminance = background.luminance()
+    val lighter = maxOf(foregroundLuminance, backgroundLuminance)
+    val darker = minOf(foregroundLuminance, backgroundLuminance)
+    return (lighter + 0.05f) / (darker + 0.05f)
+}
+
+private fun netWorthGradientSamples(cardColor: Color, darkTheme: Boolean): List<Color> {
+    val surface = if (darkTheme) BackgroundDark else BackgroundLight
+    return listOf(
+        cardColor,
+        cardColor.copy(alpha = 0.85f).compositeOver(surface)
+    )
+}
+
+private fun netWorthMinimumContrast(foreground: Color, cardColor: Color, darkTheme: Boolean): Float =
+    netWorthGradientSamples(cardColor, darkTheme).minOf { contrastRatio(foreground, it) }
+
+/**
+ * Keep the established mint income color on normal net-worth card presets.
+ * Only switch to a neutral readable foreground when a custom card color makes
+ * the mint practically disappear (below 2:1 across the gradient).
+ */
+fun netWorthIncomeColor(cardColor: Color, darkTheme: Boolean): Color {
+    if (netWorthMinimumContrast(IncomeGreenLight, cardColor, darkTheme) >= 2f) {
+        return IncomeGreenLight
+    }
+    val blackContrast = netWorthMinimumContrast(Color.Black, cardColor, darkTheme)
+    val whiteContrast = netWorthMinimumContrast(Color.White, cardColor, darkTheme)
+    return if (blackContrast >= whiteContrast) Color.Black else Color.White
+}
 
 // ----- Warning -----
 val Warning = Color(0xFFFFBD44)

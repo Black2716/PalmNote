@@ -34,6 +34,13 @@ data class FitnessProfileUiState(
     val effectiveWeightKg: Float get() = overrideWeightKg ?: latestWeightKg ?: 65f
 }
 
+internal fun profileExperience(experienceKey: String?, legacyExperienced: Boolean): FitnessPlans.Experience =
+    when (experienceKey) {
+        "beginner" -> FitnessPlans.Experience.BEGINNER
+        "intermediate" -> FitnessPlans.Experience.INTERMEDIATE
+        "advanced" -> FitnessPlans.Experience.ADVANCED
+        else -> if (legacyExperienced) FitnessPlans.Experience.ADVANCED else FitnessPlans.Experience.INTERMEDIATE
+    }
 /**
  * 健身画像设置。
  *
@@ -65,11 +72,8 @@ class FitnessProfileViewModel @Inject constructor(
             "male" -> FitnessPlans.Gender.MALE
             else -> FitnessPlans.Gender.MALE
         }
-        val experience = if (prefs.experienced) {
-            FitnessPlans.Experience.ADVANCED
-        } else {
-            FitnessPlans.Experience.INTERMEDIATE
-        }
+        val experience = profileExperience(prefs.experienceKey, prefs.experienced)
+
         val pushUp = when (prefs.pushUpLevelKey) {
             "0_5" -> FitnessPlans.PushUpLevel.L0_5
             "6_15" -> FitnessPlans.PushUpLevel.L6_15
@@ -118,9 +122,13 @@ class FitnessProfileViewModel @Inject constructor(
 
     fun setExperience(experience: FitnessPlans.Experience) {
         viewModelScope.launch {
-            preferences.setFitnessExperienced(experience == FitnessPlans.Experience.ADVANCED)
+            val key = when (experience) {
+                FitnessPlans.Experience.BEGINNER -> "beginner"
+                FitnessPlans.Experience.INTERMEDIATE -> "intermediate"
+                FitnessPlans.Experience.ADVANCED -> "advanced"
+            }
+            preferences.setFitnessExperience(key)
         }
-        // 经验走的是旧键（布尔），不参与 patch 合并
     }
 
     fun setOverrideWeight(weightKg: Float?) {
@@ -146,7 +154,8 @@ class FitnessProfileViewModel @Inject constructor(
                 age = age ?: current.age,
                 pushUpLevelKey = pushUpLevelKey ?: current.pushUpLevelKey,
                 bodyWeightKg = bodyWeightKg ?: current.bodyWeightKg,
-                experienced = current.experienced
+                experienced = current.experienced,
+                experienceKey = current.experienceKey
             )
             editing.value = merged
             preferences.setFitnessProfile(merged)

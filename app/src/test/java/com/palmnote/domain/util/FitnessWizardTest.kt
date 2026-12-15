@@ -1,21 +1,16 @@
 package com.palmnote.domain.util
 
 import com.palmnote.domain.model.FitnessPart
+import com.palmnote.domain.model.FitnessPlanItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.decodeFromString
 import org.junit.Test
 
-/**
- * 计划向导的**差异化**测试。
- *
- * 这组测试的存在理由：早期版本向导只让「天数」生效，
- * 目标和经验只写进副标题 —— 无论怎么选都生成同一份计划。
- * 那不是取舍，是空壳。下面每条测试都在断言"换一个答案，结果必须不同"。
- */
+/** 计划偏好与个人档案共同决定计划；偏好本身不再携带个人档案字段。 */
 class FitnessWizardTest {
-
-    // ── 天数 ────────────────────────────────────────────────────
 
     @Test
     fun splitMatchesDayCount() {
@@ -40,22 +35,37 @@ class FitnessWizardTest {
         assertEquals(7, FitnessWizard.splitFor(9).size)
     }
 
-    // ── 目标真的改变结果 ─────────────────────────────────────────
+    @Test
+    fun plannedItemsPersistSelectedGoalIncludingStretch() {
+        for (goal in FitnessWizard.Goal.entries) {
+            val items = FitnessWizard.plan(FitnessWizard.Answers(3, goal = goal))
+                .flatMap { it.items }
+            assertTrue("计划应包含动作", items.isNotEmpty())
+            assertTrue("每个动作项都应保存所选目标 ${goal.key}", items.all { it.goalKey == goal.key })
+        }
+    }
+
+    @Test
+    fun legacyPlanItemJsonDefaultsMissingGoalKeyToNull() {
+        val legacyJson = """{"exerciseId":"bench_press","exerciseName":"卧推","partKey":"chest","sets":3}"""
+
+        val item = Json.decodeFromString<FitnessPlanItem>(legacyJson)
+        val decodedTemplateItems = FitnessPlans.decodeItems("[$legacyJson]")
+
+        assertEquals("旧 JSON 缺少目标元数据时应兼容为 null", null, item.goalKey)
+        assertEquals("旧计划模板经生产解码器读取后应保留动作", 1, decodedTemplateItems.size)
+        assertEquals("旧计划模板经生产解码器读取后应沿用 null 目标", null, decodedTemplateItems.single().goalKey)
+    }
 
     @Test
     fun strengthGoalLowersReps() {
         val base = FitnessWizard.plan(FitnessWizard.Answers(3, FitnessWizard.Goal.HYPERTROPHY))
         val strength = FitnessWizard.plan(FitnessWizard.Answers(3, FitnessWizard.Goal.STRENGTH))
-
         val baseReps = base.flatMap { it.items }.filter { it.durationSec == 0 }.map { it.reps }
         val strReps = strength.flatMap { it.items }.filter { it.durationSec == 0 }.map { it.reps }
 
         assertNotEquals("换目标后次数分布必须不同（否则目标没生效）", baseReps, strReps)
-        // 原版规则只把原来的 **≤10 次**动作压到 8；孤立动作池里本就是 12/15 次的
-        // （侧平举、弯举这类）不动 —— 它们的重量轻，高次数才合理。
-        // 所以断言是"没有 9–10 次这个中间档"，而不是"全部 ≤8"。
-        assertTrue("力量目标不应留下 9–10 次的中间档，实际：$strReps",
-            strReps.none { it in 9..10 })
+        assertTrue("力量目标不应留下 9–10 次的中间档，实际：$strReps", strReps.none { it in 9..10 })
     }
 
     @Test
@@ -67,21 +77,40 @@ class FitnessWizardTest {
 
     @Test
     fun hypertrophyKeepsPoolReps() {
-        // 增肌是"不动"档：验证它确实没有被额外改动
         val items = FitnessWizard.plan(FitnessWizard.Answers(3, FitnessWizard.Goal.HYPERTROPHY))
             .flatMap { it.items }.filter { it.durationSec == 0 }
         assertTrue(items.isNotEmpty())
         assertTrue("增肌不应产生 0 次动作", items.all { it.reps > 0 })
     }
 
-    // ── 场地真的改变结果 ─────────────────────────────────────────
+    @Test
+    fun samePreferencesUseDifferentProfilesForStartingWeights() {
+        val preferences = FitnessWizard.Answers(daysPerWeek = 3)
+        val beginner = FitnessWizard.plan(
+            preferences,
+            FitnessPlans.Profile(experience = FitnessPlans.Experience.BEGINNER)
+        )
+        val advanced = FitnessWizard.plan(
+            preferences,
+            FitnessPlans.Profile(experience = FitnessPlans.Experience.ADVANCED)
+        )
+
+        val beginnerWeights = beginner.flatMap { it.items }
+            .filter { it.startWeightKg > 0f }
+            .map { it.exerciseId to it.startWeightKg }
+        val advancedWeights = advanced.flatMap { it.items }
+            .filter { it.startWeightKg > 0f }
+            .map { it.exerciseId to it.startWeightKg }
+
+        assertTrue("测试计划应包含可估算重量的动作", beginnerWeights.isNotEmpty())
+        assertNotEquals("相同计划偏好应采用传入档案计算起始重量", beginnerWeights, advancedWeights)
+    }
 
     @Test
     fun bodyweightPlanExcludesBarbellExercises() {
         val items = FitnessWizard.plan(
             FitnessWizard.Answers(3, place = FitnessWizard.Place.BODYWEIGHT)
         ).flatMap { it.items }
-
         val barbellLeft = items.filter { item ->
             FitnessExercises.find(item.exerciseId)?.equipment?.contains("杠铃") == true
         }
@@ -98,7 +127,6 @@ class FitnessWizardTest {
                 homeEquipment = setOf(FitnessWizard.HomeEquipment.DUMBBELL)
             )
         ).flatMap { it.items }
-
         val banned = items.filter { item ->
             val eq = FitnessExercises.find(item.exerciseId)?.equipment ?: return@filter false
             item.durationSec == 0 && (eq.contains("杠铃") || eq.contains("绳索") || eq.contains("史密斯"))
@@ -116,8 +144,6 @@ class FitnessWizardTest {
         assertTrue("健身房动作数应不少于自重（器械更多）", gym.size >= bw.size)
     }
 
-    // ── 结构与拉伸 ───────────────────────────────────────────────
-
     @Test
     fun everyPlannedDayEndsWithItsStretchPackOnce() {
         FitnessWizard.plan(FitnessWizard.Answers(3)).forEach { day ->
@@ -125,7 +151,6 @@ class FitnessWizardTest {
             val actualStretchIds = day.items
                 .filter { it.partKey == FitnessPart.STRETCH.key }
                 .map { it.exerciseId }
-
             assertEquals("${day.name} 应恰好包含分化对应的拉伸包", expectedStretchIds, actualStretchIds)
             assertTrue("${day.name} 开头不应重复附加拉伸包", day.items.first().partKey != FitnessPart.STRETCH.key)
             assertEquals("${day.name} 结尾应是拉伸动作", FitnessPart.STRETCH.key, day.items.last().partKey)

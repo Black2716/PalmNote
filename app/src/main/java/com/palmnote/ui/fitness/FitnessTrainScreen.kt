@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.automirrored.outlined.ViewList
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,6 +42,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -60,6 +62,7 @@ import com.palmnote.ui.theme.FitnessSize
 import com.palmnote.ui.theme.ModuleFitness
 import com.palmnote.ui.theme.Spacing
 import com.palmnote.ui.theme.fitnessTint
+import java.time.LocalDate
 
 /** 健身首页：先看选中日与当前训练，再浏览日历和记录。 */
 @Composable
@@ -101,7 +104,7 @@ fun FitnessTrainScreen(
         } else {
             Column(
                 modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = Spacing.md),
-                verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                verticalArrangement = Arrangement.spacedBy(Spacing.cardGap)
             ) {
                 // 日历不放进可变内容列表：训练日、休息日切换只更新下方详情，日历坐标保持不变。
                 TrainCalendar(ui = ui, viewModel = viewModel)
@@ -109,7 +112,7 @@ fun FitnessTrainScreen(
                     modifier = Modifier.fillMaxWidth().weight(1f),
                     // 给悬浮 FAB 留出空间，最后一张卡不会被按钮挡住。
                     contentPadding = PaddingValues(bottom = FitnessSize.fabClearance),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                    verticalArrangement = Arrangement.spacedBy(Spacing.cardGap)
                 ) {
                     trainItems(
                         ui = ui,
@@ -167,7 +170,7 @@ internal fun TrainTopBar(onOpenLibrary: () -> Unit, onOpenMine: () -> Unit) {
 private fun TrainCalendar(ui: FitnessUiState, viewModel: FitnessViewModel) {
     ModuleCard(
         modifier = Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(Spacing.sm)
+        contentPadding = PaddingValues(Spacing.md)
     ) {
         WeekStrip(
             days = ui.weekDays,
@@ -314,17 +317,20 @@ private fun trainFabLabel(action: TrainHomeAction): String = when (action) {
     TrainHomeAction.LOADING -> ""
 }
 
+internal fun requiresFutureSessionStartConfirmation(selectedDay: LocalDate, today: LocalDate): Boolean =
+    selectedDay.isAfter(today)
+
 private fun handleTrainFabClick(
     action: TrainHomeAction,
     ui: FitnessUiState,
-    viewModel: FitnessViewModel,
     onOpenSession: (Long) -> Unit,
     onOpenChoices: () -> Unit,
+    onStartTemplate: (FitnessTemplateView) -> Unit,
     onStartEmpty: () -> Unit
 ) {
     when (action) {
         TrainHomeAction.RESUME -> ui.activeSession?.let { onOpenSession(it.id) }
-        TrainHomeAction.PLAN -> ui.plannedPreview?.let { viewModel.startFromTemplate(it, onOpenSession) }
+        TrainHomeAction.PLAN -> ui.plannedPreview?.let(onStartTemplate)
         TrainHomeAction.EXTRA, TrainHomeAction.CHOOSE -> onOpenChoices()
         TrainHomeAction.EMPTY -> onStartEmpty()
         TrainHomeAction.LOADING -> Unit
@@ -342,11 +348,24 @@ private fun TrainFab(
     val action = trainHomeAction(ui)
     if (action == TrainHomeAction.LOADING) return
     val openChoices = { onSheetOpenChange(true) }
-    val startEmpty = { viewModel.startEmpty(onOpenSession) }
+    var pendingStartTemplate by remember { mutableStateOf<FitnessTemplateView?>(null) }
+    var pendingEmptyStart by remember { mutableStateOf(false) }
+    val requestStart: (FitnessTemplateView?) -> Unit = { template ->
+        if (requiresFutureSessionStartConfirmation(ui.selectedDay, LocalDate.now())) {
+            pendingStartTemplate = template
+            pendingEmptyStart = template == null
+        } else if (template != null) {
+            viewModel.startFromTemplate(template, onOpenSession)
+        } else {
+            viewModel.startEmpty(onOpenSession)
+        }
+    }
+    val startTemplate: (FitnessTemplateView) -> Unit = { requestStart(it) }
+    val startEmpty = { requestStart(null) }
 
     val label = trainFabLabel(action)
     ExtendedFloatingActionButton(
-        onClick = { handleTrainFabClick(action, ui, viewModel, onOpenSession, openChoices, startEmpty) },
+        onClick = { handleTrainFabClick(action, ui, onOpenSession, openChoices, startTemplate, startEmpty) },
         containerColor = ModuleFitness,
         contentColor = Color.White,
         shape = RoundedCornerShape(FitnessRadius.card),
@@ -360,7 +379,7 @@ private fun TrainFab(
             templates = ui.templates.filter { it.items.isNotEmpty() },
             onPickTemplate = { tpl ->
                 onSheetOpenChange(false)
-                viewModel.startFromTemplate(tpl, onOpenSession)
+                startTemplate(tpl)
             },
             onPickEmpty = {
                 onSheetOpenChange(false)
@@ -369,6 +388,39 @@ private fun TrainFab(
             onDismiss = { onSheetOpenChange(false) }
         )
     }
+
+    if (pendingStartTemplate != null || pendingEmptyStart) {
+        FutureSessionDateConfirmationDialog(
+            onConfirm = {
+                val template = pendingStartTemplate
+                pendingStartTemplate = null
+                pendingEmptyStart = false
+                if (template != null) viewModel.startFromTemplate(template, onOpenSession)
+                else viewModel.startEmpty(onOpenSession)
+            },
+            onDismiss = {
+                pendingStartTemplate = null
+                pendingEmptyStart = false
+            }
+        )
+    }
+}
+
+@Composable
+internal fun FutureSessionDateConfirmationDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.fitness_future_start_title)) },
+        text = { Text(stringResource(R.string.fitness_future_start_message)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(stringResource(R.string.fitness_future_start_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        }
+    )
 }
 
 /**

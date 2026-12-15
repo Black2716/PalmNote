@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.flowOf
@@ -88,8 +89,8 @@ class ExerciseDetailViewModel @Inject constructor(
         if (id.isBlank() || active == null) {
             if (id.isBlank()) ActionMode.NONE else ActionMode.START
         } else {
-            // 是否已在这个进行中的训练里 —— 需要看会话的组记录
-            val inActive = active.exerciseCount > 0 && repository.hasExercise(active.id, id)
+            // exerciseCount 表示已完成动作数，不能用于判断动作是否已被加入。
+            val inActive = repository.hasExercise(active.id, id)
             when {
                 !inActive -> ActionMode.APPEND
                 else -> ActionMode.RESUME
@@ -104,45 +105,84 @@ class ExerciseDetailViewModel @Inject constructor(
      * 即当场建一场只有这一个动作的训练，然后跳到训练页。
      * 组数/次数按该动作的默认值走（与向导生成时的口径一致）。
      */
+    private val _isProcessingAction = MutableStateFlow(false)
+    val isProcessingAction: StateFlow<Boolean> = _isProcessingAction
+
+    private val _actionFailed = MutableStateFlow(false)
+    val actionFailed: StateFlow<Boolean> = _actionFailed
+    private var awaitingAppendRefresh = false
+
+    /**
+     * 开一场只含这个动作的快速训练。同步置忙，避免 launch 调度前的连点重复建会话。
+     */
     fun startQuick(id: String, onStarted: (Long) -> Unit) {
         val ex = FitnessExercises.find(id) ?: return
+        if (_isProcessingAction.value) return
+        _isProcessingAction.value = true
+        _actionFailed.value = false
         viewModelScope.launch {
-            val item = com.palmnote.domain.model.FitnessPlanItem(
-                exerciseId = ex.id,
-                exerciseName = ex.name,
-                partKey = ex.part.key,
-                sets = DEFAULT_SETS,
-                reps = DEFAULT_REPS,
-                durationSec = if (ex.timed) DEFAULT_TIMED_SEC else 0
-            )
-            val sessionId = repository.startSession(
-                dateEpochDay = java.time.LocalDate.now().toEpochDay(),
-                title = ex.name,
-                items = listOf(item),
-                templateId = null
-            )
-            onStarted(sessionId)
+            val sessionId = try {
+                repository.startSession(
+                    dateEpochDay = java.time.LocalDate.now().toEpochDay(),
+                    title = ex.name,
+                    items = listOf(ex.toDefaultPlanItem()),
+                    templateId = null
+                )
+            } catch (cancelled: CancellationException) {
+                _isProcessingAction.value = false
+                throw cancelled
+            } catch (_: Exception) {
+                _isProcessingAction.value = false
+                _actionFailed.value = true
+                return@launch
+            }
+            try {
+                onStarted(sessionId)
+            } finally {
+                // Returning to this back-stack entry must not leave its CTA permanently disabled.
+                _isProcessingAction.value = false
+            }
         }
     }
 
-    /** 把该动作加入当前进行中的训练（APPEND 态按钮）。 */
+    /** 把该动作加入当前进行中的训练；失败时可重试，进行中忽略重复点击。 */
     fun addToActive(sessionId: Long, id: String) {
         val ex = FitnessExercises.find(id) ?: return
+        if (_isProcessingAction.value) return
+        _isProcessingAction.value = true
+        _actionFailed.value = false
+        awaitingAppendRefresh = true
         viewModelScope.launch {
-            repository.appendExercise(
-                sessionId,
-                com.palmnote.domain.model.FitnessPlanItem(
-                    exerciseId = ex.id,
-                    exerciseName = ex.name,
-                    partKey = ex.part.key,
-                    sets = DEFAULT_SETS,
-                    reps = DEFAULT_REPS,
-                    durationSec = if (ex.timed) DEFAULT_TIMED_SEC else 0
-                )
-            )
+            try {
+                repository.appendExercise(sessionId, ex.toDefaultPlanItem())
+            } catch (cancelled: CancellationException) {
+                awaitingAppendRefresh = false
+                _isProcessingAction.value = false
+                throw cancelled
+            } catch (_: Exception) {
+                awaitingAppendRefresh = false
+                _isProcessingAction.value = false
+                _actionFailed.value = true
+            }
         }
     }
 
+    /** Keep the append CTA guarded until the active-session flow reflects the inserted exercise. */
+    fun onActionModeUpdated(mode: ActionMode) {
+        if (awaitingAppendRefresh && mode == ActionMode.RESUME) {
+            awaitingAppendRefresh = false
+            _isProcessingAction.value = false
+        }
+    }
+
+    private fun FitnessExercise.toDefaultPlanItem() = com.palmnote.domain.model.FitnessPlanItem(
+        exerciseId = id,
+        exerciseName = name,
+        partKey = part.key,
+        sets = DEFAULT_SETS,
+        reps = DEFAULT_REPS,
+        durationSec = if (timed) DEFAULT_TIMED_SEC else 0
+    )
     private companion object {
         const val DEFAULT_SETS = 3
         const val DEFAULT_REPS = 10

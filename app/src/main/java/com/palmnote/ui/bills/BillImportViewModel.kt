@@ -47,7 +47,7 @@ import kotlinx.coroutines.withContext
 import java.nio.charset.Charset
 
 
-enum class ImportStage { IDLE, PARSING, PASSWORD, PREVIEW, IMPORTING, DONE, ERROR }
+enum class ImportStage { IDLE, PARSING, PASSWORD, PREVIEW, IMPORTING, UNDOING, DONE, ERROR }
 
 /** 一次批量写入的结果：成功写入的行 id 列表 + 因重复而被跳过的条数 */
 private data class InsertOutcome(val insertedIds: List<Long>, val skipped: Int)
@@ -62,7 +62,7 @@ data class BillImportState(
     val skippedCount: Int = 0,
     /** 解析阶段被丢弃的记录（原始文本 + 原因），非空时结果页提供「导出失败记录」 */
     val failures: List<ImportFailure> = emptyList(),
-    /** 本次导入成功写入的账单行 id，供结果页「撤销本次导入」按 id 删除（仅内存，不做持久化） */
+    /** 本次导入尚未撤销的账单行 id；部分撤销失败时保留，供结果页继续重试（仅内存） */
     val importedBillIds: List<Long> = emptyList(),
     /** 结果页一次性提示（导出成功/撤销完成等） */
     val actionMessage: String? = null,
@@ -113,6 +113,7 @@ class BillImportViewModel @Inject constructor(
 
     /** 取消进行中的解析/导入，回到选择方式页 */
     fun cancelWork() {
+        if (_state.value.stage == ImportStage.UNDOING) return
         workJob?.cancel()
         workJob = null
         clearZipSecrets()
@@ -418,7 +419,14 @@ class BillImportViewModel @Inject constructor(
     /** 逐笔编辑文件导入预览中的记录（金额/类型/商户/分类/日期/备注） */
     fun updateParsedBill(index: Int, bill: ParsedBill) {
         val list = _state.value.parsed.toMutableList()
-        if (index in list.indices) list[index] = bill
+        if (index in list.indices) {
+            val previous = list[index]
+            list[index] = if (previous.category != bill.category) {
+                bill.copy(categoryResolved = true)
+            } else {
+                bill
+            }
+        }
         _state.value = _state.value.copy(parsed = list)
     }
 
@@ -572,12 +580,23 @@ class BillImportViewModel @Inject constructor(
      * 回滚钱包余额）——因为导入已按手动记账一致地调整过余额。仅内存操作，离开结果页即失效。
      */
     fun undoImport() {
+        if (_state.value.stage == ImportStage.UNDOING) return
         val ids = _state.value.importedBillIds
         if (ids.isEmpty()) return
         workJob = viewModelScope.launch {
-            _state.value = _state.value.copy(stage = ImportStage.IMPORTING)
+            _state.value = _state.value.copy(stage = ImportStage.UNDOING, actionMessage = null)
+            var remaining = ids
             try {
-                ids.forEach { billRepository.deleteBill(it) }
+                withContext(Dispatchers.IO) {
+                    for (id in ids) {
+                        billRepository.deleteBill(id)
+                        remaining = remaining - id
+                        _state.value = _state.value.copy(
+                            importedBillIds = remaining,
+                            importCount = remaining.size
+                        )
+                    }
+                }
                 _state.value = _state.value.copy(
                     stage = ImportStage.DONE,
                     importCount = 0,
@@ -590,6 +609,8 @@ class BillImportViewModel @Inject constructor(
                 AppLogger.e("BillImportViewModel", "undo import failed", e)
                 _state.value = _state.value.copy(
                     stage = ImportStage.DONE,
+                    importCount = remaining.size,
+                    importedBillIds = remaining,
                     actionMessage = context.getString(R.string.bill_import_undo_error)
                 )
             }

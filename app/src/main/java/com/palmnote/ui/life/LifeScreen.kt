@@ -204,6 +204,10 @@ fun LifeScreen(
     allTemplatesClosed: Boolean = false,
     /** 首条看板数据未到（冷启动 / 演示异步播种）：显示转圈而不是空看板。 */
     boardLoading: Boolean = false,
+    /** 看板读取失败：不要把失败渲染成「暂无记录」。 */
+    boardError: Boolean = false,
+    /** 重新收集看板上游 Flow。 */
+    onRetryBoard: () -> Unit = {},
     /** 页内搜索可搜文本（itemId → snippet），VM 侧后台解析。 */
     searchSnippets: Map<Long, String> = emptyMap(),
     /** 全量条目行（条目 + 模板元数据；演示感知已下沉到查询端）。 */
@@ -335,6 +339,12 @@ fun LifeScreen(
             },
         ) { innerPadding ->
             when {
+                boardError -> Box(Modifier.fillMaxSize().padding(innerPadding)) {
+                    LifeReadErrorState(onRetry = onRetryBoard)
+                }
+                boardLoading -> Box(Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                }
                 showSearch -> LifeSearchContent(
                     query = searchQuery,
                     rows = boardRows,
@@ -346,10 +356,6 @@ fun LifeScreen(
                 )
                 allTemplatesClosed -> Box(Modifier.fillMaxSize().padding(innerPadding)) {
                     AllTemplatesClosedState(onOpenManage = onOpenManageTemplates)
-                }
-                // 首条看板数据未到（冷启动 / 演示异步播种）：转圈而不是闪一帧空看板
-                boardLoading -> Box(Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                 }
                 else -> HomeContent(
                     innerPadding = innerPadding,

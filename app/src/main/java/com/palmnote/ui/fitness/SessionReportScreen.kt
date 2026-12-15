@@ -20,7 +20,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -82,28 +84,90 @@ fun SessionReportScreen(
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(
-                start = Spacing.md, end = Spacing.md,
-                top = Spacing.xs, bottom = Spacing.xl
-            ),
-            verticalArrangement = Arrangement.spacedBy(Spacing.xs)
-        ) {
-            item { ReportHeadline(ui) }
-            if (ui.report?.personalRecords?.isNotEmpty() == true) {
-                item { PersonalRecordCard(ui) }
-            }
-            if (ui.report?.summary?.doneSets == 0 && ui.rows.isEmpty()) {
-                item { NoCompletedSetsCard() }
-            }
-            items(ui.rows, key = { "d_" + it.delta.exerciseId }) { row ->
-                DeltaRowCard(row)
+        when {
+            ui.isLoading -> ReportLoadingState(Modifier.fillMaxSize().padding(padding))
+            ui.hasError -> ReportErrorState(
+                modifier = Modifier.fillMaxSize().padding(padding),
+                onRetry = viewModel::retry
+            )
+            ui.hasNoReportData -> ReportUnavailableState(Modifier.fillMaxSize().padding(padding))
+            else -> LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(padding),
+                contentPadding = PaddingValues(
+                    start = Spacing.md, end = Spacing.md,
+                    top = Spacing.xs, bottom = Spacing.xl
+                ),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+            ) {
+                item { ReportHeadline(ui) }
+                if (ui.report?.personalRecords?.isNotEmpty() == true) {
+                    item { PersonalRecordCard(ui) }
+                }
+                if (ui.report?.summary?.doneSets == 0 && ui.rows.isEmpty()) {
+                    item { NoCompletedSetsCard() }
+                }
+                items(ui.rows, key = { "d_" + it.delta.exerciseId }) { row ->
+                    DeltaRowCard(row)
+                }
             }
         }
     }
 }
 
+@Composable
+private fun ReportLoadingState(modifier: Modifier = Modifier) {
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            CircularProgressIndicator(color = ModuleFitness)
+            Spacer(Modifier.height(Spacing.sm))
+            Text(stringResource(R.string.fitness_report_loading), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun ReportErrorState(modifier: Modifier = Modifier, onRetry: () -> Unit) {
+    Box(modifier.padding(Spacing.md), contentAlignment = Alignment.Center) {
+        ModuleCard(modifier = Modifier.fillMaxWidth(), tint = ModuleFitness.copy(alpha = 0.08f)) {
+            Text(
+                stringResource(R.string.fitness_report_error_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = ModuleFitness
+            )
+            Spacer(Modifier.height(Spacing.xxs))
+            Text(
+                stringResource(R.string.fitness_report_error_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(Spacing.sm))
+            Button(onClick = onRetry) {
+                Text(stringResource(R.string.fitness_report_retry))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReportUnavailableState(modifier: Modifier = Modifier) {
+    Box(modifier.padding(Spacing.md), contentAlignment = Alignment.Center) {
+        ModuleCard(modifier = Modifier.fillMaxWidth(), tint = ModuleFitness.copy(alpha = 0.08f)) {
+            Text(
+                stringResource(R.string.fitness_report_unavailable_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = ModuleFitness
+            )
+            Spacer(Modifier.height(Spacing.xxs))
+            Text(
+                stringResource(R.string.fitness_report_unavailable_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
 /** Empty report state: explain why comparison rows are absent and how to get them next time. */
 @Composable
 private fun NoCompletedSetsCard() {
@@ -236,8 +300,17 @@ private fun DeltaRowCard(row: ExerciseDeltaRow) {
                     overflow = TextOverflow.Ellipsis
                 )
                 Row(verticalAlignment = Alignment.Bottom) {
+                    val setDetail = when {
+                        row.totalDurationSec > 0 -> stringResource(
+                            R.string.fitness_report_timed_detail,
+                            d.doneSets,
+                            row.totalDurationSec
+                        )
+                        d.totalReps > 0 -> stringResource(R.string.fitness_report_sets_detail, d.doneSets, d.totalReps)
+                        else -> stringResource(R.string.fitness_report_duration_unavailable, d.doneSets)
+                    }
                     Text(
-                        stringResource(R.string.fitness_report_sets_detail, d.doneSets, d.totalReps),
+                        setDetail,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

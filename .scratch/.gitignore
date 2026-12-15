@@ -1,0 +1,5 @@
+# Keep the Markdown issue/audit notes; generated QA outputs and captures stay local.
+/compile-errors*.txt
+/targeted-tests.txt
+/ui-audit/qa.py
+/ui-audit/evidence/*

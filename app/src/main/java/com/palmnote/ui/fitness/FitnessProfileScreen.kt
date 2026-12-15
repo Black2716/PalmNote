@@ -227,6 +227,8 @@ private fun AgeRow(age: Int, onChange: (Int) -> Unit) {
 @Composable
 private fun AgeDialog(current: Int, onDismiss: () -> Unit, onConfirm: (Int) -> Unit) {
     var text by remember { mutableStateOf(current.toString()) }
+    val age = text.toIntOrNull()
+    val isValidAge = age != null && age in AGE_MIN..AGE_MAX
     AppDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.fitness_profile_age)) },
@@ -235,19 +237,20 @@ private fun AgeDialog(current: Int, onDismiss: () -> Unit, onConfirm: (Int) -> U
                 value = text,
                 onValueChange = { t -> text = t.filter { it.isDigit() }.take(3) },
                 singleLine = true,
+                supportingText = {
+                    Text(stringResource(R.string.fitness_profile_age_range_hint))
+                },
+                isError = !isValidAge,
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                     keyboardType = androidx.compose.ui.text.input.KeyboardType.Number
                 )
             )
         },
         confirmButton = {
-            TextButton(onClick = {
-                // 原版 EDIT_FIELDS.age 范围 10..95；VM 里原本写的是 14..90，一并按原版对齐。
-                val v = text.toIntOrNull()
-                if (v != null && v in AGE_MIN..AGE_MAX) {
-                    onConfirm(v)
-                }
-            }) {
+            TextButton(
+                enabled = isValidAge,
+                onClick = { age?.let(onConfirm) }
+            ) {
                 Text(stringResource(R.string.fitness_save), color = ModuleFitness)
             }
         },

@@ -1,31 +1,20 @@
 package com.palmnote.domain.util
 
-import com.palmnote.domain.util.FitnessPlans.Gender
-import com.palmnote.domain.util.FitnessPlans.PushUpLevel
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * 向导答案编解码（B-1 持久化的基础）。
- *
- * 这条链路此前完全缺失：用户跑完向导、重开 App 再进来，九个字段全回默认值。
- * 现在存在 DataStore 里，**编码与解码必须严格对称**，否则「存进去了但读回来不对」
- * 比「没存」更难排查 —— 前者看起来像持久化已经做了。
- */
+/** 向导只持久化计划偏好；个人档案字段由身体资料单独维护。 */
 class FitnessWizardAnswersCodecTest {
 
     @Test
-    fun roundTripPreservesEveryField() {
+    fun roundTripPreservesPlanPreferenceFields() {
         val original = FitnessWizard.Answers(
             daysPerWeek = 5,
             goal = FitnessWizard.Goal.STRENGTH,
-            experience = FitnessWizard.Experience.ADVANCED,
             place = FitnessWizard.Place.HOME,
             homeEquipment = setOf(FitnessWizard.HomeEquipment.DUMBBELL),
-            gender = Gender.FEMALE,
-            age = 42,
-            pushUpLevel = PushUpLevel.L16_30,
             duration = FitnessWizard.Duration.LONG
         )
         val back = FitnessWizard.decodeAnswers(FitnessWizard.encodeAnswers(original))
@@ -39,28 +28,52 @@ class FitnessWizardAnswersCodecTest {
     }
 
     @Test
-    fun partialStringKeepsDefaultsForMissingFields() {
-        // 只有 days：其余字段应各自回落到默认值，而不是整串放弃。
+    fun partialStringKeepsDefaultsForMissingPlanPreferences() {
         val back = FitnessWizard.decodeAnswers("days=6")
         assertEquals(6, back.daysPerWeek)
         assertEquals(FitnessWizard.Answers().goal, back.goal)
-        assertEquals(FitnessWizard.Answers().gender, back.gender)
+        assertEquals(FitnessWizard.Answers().place, back.place)
+        assertEquals(FitnessWizard.Answers().duration, back.duration)
     }
 
     @Test
     fun illegalValuesFallBackPerField() {
-        val back = FitnessWizard.decodeAnswers("days=99;age=999;goal=NOPE;gender=ALIEN")
-        // 越界被 coerceIn 收回来，非法枚举回默认
+        val back = FitnessWizard.decodeAnswers("days=99;goal=NOPE;place=ALIEN;dur=forever")
         assertEquals(7, back.daysPerWeek)
-        assertEquals(95, back.age)
         assertEquals(FitnessWizard.Answers().goal, back.goal)
-        assertEquals(FitnessWizard.Answers().gender, back.gender)
+        assertEquals(FitnessWizard.Answers().place, back.place)
+        assertEquals(FitnessWizard.Answers().duration, back.duration)
     }
 
     @Test
-    fun encodeIsStableForDefaults() {
+    fun oldEncodingIgnoresLegacyProfileFields() {
+        val oldEncoding = "days=5;goal=STRENGTH;exp=ADVANCED;place=HOME;" +
+            "equip=DUMBBELL;gender=FEMALE;age=42;pushup=L16_30;dur=long"
+
+        assertEquals(
+            FitnessWizard.Answers(
+                daysPerWeek = 5,
+                goal = FitnessWizard.Goal.STRENGTH,
+                place = FitnessWizard.Place.HOME,
+                homeEquipment = setOf(FitnessWizard.HomeEquipment.DUMBBELL),
+                duration = FitnessWizard.Duration.LONG
+            ),
+            FitnessWizard.decodeAnswers(oldEncoding)
+        )
+    }
+
+    @Test
+    fun encodingContainsOnlyPlanPreferenceKeys() {
         val encoded = FitnessWizard.encodeAnswers(FitnessWizard.Answers())
-        assertTrue("应包含全部九个键", encoded.split(";").size == 9)
-        assertEquals(FitnessWizard.Answers(), FitnessWizard.decodeAnswers(encoded))
+        assertEquals(5, encoded.split(";").size)
+        assertTrue(encoded.contains("days="))
+        assertTrue(encoded.contains("goal="))
+        assertTrue(encoded.contains("place="))
+        assertTrue(encoded.contains("equip="))
+        assertTrue(encoded.contains("dur="))
+        assertFalse(encoded.contains("exp="))
+        assertFalse(encoded.contains("gender="))
+        assertFalse(encoded.contains("age="))
+        assertFalse(encoded.contains("pushup="))
     }
 }

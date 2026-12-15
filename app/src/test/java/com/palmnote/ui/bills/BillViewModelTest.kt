@@ -10,6 +10,7 @@ import com.palmnote.data.db.entity.Bill
 import com.palmnote.data.db.entity.CategoryConfig
 import com.palmnote.data.db.entity.Wallet
 import com.palmnote.domain.model.BillType
+import com.palmnote.domain.model.PaymentMethod
 import com.palmnote.domain.repository.AccountBookRepository
 import com.palmnote.domain.repository.BillRepository
 import com.palmnote.domain.repository.BudgetRepository
@@ -22,13 +23,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -60,6 +66,7 @@ class BillViewModelTest {
         budgetAlertNotifier = mockk(relaxUnitFun = true)
         preferencesManager = mockk(relaxUnitFun = true)
         context = mockk(relaxUnitFun = true)
+        every { context.getString(any()) } returns ""
         cachedWallets = MutableStateFlow(emptyList())
         cachedCategoryConfigs = MutableStateFlow(emptyList())
         cachedAccountBooks = MutableStateFlow(emptyList())
@@ -84,10 +91,7 @@ class BillViewModelTest {
         // VM 构造时会读演示开关（演示模式下把口径钉到示例账本），未打桩会抛 no answer found
         every { preferencesManager.lifeDemoMode } returns flowOf(false)
 
-        viewModel = BillViewModel(
-            context, SavedStateHandle(), cachedWallets, cachedCategoryConfigs, cachedAccountBooks,
-            billRepository, budgetRepository, accountBookRepository, budgetAlertNotifier, preferencesManager
-        )
+        viewModel = createViewModel(SavedStateHandle())
     }
 
     @After
@@ -104,6 +108,11 @@ class BillViewModelTest {
 
     /** 全部测试共用 Main 的 scheduler，避免双调度器把协程残留给下一测。 */
     private fun runTestOnMain(block: suspend TestScope.() -> Unit) = runTest(testDispatcher.scheduler, testBody = block)
+
+    private fun createViewModel(savedStateHandle: SavedStateHandle) = BillViewModel(
+        context, savedStateHandle, cachedWallets, cachedCategoryConfigs, cachedAccountBooks,
+        billRepository, budgetRepository, accountBookRepository, budgetAlertNotifier, preferencesManager
+    )
 
     @Test
     fun `initial state has correct defaults`() = runTestOnMain {
@@ -200,4 +209,136 @@ class BillViewModelTest {
         // 一次性：消费后必须清空，否则会影响下一个 VM
         assertNull(PalmNoteApp.pendingAddBillBookId)
     }
+
+    @Test
+    fun `保存金额为零时通过公开保存入口拒绝并显示金额错误`() = runTestOnMain {
+        viewModel.resetForm()
+        viewModel.updateForm { copy(amount = "0.00", category = "餐饮") }
+
+        viewModel.saveBill()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.formState.value.amountError != null)
+        coVerify(exactly = 0) { billRepository.createBillWithWalletAdjustment(any()) }
+    }
+
+    @Test
+    fun `保存负金额时通过公开保存入口拒绝并显示金额错误`() = runTestOnMain {
+        viewModel.resetForm()
+        viewModel.updateForm { copy(amount = "-1.00", category = "餐饮") }
+
+        viewModel.saveBill()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.formState.value.amountError != null)
+        coVerify(exactly = 0) { billRepository.createBillWithWalletAdjustment(any()) }
+    }
+
+    @Test
+    fun `搜索结果在搜索完成后仍通过公开状态显示`() = runTestOnMain {
+        val result = Bill(
+            amount = 1200L,
+            type = BillType.EXPENSE,
+            category = "餐饮",
+            date = 1_733_097_600_000L,
+            yearMonth = "2024-12",
+            merchant = "另一日商户"
+        )
+        coEvery { billRepository.search("另一日商户") } returns listOf(result)
+
+        val matchingState = async {
+            viewModel.state.first { state ->
+                state.searchQuery == "另一日商户" && !state.isSearching && state.filteredBills == listOf(result)
+            }
+        }
+        runCurrent()
+        viewModel.setMonth("2024-12")
+        viewModel.setSelectedDay(1)
+        viewModel.onSearchQueryChanged("另一日商户")
+        runCurrent()
+        advanceTimeBy(300)
+        runCurrent()
+
+        val state = withTimeout(5_000) { matchingState.await() }
+        assertEquals(listOf(result), state.filteredBills)
+    }
+
+    @Test
+    fun `账户筛选通过SavedStateHandle保存并恢复`() = runTestOnMain {
+        val savedStateHandle = SavedStateHandle()
+        viewModel.viewModelScope.cancel()
+        viewModel = createViewModel(savedStateHandle)
+
+        val matchingState = async(Dispatchers.Default) {
+            withTimeout(5_000) { viewModel.state.first { it.currentFilter.walletId == 42L } }
+        }
+        runCurrent()
+        viewModel.applyFilter(BillFilter(walletId = 42L))
+        runCurrent()
+
+        assertEquals(42L, matchingState.await().currentFilter.walletId)
+        assertEquals(42L, savedStateHandle.get<Long>("bill_filter_wallet_id"))
+
+        viewModel.viewModelScope.cancel()
+        viewModel = createViewModel(savedStateHandle)
+        val restoredState = async(Dispatchers.Default) {
+            withTimeout(5_000) { viewModel.state.first { it.currentFilter.walletId == 42L } }
+        }
+        runCurrent()
+
+        assertEquals(42L, restoredState.await().currentFilter.walletId)
+    }
+
+    @Test
+    fun `账户筛选作用于搜索结果且排除其他账户和转账`() = runTestOnMain {
+        val selectedExpense = Bill(
+            amount = 1200L,
+            type = BillType.EXPENSE,
+            category = "餐饮",
+            date = 1_733_097_600_000L,
+            yearMonth = "2024-12",
+            walletId = 42L
+        )
+        val selectedIncome = selectedExpense.copy(id = 2L, type = BillType.INCOME)
+        val otherAccount = selectedExpense.copy(id = 3L, walletId = 7L)
+        val transferFromSelectedAccount = selectedExpense.copy(
+            id = 4L,
+            type = BillType.TRANSFER,
+            toWalletId = 7L
+        )
+        val otherCategory = selectedExpense.copy(id = 5L, category = "交通")
+        val outsideAmountRange = selectedExpense.copy(id = 6L, amount = 1500L)
+        val otherPaymentMethod = selectedExpense.copy(id = 7L, paymentMethod = PaymentMethod.CASH)
+        coEvery { billRepository.search("账户筛选") } returns listOf(
+            selectedExpense, selectedIncome, otherAccount, transferFromSelectedAccount,
+            otherCategory, outsideAmountRange, otherPaymentMethod
+        )
+        val matchingState = async {
+            viewModel.state.first {
+                it.searchQuery == "账户筛选" && !it.isSearching && it.filteredBills.size == 1
+            }
+        }
+        runCurrent()
+
+        viewModel.applyFilter(
+            BillFilter(
+                type = BillType.EXPENSE,
+                category = "餐饮",
+                paymentMethod = PaymentMethod.OTHER,
+                amountMin = 1000L,
+                amountMax = 1300L,
+                walletId = 42L
+            )
+        )
+        viewModel.onSearchQueryChanged("账户筛选")
+        runCurrent()
+        advanceTimeBy(300)
+        runCurrent()
+
+        assertEquals(
+            listOf(selectedExpense),
+            withTimeout(5_000) { matchingState.await() }.filteredBills
+        )
+    }
+
 }

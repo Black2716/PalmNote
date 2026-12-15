@@ -121,7 +121,7 @@ interface FitnessSessionDao {
             "SUM(CASE WHEN done = 1 THEN 1 ELSE 0 END) AS doneSets, " +
             "COUNT(*) AS totalSets, " +
             "COALESCE(SUM(CASE WHEN done = 1 AND durationSec = 0 THEN weightKg * reps ELSE 0 END), 0) AS volume, " +
-            "COUNT(DISTINCT exerciseId) AS exerciseCount " +
+            "COUNT(DISTINCT CASE WHEN done = 1 THEN exerciseId END) AS exerciseCount " +
             "FROM fitness_sets GROUP BY sessionId"
     )
     fun observeAggregates(): Flow<List<FitnessSessionAgg>>
@@ -131,7 +131,7 @@ interface FitnessSessionDao {
             "SUM(CASE WHEN done = 1 THEN 1 ELSE 0 END) AS doneSets, " +
             "COUNT(*) AS totalSets, " +
             "COALESCE(SUM(CASE WHEN done = 1 AND durationSec = 0 THEN weightKg * reps ELSE 0 END), 0) AS volume, " +
-            "COUNT(DISTINCT exerciseId) AS exerciseCount " +
+            "COUNT(DISTINCT CASE WHEN done = 1 THEN exerciseId END) AS exerciseCount " +
             "FROM fitness_sets WHERE sessionId = :sessionId GROUP BY sessionId"
     )
     fun observeAggregateFor(sessionId: Long): Flow<FitnessSessionAgg?>
@@ -207,7 +207,7 @@ interface FitnessSessionDao {
             "SUM(CASE WHEN done = 1 THEN 1 ELSE 0 END) AS doneSets, " +
             "COUNT(*) AS totalSets, " +
             "COALESCE(SUM(CASE WHEN done = 1 AND durationSec = 0 THEN weightKg * reps ELSE 0 END), 0) AS volume, " +
-            "COUNT(DISTINCT exerciseId) AS exerciseCount " +
+            "COUNT(DISTINCT CASE WHEN done = 1 THEN exerciseId END) AS exerciseCount " +
             "FROM fitness_sets WHERE sessionId = :sessionId GROUP BY sessionId"
     )
     suspend fun aggregate(sessionId: Long): FitnessSessionAgg?

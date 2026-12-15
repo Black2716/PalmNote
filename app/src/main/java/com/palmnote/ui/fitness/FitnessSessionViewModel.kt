@@ -18,9 +18,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -59,8 +61,26 @@ data class RestUiState(
 )
 
 /** 历史训练不应继承 ViewModel 中仍在倒数的活动训练休息条。 */
-internal fun restForSession(isActive: Boolean, rest: RestUiState): RestUiState =
-    if (isActive) rest else RestUiState()
+internal fun restForSession(
+    sessionId: Long,
+    restSessionId: Long,
+    isActive: Boolean,
+    rest: RestUiState
+): RestUiState = if (isActive && sessionId == restSessionId) rest else RestUiState()
+
+/** Prevent commands from targeting a stale session while a requested session is loading. */
+internal fun canEditSession(requestedId: Long, displayedId: Long?, isActive: Boolean): Boolean =
+    isActive && displayedId != null && (requestedId <= 0L || requestedId == displayedId)
+
+/** A callback is valid only for the session that produced its row/block and request. */
+internal fun belongsToRequestedSession(
+    requestId: Long,
+    objectSessionId: Long,
+    currentSessionId: Long?,
+    displayedRequestId: Long,
+    isActive: Boolean
+): Boolean = requestId > 0L && requestId == objectSessionId && requestId == currentSessionId &&
+    (displayedRequestId <= 0L || displayedRequestId == requestId) && isActive
 
 /**
  * 计时动作不能只靠当前 durationSec 判型：用户清空时长后仍应保留时长列。
@@ -80,7 +100,10 @@ data class SessionUiState(
     val volumeKg: Float = 0f,
     val isActive: Boolean = false,
     val rest: RestUiState = RestUiState(),
-    val ready: Boolean = false
+    val ready: Boolean = false,
+    val loadError: Boolean = false,
+    /** Request identity keeps loading/error UI scoped while a shared ViewModel switches sessions. */
+    val requestedSessionId: Long? = null
 )
 
 /**
@@ -121,6 +144,9 @@ class FitnessSessionViewModel @Inject constructor(
     /** 用户指定的会话 id；-1 = 跟随当前进行中的训练。 */
     private val requestedId = MutableStateFlow(-1L)
 
+    /** Incrementing this re-creates every repository subscription after a load failure. */
+    private val loadRetryGeneration = MutableStateFlow(0)
+
     /** 一秒心跳的时间戳；训练结束后不再更新。 */
     private val tick = MutableStateFlow(0L)
 
@@ -132,6 +158,8 @@ class FitnessSessionViewModel @Inject constructor(
      * 回来时倒计时必须还在走（原版靠 wx.setKeepScreenOn + 时间戳做同一件事）。
      */
     private val restEndAt = MutableStateFlow(0L)
+    /** Prevent a countdown from one workout leaking into a subsequently started session. */
+    private val restSessionId = MutableStateFlow(-1L)
 
     /** 本次倒计时对应的动作名；只为了在条上写清"在等什么"。 */
     private val restExerciseName = MutableStateFlow("")
@@ -139,19 +167,31 @@ class FitnessSessionViewModel @Inject constructor(
     /** 是否正在换动作（大休）；仅影响文案，不做逻辑分支。 */
     private val restIsTransition = MutableStateFlow(false)
 
-    private val effectiveId: Flow<Long> = combine(
-        requestedId,
-        repository.observeActiveSession().map { it?.id ?: -1L }
-    ) { requested, active -> if (requested > 0) requested else active }
-
-    val state: StateFlow<SessionUiState> = effectiveId
-        .flatMapLatest { id ->
-            kotlinx.coroutines.flow.combine(
-                repository.observeDetail(id),
-                repository.observeLastPerformances(id)
-            ) { detail, last -> detail to last }
+    val state: StateFlow<SessionUiState> = combine(requestedId, loadRetryGeneration) { requested, _ ->
+        requested
+    }
+        .flatMapLatest { requestId ->
+            val sessionIds = if (requestId > 0L) {
+                flowOf(requestId)
+            } else {
+                repository.observeActiveSession().map { it?.id ?: -1L }
+            }
+            sessionIds
+                .flatMapLatest { id ->
+                    combine(
+                        repository.observeDetail(id),
+                        repository.observeLastPerformances(id)
+                    ) { detail, last -> detail to last }
+                        .flatMapLatest { (detail, last) -> renderFlow(detail, last) }
+                        .map { it.copy(requestedSessionId = requestId) }
+                        .onStart { emit(SessionUiState(requestedSessionId = requestId)) }
+                }
+                // Catch inside the retry-generation branch: the error state can be replaced by
+                // retryLoad(), which rebuilds active-session, detail, and history subscriptions.
+                .catch {
+                    emit(SessionUiState(loadError = true, requestedSessionId = requestId))
+                }
         }
-        .flatMapLatest { (detail, last) -> renderFlow(detail, last) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SessionUiState())
 
     init {
@@ -171,6 +211,11 @@ class FitnessSessionViewModel @Inject constructor(
         requestedId.value = id
     }
 
+    /** Retry the whole load transaction so failed upstream Flows are subscribed again. */
+    fun retryLoad() {
+        loadRetryGeneration.value += 1
+    }
+
     /**
      * 勾选 / 取消勾选一组。
      *
@@ -178,9 +223,11 @@ class FitnessSessionViewModel @Inject constructor(
      * 不是练完一组。同一动作还有下一组未完成时按「组间小休」，
      * 已经是最后一组则按「换动作大休」（原版 restSec / transRestSec 的同一区分）。
      */
-    fun toggleSet(set: FitnessSet) {
+    fun toggleSet(set: FitnessSet, requestId: Long = state.value.session?.id ?: -1L) {
+        if (!isCurrentSet(requestId, set)) return
         val becomingDone = !set.done
         viewModelScope.launch {
+            if (!isCurrentSet(requestId, set)) return@launch
             repository.updateSet(
                 setId = set.id,
                 weightKg = set.weightKg,
@@ -204,6 +251,7 @@ class FitnessSessionViewModel @Inject constructor(
         //
         // 当前这一组本身在这个时刻仍是未完成（写库是异步的、还没反映到 state），
         // 所以排除它自己，而不是依赖它的 done 字段。
+        if (!isCurrentSet(requestId, set)) return
         val hasRemainingInBlock = block?.let { b ->
             FitnessRest.hasOtherUnfinished(
                 setIndexes = b.sets.map { it.setIndex },
@@ -222,9 +270,10 @@ class FitnessSessionViewModel @Inject constructor(
      * 它不参与本次训练的统计，只影响**下次**开练时的起始重量
      * （见 FitnessRepositoryImpl.startSession 里的 rpeWeightFactor）。
      */
-    fun setRpe(set: FitnessSet, rpe: String) {
+    fun setRpe(set: FitnessSet, rpe: String, requestId: Long = state.value.session?.id ?: -1L) {
+        if (!isCurrentSet(requestId, set)) return
         viewModelScope.launch {
-            repository.updateSetRpe(set.id, rpe)
+            if (isCurrentSet(requestId, set)) repository.updateSetRpe(set.id, rpe)
         }
     }
 
@@ -233,11 +282,12 @@ class FitnessSessionViewModel @Inject constructor(
      *
      * 只对进行中的训练有意义：已结束的训练是历史快照，能改数值但不该增减组。
      */
-    fun addSet(block: ExerciseBlock) {
+    fun addSet(block: ExerciseBlock, requestId: Long = state.value.session?.id ?: -1L) {
         val current = state.value.session ?: return
-        if (current.finishedAt != null) return
+        if (!isCurrentBlock(requestId, block) || current.finishedAt != null) return
         val template = block.sets.firstOrNull() ?: return
         viewModelScope.launch {
+            if (!isCurrentBlock(requestId, block)) return@launch
             repository.insertSet(
                 FitnessSet(
                     sessionId = current.id,
@@ -257,8 +307,9 @@ class FitnessSessionViewModel @Inject constructor(
      *
      * 「至少留一组」的守卫在 Repository 里（它要读真实行数），这里只负责发起。
      */
-    fun deleteSet(set: FitnessSet) {
-        viewModelScope.launch { repository.deleteSet(set) }
+    fun deleteSet(set: FitnessSet, requestId: Long = state.value.session?.id ?: -1L) {
+        if (!isCurrentSet(requestId, set)) return
+        viewModelScope.launch { if (isCurrentSet(requestId, set)) repository.deleteSet(set) }
     }
 
     /**
@@ -270,33 +321,58 @@ class FitnessSessionViewModel @Inject constructor(
      * `moveOrderIndex` 会匹配到 0 行、静默什么都不做 —— 表现为「点上移没反应」。
      * 相邻项的 orderIndex 才是真实存在的那一个。
      */
-    fun moveExercise(block: ExerciseBlock, up: Boolean) {
+    fun moveExercise(
+        block: ExerciseBlock,
+        up: Boolean,
+        requestId: Long = state.value.session?.id ?: -1L
+    ) {
+        if (!isCurrentBlock(requestId, block)) return
         val current = state.value.session ?: return
         val blocks = state.value.blocks
         val index = blocks.indexOfFirst { it.orderIndex == block.orderIndex }
         if (index < 0) return
         val neighbor = blocks.getOrNull(if (up) index - 1 else index + 1) ?: return
         viewModelScope.launch {
-            repository.moveExercise(current.id, block.orderIndex, neighbor.orderIndex)
+            if (isCurrentBlock(requestId, block)) {
+                repository.moveExercise(current.id, block.orderIndex, neighbor.orderIndex)
+            }
         }
     }
 
     /** 移除动作（原版 pages/session/index.js:449-459 removeExercise；确认在 UI 层）。 */
-    fun removeExercise(block: ExerciseBlock) {
-        val current = state.value.session ?: return
-        viewModelScope.launch { repository.removeExercise(current.id, block.orderIndex) }
-    }
-
-    /** 改组间休息（原版 pages/session/index.js:247-254 pickSmallRest）。 */
-    fun setExerciseRest(block: ExerciseBlock, restSec: Int) {
+    fun removeExercise(block: ExerciseBlock, requestId: Long = state.value.session?.id ?: -1L) {
+        if (!isCurrentBlock(requestId, block)) return
         val current = state.value.session ?: return
         viewModelScope.launch {
-            repository.updateExerciseRest(current.id, block.orderIndex, restSec)
+            if (isCurrentBlock(requestId, block)) repository.removeExercise(current.id, block.orderIndex)
         }
     }
 
-    fun updateSetValues(set: FitnessSet, weightKg: Float, reps: Int, durationSec: Int) {
+    /** 改组间休息（原版 pages/session/index.js:247-254 pickSmallRest）。 */
+    fun setExerciseRest(
+        block: ExerciseBlock,
+        restSec: Int,
+        requestId: Long = state.value.session?.id ?: -1L
+    ) {
+        if (!isCurrentBlock(requestId, block)) return
+        val current = state.value.session ?: return
         viewModelScope.launch {
+            if (isCurrentBlock(requestId, block)) {
+                repository.updateExerciseRest(current.id, block.orderIndex, restSec)
+            }
+        }
+    }
+
+    fun updateSetValues(
+        set: FitnessSet,
+        weightKg: Float,
+        reps: Int,
+        durationSec: Int,
+        requestId: Long = state.value.session?.id ?: -1L
+    ) {
+        if (!isCurrentSet(requestId, set)) return
+        viewModelScope.launch {
+            if (!isCurrentSet(requestId, set)) return@launch
             repository.updateSet(
                 setId = set.id,
                 weightKg = weightKg,
@@ -307,11 +383,22 @@ class FitnessSessionViewModel @Inject constructor(
         }
     }
 
-    fun finish(onDone: () -> Unit) {
+    fun finish(requestId: Long, onDone: () -> Unit) {
         val current = state.value.session ?: return
-        if (!state.value.isActive || !finishing.compareAndSet(expect = false, update = true)) return
+        if (!belongsToRequestedSession(
+                requestId, current.id, state.value.session?.id, requestedId.value, state.value.isActive
+            ) ||
+            !finishing.compareAndSet(expect = false, update = true)
+        ) return
         finishFailed.value = false
         viewModelScope.launch {
+            if (!belongsToRequestedSession(
+                    requestId, current.id, state.value.session?.id, requestedId.value, state.value.isActive
+                )
+            ) {
+                finishing.value = false
+                return@launch
+            }
             try {
                 repository.finishSession(current.id)
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
@@ -323,14 +410,26 @@ class FitnessSessionViewModel @Inject constructor(
                 return@launch
             }
             // 成功后保持 finishing=true，避免页面状态刷新/导航延迟期间再次提交或回调。
-            onDone()
+            if (belongsToRequestedSession(
+                    requestId, current.id, state.value.session?.id, requestedId.value, state.value.isActive
+                )
+            ) onDone()
         }
     }
 
     fun addExerciseById(exerciseId: String) {
+        if (!canEditSession(requestedId.value, state.value.session?.id, state.value.isActive)) return
         val meta = FitnessExercises.find(exerciseId) ?: return
         val current = state.value.session ?: return
         viewModelScope.launch {
+            if (!belongsToRequestedSession(
+                    requestId = current.id,
+                    objectSessionId = current.id,
+                    currentSessionId = state.value.session?.id,
+                    displayedRequestId = requestedId.value,
+                    isActive = state.value.isActive
+                )
+            ) return@launch
             repository.appendExercise(
                 sessionId = current.id,
                 item = FitnessPlanItem(
@@ -346,6 +445,34 @@ class FitnessSessionViewModel @Inject constructor(
         }
     }
 
+    private fun isCurrentSet(requestId: Long, set: FitnessSet): Boolean {
+        val current = state.value
+        return belongsToRequestedSession(
+            requestId = requestId,
+            objectSessionId = set.sessionId,
+            currentSessionId = current.session?.id,
+            displayedRequestId = requestedId.value,
+            isActive = current.isActive
+        ) && current.blocks.any { block ->
+            block.sets.any { it.id == set.id && it.sessionId == set.sessionId }
+        }
+    }
+
+    private fun isCurrentBlock(requestId: Long, block: ExerciseBlock): Boolean {
+        val current = state.value
+        val blockSessionId = block.sets.firstOrNull()?.sessionId ?: return false
+        return belongsToRequestedSession(
+            requestId = requestId,
+            objectSessionId = blockSessionId,
+            currentSessionId = current.session?.id,
+            displayedRequestId = requestedId.value,
+            isActive = current.isActive
+        ) && current.blocks.any { currentBlock ->
+            currentBlock.orderIndex == block.orderIndex &&
+                currentBlock.sets.map { it.id }.toSet() == block.sets.map { it.id }.toSet()
+        }
+    }
+
     private fun renderFlow(
         detail: FitnessSessionDetail?,
         last: Map<String, com.palmnote.domain.repository.FitnessLastPerformanceView>
@@ -357,12 +484,15 @@ class FitnessSessionViewModel @Inject constructor(
         return kotlinx.coroutines.flow.combine(
             source,
             restEndAt,
+            restSessionId,
             restExerciseName,
             restIsTransition
-        ) { now, endAt, name, transition ->
+        ) { now, endAt, ownerSessionId, name, transition ->
             render(detail, last, now).let { sessionState ->
                 sessionState.copy(
                     rest = restForSession(
+                        sessionId = sessionState.session?.id ?: -1L,
+                        restSessionId = ownerSessionId,
                         isActive = sessionState.isActive,
                         rest = buildRest(endAt, name, transition, now)
                     )
@@ -450,6 +580,7 @@ class FitnessSessionViewModel @Inject constructor(
      */
     private fun startRest(seconds: Int, exerciseName: String, isTransition: Boolean) {
         if (seconds <= 0) return
+        restSessionId.value = state.value.session?.id ?: -1L
         restExerciseName.value = exerciseName
         restIsTransition.value = isTransition
         restEndAt.value = System.currentTimeMillis() + seconds * 1000L
@@ -457,11 +588,17 @@ class FitnessSessionViewModel @Inject constructor(
 
     /** 跳过休息：立刻结束倒计时。 */
     fun skipRest() {
+        if (!canEditSession(requestedId.value, state.value.session?.id, state.value.isActive) ||
+            restSessionId.value != state.value.session?.id
+        ) return
         restEndAt.value = 0L
     }
 
     /** 加/减休息时长；剩余不足 step 时减到 0 即结束倒计时。 */
     fun adjustRest(deltaSec: Int) {
+        if (!canEditSession(requestedId.value, state.value.session?.id, state.value.isActive) ||
+            restSessionId.value != state.value.session?.id
+        ) return
         val current = restEndAt.value
         if (current <= 0L) return
         val reference = System.currentTimeMillis()

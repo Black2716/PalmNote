@@ -91,6 +91,7 @@ fun LifeNavHost(
             val calendarDayMap by calendarVm.calendarDayMap.collectAsStateWithLifecycle()
             val allTemplatesClosed by calendarVm.allTemplatesClosed.collectAsStateWithLifecycle()
             val boardLoading by calendarVm.boardLoading.collectAsStateWithLifecycle()
+            val boardError by calendarVm.boardError.collectAsStateWithLifecycle()
             val searchSnippets by calendarVm.searchSnippets.collectAsStateWithLifecycle()
             val visibleTemplates by calendarVm.visibleTemplates.collectAsStateWithLifecycle()
             val scheduledItems by calendarVm.scheduledItems.collectAsStateWithLifecycle()
@@ -122,6 +123,8 @@ fun LifeNavHost(
                 onDisableDemoMode = calendarVm::disableDemoMode,
                 allTemplatesClosed = allTemplatesClosed,
                 boardLoading = boardLoading,
+                boardError = boardError,
+                onRetryBoard = calendarVm::retryBoard,
                 searchSnippets = searchSnippets,
                 boardRows = boardRows,
                 calendarDayMap = calendarDayMap,

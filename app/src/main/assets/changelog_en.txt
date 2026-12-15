@@ -1,3 +1,21 @@
+1.5.2 (2026-12-14)
+-------------------
+
+About
+- PalmNote 1.5.2 improves Bills, Life, Fitness, backup, onboarding, and settings; bill details are ordered by transaction date, with account filtering for income and expenses (transfers excluded)
+
+Added
+- Added account selection to advanced bill filters; matching income and expense entries are included, while transfers are excluded
+
+Changed
+- Order bill details by transaction date instead of creation or update time
+- Stop automatically importing fitness plans into Life; move confidently identified legacy imports to the recycle bin, while leaving edited or ambiguous entries pending rather than risking accidental deletion
+- Improve readability, accessibility semantics, localized dates, and loading/error feedback across multiple modules
+
+Fixed
+- Improve backup restore progress, Life data-load error presentation, and edge cases in Fitness training, plan editing, statistics, weight entry, and CSV export
+- Fix bill amount validation and bill-import review/cancellation behavior
+
 1.5.1 (2026-12-07)
 -------------------
 

@@ -173,6 +173,7 @@ internal fun NetWorthCard(
     onToggleAmounts: () -> Unit = {}
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val darkTheme = LocalIsDarkTheme.current
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -291,21 +292,29 @@ internal fun NetWorthCard(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column {
-                        Text(stringResource(R.string.dashboard_monthly_expense), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.7f))
+                        Text(
+                            stringResource(R.string.dashboard_monthly_expense),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.7f)
+                        )
                         MoneyValue(
                             text = CurrencyUtils.formatCurrency(context, state.monthlyExpense.toMoney()),
                             hidden = amountsHidden,
-                            maskWidth = 60.dp
+                            maskWidth = 60.dp,
+                            valueColor = MaterialTheme.colorScheme.onPrimary
                         )
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text(stringResource(R.string.dashboard_monthly_income), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.7f))
+                        Text(
+                            stringResource(R.string.dashboard_monthly_income),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.7f)
+                        )
                         MoneyValue(
                             text = CurrencyUtils.formatCurrency(context, state.monthlyIncome.toMoney()),
                             hidden = amountsHidden,
                             maskWidth = 54.dp,
-                            // 收入用浅薄荷绿跟支出（白）分开：IncomeGreen 压在这张青卡上只有 1.02:1
-                            valueColor = IncomeGreenLight
+                            valueColor = netWorthIncomeColor(cardColor, darkTheme)
                         )
                     }
                 }
@@ -333,9 +342,8 @@ internal fun NetWorthCard(
                         Icon(
                             if (netIncome >= 0) Icons.AutoMirrored.Filled.TrendingUp else Icons.AutoMirrored.Filled.TrendingDown,
                             contentDescription = null,
-                            // 涨用彩底版浅绿（IncomeGreen 压在青卡上只有 1.02:1）；
-                            // 跌保留原深红，用户明确不要那版浅粉
-                            tint = if (netIncome >= 0) IncomeGreenLight else StatusLost,
+                            // 涨用浅薄荷绿；跌保留原深红，用户明确不要那版浅粉
+                            tint = if (netIncome >= 0) netWorthIncomeColor(cardColor, darkTheme) else StatusLost,
                             modifier = Modifier.size(16.dp)
                         )
                     }

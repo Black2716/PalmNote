@@ -129,7 +129,12 @@ fun GeneralSettingsScreen(
 
     val themes = mapOf("SYSTEM" to stringResource(R.string.settings_follow_system), "LIGHT" to stringResource(R.string.settings_theme_light), "DARK" to stringResource(R.string.settings_theme_dark))
     val languageLabels = mapOf("SYSTEM" to stringResource(R.string.settings_follow_system), "zh" to stringResource(R.string.settings_language_chinese), "en" to stringResource(R.string.settings_language_english))
-    val startPages = mapOf("dashboard" to stringResource(R.string.settings_home), "bill" to stringResource(R.string.bill_title), "life" to stringResource(R.string.life_title))
+    val startPages = mapOf(
+        "dashboard" to stringResource(R.string.settings_home),
+        "bill" to stringResource(R.string.bill_title),
+        "life" to stringResource(R.string.life_title),
+        "fitness" to stringResource(R.string.fitness_title)
+    )
     val billTypes = mapOf(BillType.EXPENSE.value to stringResource(R.string.settings_bill_expense), BillType.INCOME.value to stringResource(R.string.settings_bill_income))
     val receiptStyleLabels = mapOf(
         PreferencesManager.RECEIPT_STYLE_DETAIL to stringResource(R.string.settings_receipt_style_detail),
@@ -633,8 +638,13 @@ fun GeneralSettingsScreen(
     }
 
     if (showStartPagePicker) {
-        val startPageColors = mapOf("dashboard" to ModuleHome, "bill" to ModuleBill, "life" to ModuleLife)
-        val startPageOptions = listOf(Triple("dashboard", stringResource(R.string.settings_home), Icons.Outlined.Home), Triple("bill", stringResource(R.string.bill_title), Icons.Outlined.AccountBalanceWallet), Triple("life", stringResource(R.string.life_title), Icons.Outlined.FavoriteBorder))
+        val startPageColors = mapOf("dashboard" to ModuleHome, "bill" to ModuleBill, "life" to ModuleLife, "fitness" to ModuleFitness)
+        val startPageOptions = listOf(
+            Triple("dashboard", stringResource(R.string.settings_home), Icons.Outlined.Home),
+            Triple("bill", stringResource(R.string.bill_title), Icons.Outlined.AccountBalanceWallet),
+            Triple("life", stringResource(R.string.life_title), Icons.Outlined.FavoriteBorder),
+            Triple("fitness", stringResource(R.string.fitness_title), Icons.Outlined.FitnessCenter)
+        )
         ChoiceDialog(
             title = stringResource(R.string.settings_select_start_page),
             options = startPageOptions,

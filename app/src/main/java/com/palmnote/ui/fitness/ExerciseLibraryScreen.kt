@@ -22,6 +22,8 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -42,9 +44,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
@@ -91,7 +97,13 @@ fun ExerciseLibraryScreen(
     var selection by remember { mutableStateOf(RailSelection()) }
 
     val visible = remember(query, selection, ui.favorites) {
-        filterExercises(FitnessExercises.search(query), selection, ui.favorites)
+        filterExerciseLibraryResults(
+            source = FitnessExercises.search(query),
+            selectedPart = selection.part.takeIf { selection.kind == LibraryCategory.Part },
+            favoritesOnly = selection.kind == LibraryCategory.Favorites,
+            favorites = ui.favorites,
+            searching = query.isNotBlank()
+        )
     }
     // 搜索态：左栏收起 + 3 列。两个变化必须同进同退，否则 3 列配左栏会挤成细条。
     val searching = query.isNotBlank()
@@ -112,30 +124,88 @@ fun ExerciseLibraryScreen(
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            ModuleSearchBar(
-                query = query,
-                onQueryChange = { query = it },
-                onClear = { query = "" },
-                placeholder = stringResource(R.string.fitness_search_hint),
-                modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs)
-            )
-            Row(Modifier.fillMaxSize()) {
-                if (!searching) {
-                    CategoryRail(selected = selection, onSelect = { selection = it })
-                }
-                ExerciseGrid(
+        ExerciseLibraryContent(
+            state = ExerciseLibraryContentState(
+                padding = padding,
+                search = ExerciseLibrarySearchState(
+                    query = query,
+                    onQueryChange = { query = it },
+                    onClearQuery = { query = "" }
+                ),
+                grid = ExerciseLibraryGridState(
+                    searching = searching,
+                    selection = selection,
+                    onSelect = { selection = it },
                     exercises = visible,
-                    columns = if (searching) 3 else 2,
-                    groupByEquipment = !searching,
-                    favorites = ui.favorites,
+                    favorites = ui.favorites
+                ),
+                actions = ExerciseLibraryActions(
                     posterOf = viewModel::posterUrl,
                     onToggleFavorite = viewModel::toggleFavorite,
-                    emptyText = selection.emptyText(),
-                    onOpen = { id -> if (onPick != null) onPick(id) else onOpenDetail(id) },
-                    modifier = Modifier.weight(1f)
+                    onOpen = { id -> if (onPick != null) onPick(id) else onOpenDetail(id) }
                 )
+            )
+        )
+    }
+}
+
+private data class ExerciseLibraryContentState(
+    val padding: PaddingValues,
+    val search: ExerciseLibrarySearchState,
+    val grid: ExerciseLibraryGridState,
+    val actions: ExerciseLibraryActions
+)
+
+private data class ExerciseLibrarySearchState(
+    val query: String,
+    val onQueryChange: (String) -> Unit,
+    val onClearQuery: () -> Unit
+)
+
+private data class ExerciseLibraryGridState(
+    val searching: Boolean,
+    val selection: RailSelection,
+    val onSelect: (RailSelection) -> Unit,
+    val exercises: List<FitnessExercise>,
+    val favorites: Set<String>
+)
+
+private data class ExerciseLibraryActions(
+    val posterOf: (String) -> String?,
+    val onToggleFavorite: (String) -> Unit,
+    val onOpen: (String) -> Unit
+)
+
+@Composable
+private fun ExerciseLibraryContent(state: ExerciseLibraryContentState) {
+    Column(Modifier.fillMaxSize().padding(state.padding)) {
+        ModuleSearchBar(
+            query = state.search.query,
+            onQueryChange = state.search.onQueryChange,
+            onClear = state.search.onClearQuery,
+            placeholder = stringResource(R.string.fitness_search_hint),
+            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs)
+        )
+        Row(Modifier.fillMaxSize()) {
+            if (!state.grid.searching) {
+                CategoryRail(selected = state.grid.selection, onSelect = state.grid.onSelect)
             }
+            ExerciseGrid(
+                exercises = state.grid.exercises,
+                columns = if (state.grid.searching) 3 else 2,
+                groupByEquipment = !state.grid.searching,
+                favorites = state.grid.favorites,
+                posterOf = state.actions.posterOf,
+                onToggleFavorite = state.actions.onToggleFavorite,
+                // 搜索时分类栏已收起，且搜索忽略原分类；空态也必须与当前搜索一致。
+                emptyText = if (state.grid.searching) {
+                    stringResource(R.string.fitness_search_empty)
+                } else {
+                    state.grid.selection.emptyText()
+                },
+                onOpen = state.actions.onOpen,
+                modifier = Modifier.weight(1f)
+            )
         }
     }
 }
@@ -145,20 +215,25 @@ fun ExerciseLibraryScreen(
  * 一是为了让外层函数守住 detekt 的 LongMethod 阈值，
  * 二是这段逻辑与 UI 无关，单独放着更好测。
  */
-private fun filterExercises(
+internal fun filterExerciseLibraryResults(
     source: List<FitnessExercise>,
-    selection: RailSelection,
-    favorites: Set<String>
-): List<FitnessExercise> = when (selection.kind) {
-    LibraryCategory.All -> source
-    LibraryCategory.Favorites -> source.filter { it.id in favorites }
-    // 自定义动作：本模块不做用户创建（产品决定），此分类给出明确空态而非假装为空
-    LibraryCategory.Custom -> emptyList()
-    LibraryCategory.Part -> source.filter { it.part == selection.part }
+    selectedPart: FitnessPart?,
+    favoritesOnly: Boolean,
+    favorites: Set<String>,
+    searching: Boolean
+): List<FitnessExercise> {
+    // 搜索框会收起分类栏，用户看不到当前分类；因此搜索必须回到全库，
+    // 否则在「收藏」或某个部位中搜索会静默隐藏其他匹配项。
+    if (searching) return source
+    return when {
+        favoritesOnly -> source.filter { it.id in favorites }
+        selectedPart != null -> source.filter { it.part == selectedPart }
+        else -> source
+    }
 }
 
-/** 左侧分类的种类。前两项是原版的 fav / custom。 */
-private enum class LibraryCategory { All, Favorites, Custom, Part }
+/** 左侧分类种类：全部、收藏，以及按训练部位筛选。 */
+private enum class LibraryCategory { All, Favorites, Part }
 
 /** 左侧栏当前选中项：分类 + （Part 时）具体部位。 */
 private data class RailSelection(
@@ -168,7 +243,6 @@ private data class RailSelection(
     @Composable
     fun emptyText(): String = when (kind) {
         LibraryCategory.Favorites -> stringResource(R.string.fitness_library_empty_fav)
-        LibraryCategory.Custom -> stringResource(R.string.fitness_library_empty_custom)
         else -> stringResource(R.string.fitness_library_empty)
     }
 }
@@ -197,13 +271,6 @@ private fun CategoryRail(selected: RailSelection, onSelect: (RailSelection) -> U
                 onClick = { onSelect(RailSelection(LibraryCategory.Favorites)) }
             )
         }
-        item {
-            RailItem(
-                label = stringResource(R.string.fitness_library_custom),
-                active = selected.kind == LibraryCategory.Custom,
-                onClick = { onSelect(RailSelection(LibraryCategory.Custom)) }
-            )
-        }
         items(PART_ORDER) { part ->
             RailItem(
                 label = partLabelOf(part),
@@ -215,7 +282,7 @@ private fun CategoryRail(selected: RailSelection, onSelect: (RailSelection) -> U
 }
 
 @Composable
-private fun RailItem(label: String, active: Boolean, onClick: () -> Unit) {
+internal fun RailItem(label: String, active: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -224,7 +291,11 @@ private fun RailItem(label: String, active: Boolean, onClick: () -> Unit) {
                 if (active) ModuleFitness.copy(alpha = 0.12f)
                 else MaterialTheme.colorScheme.background
             )
-            .clickable(onClick = onClick)
+            .selectable(
+                selected = active,
+                role = Role.Tab,
+                onClick = onClick
+            )
             .padding(vertical = Spacing.xs, horizontal = Spacing.xxs),
         contentAlignment = Alignment.Center
     ) {
@@ -238,6 +309,7 @@ private fun RailItem(label: String, active: Boolean, onClick: () -> Unit) {
         )
     }
 }
+
 @Composable
 private fun ExerciseGrid(
     exercises: List<FitnessExercise>,
@@ -324,16 +396,17 @@ private fun ExerciseTile(
                 .background(MaterialTheme.colorScheme.surfaceVariant)
         ) {
             val poster = posterOf(exercise.id)
-            if (poster != null) {
+            var posterFailed by remember(poster) { mutableStateOf(false) }
+            if (poster != null && !posterFailed) {
                 AsyncImage(
                     model = poster,
                     contentDescription = exercise.name,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize(),
+                    onError = { posterFailed = true }
                 )
             } else {
-                // 原版封面缺失时回落到部位剪影。我们没有剪影素材，用部位名居中代替
-                // —— 比一块纯灰更有信息量，且不需要新增资源。
+                // 原版封面缺失或加载失败时回落到部位名，比空白占位更有信息量。
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
                         partLabelOf(exercise.part),
@@ -342,17 +415,10 @@ private fun ExerciseTile(
                     )
                 }
             }
-            Icon(
-                imageVector = if (favorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                contentDescription = stringResource(R.string.fitness_favorite_toggle),
-                tint = if (favorite) ModuleFitness else MaterialTheme.colorScheme.outline,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(Spacing.xxs)
-                    .size(FitnessIcon.action)
-                    // 用 clickable 而不是 IconButton：IconButton 有 48dp 最小触摸区，
-                    // 在 90dp 的格子上会把封面右上角整片盖住。
-                    .clickable(onClick = onToggleFavorite)
+            ExerciseFavoriteButton(
+                favorite = favorite,
+                onToggleFavorite = onToggleFavorite,
+                modifier = Modifier.align(Alignment.TopEnd)
             )
         }
         Spacer(Modifier.height(Spacing.xxs))
@@ -363,6 +429,33 @@ private fun ExerciseTile(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+@Composable
+internal fun ExerciseFavoriteButton(
+    favorite: Boolean,
+    onToggleFavorite: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val description = stringResource(R.string.fitness_favorite_toggle)
+    Box(
+        modifier = modifier
+            .size(48.dp)
+            .toggleable(
+                value = favorite,
+                role = Role.Switch,
+                onValueChange = { onToggleFavorite() }
+            )
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = if (favorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+            contentDescription = null,
+            tint = if (favorite) ModuleFitness else MaterialTheme.colorScheme.outline,
+            modifier = Modifier.size(FitnessIcon.action)
         )
     }
 }

@@ -74,7 +74,7 @@ data class StatsDayCell(
 
 /** 年视图的一列 = 一个自然周（周一起）。 */
 data class StatsHeatColumn(
-    /** 列头的月份标记（`1月`…`12月`）；非月初所在的列为空串。 */
+    /** 列头的本地化月份标记；非月初所在的列为空串。 */
     val monthMark: String,
     val days: List<StatsDayCell>
 )
@@ -189,13 +189,14 @@ class FitnessStatsViewModel @Inject constructor(
             for (cell in days) {
                 val day = LocalDate.ofEpochDay(cell.epochDay)
                 if (cell.inRange && day.dayOfMonth == 1 && day.monthValue != lastLabeledMonth) {
-                    mark = day.monthValue.toString() + "月"
+                    mark = day.month.getDisplayName(java.time.format.TextStyle.SHORT, fitnessDisplayLocale())
                     lastLabeledMonth = day.monthValue
                 }
             }
-            // 原版兜底 `if (!monthMark && w === 0) { monthMark = '1月'; ... }`。
-            // 1 月 1 日必定落在首列，所以这条分支实际不可达，保留只为与原文对齐。
-            if (mark.isEmpty() && columns.isEmpty()) mark = "1月"
+            // 年区间必定从 1 月 1 日开始；若首列未碰到月初，用本地化的一月名称兜底。
+            if (mark.isEmpty() && columns.isEmpty()) {
+                mark = java.time.Month.JANUARY.getDisplayName(java.time.format.TextStyle.SHORT, fitnessDisplayLocale())
+            }
             columns += StatsHeatColumn(monthMark = mark, days = days)
             colStart = colStart.plusWeeks(1)
         }
@@ -260,12 +261,7 @@ class FitnessStatsViewModel @Inject constructor(
     private fun labelOf(stats: FitnessStatsRange): String {
         val from = LocalDate.ofEpochDay(stats.fromDay)
         val to = LocalDate.ofEpochDay(stats.toDay)
-        return when (stats.range) {
-            StatsRange.WEEK -> "%d月%d日 – %d月%d日".format(
-                from.monthValue, from.dayOfMonth, to.monthValue, to.dayOfMonth
-            )
-            StatsRange.MONTH -> "%d 年 %d 月".format(from.year, from.monthValue)
-            StatsRange.YEAR -> "%d 年".format(from.year)
-        }
+        val locale = fitnessDisplayLocale()
+        return formatStatsPeriodLabel(stats.range, from, to, locale)
     }
 }

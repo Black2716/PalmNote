@@ -30,8 +30,8 @@ import com.palmnote.domain.repository.FitnessExerciseHistory
 import com.palmnote.ui.theme.ErrorLight
 import com.palmnote.ui.theme.FitnessSize
 import com.palmnote.ui.fitness.components.FitnessSparkline
-import com.palmnote.ui.theme.ModuleFitness
 import com.palmnote.ui.theme.Spacing
+import com.palmnote.ui.theme.fitnessTint
 import com.palmnote.ui.theme.StatusHeld
 import com.palmnote.ui.theme.TypeScale
 import java.time.LocalDate
@@ -101,14 +101,14 @@ private fun HistoryBody(history: FitnessExerciseHistory?) {
     FitnessSparkline(
         values = weights,
         modifier = Modifier.fillMaxWidth().height(FitnessSize.sparklineHistory),
-        color = ModuleFitness
+        color = fitnessTint()
     )
     Spacer(Modifier.height(Spacing.xxs))
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
         Metric(
             label = stringResource(R.string.fitness_history_best),
             value = formatWeight(history?.bestWeightKg ?: 0f),
-            color = ModuleFitness
+            color = fitnessTint()
         )
         Metric(
             label = stringResource(R.string.fitness_history_latest),

@@ -26,9 +26,7 @@ data class MineRowValues(
     /** 体重，null = 还没记过。 */
     val latestWeightKg: Float? = null,
     /** 计划份数（原版 templateCount）。 */
-    val templateCount: Int = 0,
-    /** 身体资料摘要，如「男 · 28 岁」（原版 profileText）。 */
-    val profileText: String = ""
+    val templateCount: Int = 0
 )
 
 /**
@@ -46,33 +44,18 @@ data class MineRowValues(
  */
 @HiltViewModel
 class FitnessMineViewModel @Inject constructor(
-    repository: FitnessRepository,
-    private val preferences: com.palmnote.data.datastore.PreferencesManager
+    repository: FitnessRepository
 ) : ViewModel() {
 
-    /**
-     * 入口行右侧的值。
-     *
-     * 原版 pages/mine/index.js 的 onShow 里三处：
-     *   weightText   = 最新一条体重的 "68.5 kg"，无记录时 "未记录"
-     *   templateCount= getAllTemplates().length
-     *   profileText  = 性别 + 年龄拼的「男 · 28 岁」
-     * 这三样都在「我的」第一屏可见，不用点进去就知道现状。
-     */
+    /** 「我的」列表仅展示体重和计划数量；身体资料在建计划流程中使用。 */
     val rowValues: StateFlow<MineRowValues> = combine(
         repository.observeWeights(),
-        repository.observeTemplates(),
-        preferences.fitnessProfilePrefs
-    ) { weights, templates, profile ->
+        repository.observeTemplates()
+    ) { weights, templates ->
         MineRowValues(
             // observeWeights 按日期倒序返回；没有记录时给 null。
             latestWeightKg = weights.firstOrNull()?.weightKg,
-            templateCount = templates.size,
-            profileText = listOfNotNull(
-                // genderKey 存的是 "male"/"female"；null = 用户没设过。
-                profile.genderKey?.let { if (it == "male") "男" else "女" },
-                profile.age?.let { it.toString() + " 岁" }
-            ).joinToString(" · ")
+            templateCount = templates.size
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MineRowValues())
 

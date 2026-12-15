@@ -228,7 +228,10 @@ fun BackupScreen(
             CompactTopAppBar(
                 title = stringResource(R.string.backup_title),
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
+                    IconButton(
+                        onClick = onNavigateBack,
+                        enabled = !isRestoring
+                    ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 }
@@ -511,6 +514,13 @@ fun BackupScreen(
         }
     }
 
+    if (isRestoring) {
+        BlockingProgressDialog(
+            message = stringResource(R.string.backup_restoring),
+            detail = stringResource(R.string.backup_restoring_block_hint)
+        )
+    }
+
     if (showLocationDialog) {
         val firstRun = !backupLocation.chosen
         AppDialog(
@@ -637,7 +647,15 @@ fun BackupScreen(
 
     // Restore password dialog
     restoreSource?.let { source ->
-        var restorePassword by remember(source) { mutableStateOf(viewModel.loadBackupPassword().orEmpty()) }
+        var restorePassword by remember(source) {
+            mutableStateOf(
+                if (source is RestoreSource.FromLocal) {
+                    viewModel.loadBackupPassword().orEmpty()
+                } else {
+                    ""
+                }
+            )
+        }
         var restorePasswordVisible by remember { mutableStateOf(false) }
         // 备份是否加密（读文件头 MAGIC）：明文备份无需密码，隐藏密码框避免误解
         var encrypted by remember(source) { mutableStateOf<Boolean?>(null) }

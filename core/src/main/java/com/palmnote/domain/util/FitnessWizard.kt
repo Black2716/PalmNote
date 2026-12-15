@@ -13,10 +13,9 @@ import kotlin.math.roundToInt
  *    家里没杠铃就不该生成杠铃卧推。
  * 2. **目标影响休息与次数**：力量目标组间休息更长、次数压到 8；
  *    减脂次数 +2 但不超过 15。
- * 3. **经验影响起始重量**：新手 ×0.72、进阶 ×1.25（见 [FitnessPlans.estimateWeight]）。
+ * 3. **个人档案影响起始重量**：由调用方传入 [FitnessPlans.Profile]，与向导计划偏好分离。
  *
- * 之前这一版只让天数生效，目标与经验只写进副标题 —— 那是空壳，
- * 无论怎么选都生成同一份计划。现在每一项都有对应分支。
+ * 计划目标属于向导偏好；性别、年龄、训练经验等慢变信息由个人档案统一提供。
  */
 object FitnessWizard {
 
@@ -24,13 +23,9 @@ object FitnessWizard {
     data class Answers(
         val daysPerWeek: Int = 3,
         val goal: Goal = Goal.HYPERTROPHY,
-        val experience: Experience = Experience.INTERMEDIATE,
         val place: Place = Place.GYM,
         /** 居家场景可用的器材；仅 [Place.HOME] 时有意义。 */
         val homeEquipment: Set<HomeEquipment> = setOf(HomeEquipment.DUMBBELL),
-        val gender: FitnessPlans.Gender = FitnessPlans.Gender.MALE,
-        val age: Int = 28,
-        val pushUpLevel: FitnessPlans.PushUpLevel = FitnessPlans.PushUpLevel.L6_15,
         /** 单次训练可接受时长。影响组数（见 [applyDuration]）。 */
         val duration: Duration = Duration.STANDARD
     )
@@ -46,12 +41,6 @@ object FitnessWizard {
         HYPERTROPHY("hypertrophy"),
         STRENGTH("strength"),
         FAT_LOSS("fat_loss")
-    }
-
-    enum class Experience(val key: String) {
-        BEGINNER("beginner"),
-        INTERMEDIATE("intermediate"),
-        ADVANCED("advanced")
     }
 
     /** 训练场地。决定用哪套动作池。 */
@@ -122,24 +111,17 @@ object FitnessWizard {
      * 每一天的动作清单先由 [poolFor] 按场地取池，再经 [applyGoal] 调整次数与休息，
      * 最后由 [FitnessPlans.estimateWeight] 按经验算起始重量。
      */
-    fun plan(answers: Answers): List<PlannedDay> {
+    fun plan(
+        answers: Answers,
+        profile: FitnessPlans.Profile = FitnessPlans.Profile()
+    ): List<PlannedDay> {
         val slots = splitFor(answers.daysPerWeek)
         val weekdays = defaultWeekdays(answers.daysPerWeek)
-        // 画像用于估算起始重量：性别/年龄/俯卧撑/目标都会进 estimateWeight
-        val profile = FitnessPlans.Profile(
-            gender = answers.gender,
-            experience = when (answers.experience) {
-                Experience.BEGINNER -> FitnessPlans.Experience.BEGINNER
-                Experience.INTERMEDIATE -> FitnessPlans.Experience.INTERMEDIATE
-                Experience.ADVANCED -> FitnessPlans.Experience.ADVANCED
-            },
-            pushUpLevel = answers.pushUpLevel,
-            age = answers.age,
-            goal = answers.goal.key
-        )
+        // 档案数据由身体资料统一维护；计划目标是本次偏好，覆盖估算画像中的目标。
+        val estimationProfile = profile.copy(goal = answers.goal.key)
         return slots.mapIndexed { index, slot ->
             val builtIn = builtInFor(slot)
-            val base = FitnessPlans.instantiate(builtIn, profile)
+            val base = FitnessPlans.instantiate(builtIn, estimationProfile)
             // 场地决定可用动作：居家/自重场景要先把用不上的器材剔掉，
             // 否则会生成"家里没有杠铃却让你做杠铃卧推"这种没法执行的计划。
             val usable = filterByPlace(base, answers.place, answers.homeEquipment)
@@ -159,7 +141,8 @@ object FitnessWizard {
                 //   }
                 // 此前写成 stretch + tuned + stretch，头部又挂了一遍：
                 // 3 天计划每天多 2 条 × 2 组 × 30 秒 = 全周多 12 组无效拉伸（原版只有 6 组）。
-                items = tuned + stretch
+                // 目标作为计划项元数据持久化；拉伸项也带相同目标，开练重估无需猜测。
+                items = (tuned + stretch).map { it.copy(goalKey = answers.goal.key) }
             )
         }
     }
@@ -296,21 +279,17 @@ object FitnessWizard {
     /**
      * 向导答案的落库格式（紧凑字符串，不引入序列化框架）。
      *
-     * 原版把答案存在 `profile.planPrefs` 里；我们此前**一个字段都没存** ——
-     * 用户跑完向导、重开 App 再进来，答案全部回到默认值（真机 QA 报告 B-1）。
+     * 持久化仅包含计划偏好；个人档案数据不在此处重复保存。
      *
-     * 不用 kotlinx.serialization：为一个 9 字段的扁平结构引进来不值得。
+     * 不用 kotlinx.serialization：为一个 5 字段的扁平结构引进来不值得。
+     * 只保存计划偏好；旧版本遗留的档案字段在解码时自然忽略。
      * 用 `key=value` 以 `;` 分隔，解析失败逐字段回落到默认值，不会因一个字段坏掉就崩。
      */
     fun encodeAnswers(a: Answers): String = listOf(
         "days=" + a.daysPerWeek,
         "goal=" + a.goal.name,
-        "exp=" + a.experience.name,
         "place=" + a.place.name,
         "equip=" + a.homeEquipment.joinToString(",") { it.name },
-        "gender=" + a.gender.name,
-        "age=" + a.age,
-        "pushup=" + a.pushUpLevel.name,
         "dur=" + a.duration.key
     ).joinToString(";")
 
@@ -329,12 +308,8 @@ object FitnessWizard {
         return Answers(
             daysPerWeek = map["days"]?.toIntOrNull()?.coerceIn(1, 7) ?: d.daysPerWeek,
             goal = enumOf<Goal>(map["goal"]) { it.name } ?: d.goal,
-            experience = enumOf<Experience>(map["exp"]) { it.name } ?: d.experience,
             place = enumOf<Place>(map["place"]) { it.name } ?: d.place,
             homeEquipment = equipmentOf(map["equip"]) ?: d.homeEquipment,
-            gender = enumOf<FitnessPlans.Gender>(map["gender"]) { it.name } ?: d.gender,
-            age = map["age"]?.toIntOrNull()?.coerceIn(10, 95) ?: d.age,
-            pushUpLevel = enumOf<FitnessPlans.PushUpLevel>(map["pushup"]) { it.name } ?: d.pushUpLevel,
             duration = enumOf<Duration>(map["dur"]) { it.key } ?: d.duration
         )
     }

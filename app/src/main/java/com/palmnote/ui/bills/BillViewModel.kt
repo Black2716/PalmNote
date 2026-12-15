@@ -289,25 +289,22 @@ class BillViewModel @Inject constructor(
         combine(billData, dailySummary, _searchResults) { a, b, c -> Triple(a, b, c) },
     ) { nav, searchPair, filterPair, bookPart, dataTriple ->
         val (bookId, ym, day) = nav
-        val (query, searching) = searchPair
+        val (query, isSearching) = searchPair
         val (filter, sheet) = filterPair
         val (wNames, books, allBooks) = bookPart
         val (data, daily, searchRes) = dataTriple
 
-        val filterActive = filter.type != null || filter.category != null || filter.paymentMethod != null || filter.amountMin != null || filter.amountMax != null
+        val filterActive = filter.isActive
         // 全局搜索 DAO 不带账本条件：列表按账本展示，搜索结果也需按当前账本收敛（ALL_BOOKS 除外）
         val scopedSearchRes = if (bookId == AccountBook.ALL_BOOKS_ID) searchRes
         else searchRes.filter { it.accountBookId == bookId }
+        val filteredSearchRes = scopedSearchRes.filter(filter::matchesBill)
         @Suppress("InjectDispatcher")
         val filtered = withContext(kotlinx.coroutines.Dispatchers.Default) {
-            if (searching) scopedSearchRes
+            if (query.isNotBlank()) filteredSearchRes
             else if (!filterActive && query.isBlank()) emptyList()
             else (data?.bills.orEmpty()).filter { bill ->
-                (filter.type == null || bill.type == filter.type) &&
-                (filter.category == null || bill.category == filter.category) &&
-                (filter.paymentMethod == null || bill.paymentMethod == filter.paymentMethod) &&
-                (filter.amountMin == null || bill.amount >= filter.amountMin) &&
-                (filter.amountMax == null || bill.amount <= filter.amountMax) &&
+                filter.matchesBill(bill) &&
                 (query.isBlank() || bill.note.contains(query, true) || bill.merchant.contains(query, true) ||
                     bill.location.contains(query, true) || bill.category.contains(query, true) ||
                     bill.amount.toYuanString().contains(query, true))
@@ -328,7 +325,7 @@ class BillViewModel @Inject constructor(
             allAccountBooks = allBooks,
             wallets = wNames,
             searchQuery = query,
-            isSearching = searching,
+            isSearching = isSearching,
             currentFilter = filter,
             showFilterSheet = sheet,
             isDemoMode = bookPart.isDemo
@@ -348,15 +345,16 @@ class BillViewModel @Inject constructor(
         val fMethod = savedStateHandle.get<String>("bill_filter_payment_method")
         val fMin = savedStateHandle.get<Long>("bill_filter_amount_min")
         val fMax = savedStateHandle.get<Long>("bill_filter_amount_max")
-        if (fType != null || fCategory != null || fMethod != null || fMin != null || fMax != null) {
-            _currentFilter.value = BillFilter(
-                type = fType?.ifEmpty { null }?.let { BillType.from(it) },
-                category = fCategory?.ifEmpty { null },
-                paymentMethod = fMethod?.ifEmpty { null }?.let { PaymentMethod.from(it) },
-                amountMin = fMin?.takeIf { it != -1L },
-                amountMax = fMax?.takeIf { it != -1L }
-            )
-        }
+        val fWallet = savedStateHandle.get<Long>("bill_filter_wallet_id")
+        val restoredFilter = BillFilter(
+            type = fType?.ifEmpty { null }?.let { BillType.from(it) },
+            category = fCategory?.ifEmpty { null },
+            paymentMethod = fMethod?.ifEmpty { null }?.let { PaymentMethod.from(it) },
+            amountMin = fMin?.takeIf { it != -1L },
+            amountMax = fMax?.takeIf { it != -1L },
+            walletId = fWallet?.takeIf { it != -1L }
+        )
+        if (restoredFilter.isActive) _currentFilter.value = restoredFilter
         if (_selectedDay.value == null && _currentYearMonth.value == DateUtils.getCurrentYearMonth()) {
             _selectedDay.value = DateUtils.getDayOfMonth(System.currentTimeMillis())
         }
@@ -383,7 +381,7 @@ class BillViewModel @Inject constructor(
                     s.currentYearMonth, s.selectedDay ?: -1, s.selectedBookId, s.searchQuery,  // selectedDay 必须写 Int：恢复侧 get<Int>，写 Long 会 ClassCastException
                     s.currentFilter.type?.value.orEmpty(), s.currentFilter.category.orEmpty(),
                     s.currentFilter.paymentMethod?.value.orEmpty(), s.currentFilter.amountMin ?: -1L,
-                    s.currentFilter.amountMax ?: -1L
+                    s.currentFilter.amountMax ?: -1L, s.currentFilter.walletId ?: -1L
                 )
             }.distinctUntilChanged().collect { v ->
                 savedStateHandle["bill_year_month"] = v[0]
@@ -395,6 +393,7 @@ class BillViewModel @Inject constructor(
                 savedStateHandle["bill_filter_payment_method"] = v[6]
                 savedStateHandle["bill_filter_amount_min"] = v[7]
                 savedStateHandle["bill_filter_amount_max"] = v[8]
+                savedStateHandle["bill_filter_wallet_id"] = v[9]
             }
         }
         // 恢复上次未提交的表单草稿（进程被杀重建后）
@@ -490,6 +489,8 @@ class BillViewModel @Inject constructor(
             _searchResults.value = emptyList()
             _isSearching.value = false
         } else {
+            // 查询完成前清掉上一轮结果，避免新关键词短暂显示旧结果。
+            _searchResults.value = emptyList()
             searchJob = viewModelScope.launch {
                 delay(300)
                 _searchResults.value = billRepository.search(query)
@@ -576,7 +577,8 @@ class BillViewModel @Inject constructor(
 
     fun saveBill() {
         val form = _formState.value
-        if (form.amount.isBlank() || Money.parse(form.amount) == null) {
+        val parsedAmount = Money.parse(form.amount)
+        if (form.amount.isBlank() || parsedAmount == null || !parsedAmount.isPositive) {
             _formState.value = form.copy(amountError = context.getString(R.string.bill_error_amount_required))
             return
         }
@@ -597,7 +599,7 @@ class BillViewModel @Inject constructor(
 
         viewModelScope.launch {
             try {
-                val amount = Money.parse(form.amount)?.cents ?: run {
+                val amount = parsedAmount?.cents ?: run {
                     _formState.value = form.copy(isSaving = false, amountError = context.getString(R.string.bill_error_amount_required))
                     return@launch
                 }

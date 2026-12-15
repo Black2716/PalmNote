@@ -2,6 +2,7 @@ package com.palmnote.ui.fitness
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.core.os.LocaleListCompat
 import com.palmnote.data.db.entity.FitnessTemplate
 import com.palmnote.domain.model.FitnessPlanItem
 import com.palmnote.domain.model.FitnessSessionSummary
@@ -9,18 +10,67 @@ import com.palmnote.domain.repository.FitnessRepository
 import com.palmnote.domain.repository.FitnessStats
 import com.palmnote.domain.util.FitnessPlans
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.format.TextStyle
 import java.time.temporal.TemporalAdjusters
+import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
+
+/** 开练操作不能把现在开始的训练记录到未来；历史日期仍允许用于补录。 */
+internal fun sessionDateForStart(selectedDay: LocalDate, today: LocalDate): LocalDate =
+    if (selectedDay.isAfter(today)) today else selectedDay
+
+/** AppCompat can set an app language that differs from the device language. */
+internal fun fitnessDisplayLocale(): Locale =
+    LocaleListCompat.getDefault().get(0) ?: Locale.getDefault()
+
+/** 跨开练入口共享的异步门闩；失败或取消时也会释放，允许后续重试。 */
+internal class FitnessSessionStartGate {
+    private val starting = AtomicBoolean(false)
+
+    suspend fun runIfIdle(action: suspend () -> Unit): Boolean {
+        if (!starting.compareAndSet(false, true)) return false
+        try {
+            action()
+            return true
+        } finally {
+            starting.set(false)
+        }
+    }
+}
+/** 空动作模板在开始弹层里不可启动，因此不能算作有可训练计划。 */
+internal fun hasRunnablePlanForWeekday(templates: List<FitnessTemplate>, weekday: Int): Boolean =
+    templates.any { template ->
+        template.weekday == weekday && FitnessPlans.decodeItems(template.itemsJson).isNotEmpty()
+    }
+
+/** 只有从今天看次日计划时才称「明天」；浏览未来日期时用星期几避免相对日期误导。 */
+internal fun nextPlanDayLabel(
+    offset: Long,
+    selectedDay: LocalDate,
+    today: LocalDate,
+    weekdayLabel: String,
+    tomorrowLabel: String = "明天"
+): String = if (offset == 1L && selectedDay == today) tomorrowLabel else weekdayLabel
+
+/** 日期跨天时，只有仍停留在上一个「今天」的选择才自动跟随；历史浏览不跳日。 */
+internal fun selectedDayAfterDateChange(
+    selectedDay: LocalDate,
+    previousToday: LocalDate,
+    today: LocalDate
+): LocalDate = if (selectedDay == previousToday) today else selectedDay
 
 /** 周条上的一天。 */
 data class FitnessDayCell(
@@ -134,6 +184,26 @@ class FitnessViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val selectedDay = MutableStateFlow(LocalDate.now())
+    private val sessionStartGate = FitnessSessionStartGate()
+
+    /** 即使数据库没有变化，也要在跨午夜后刷新「今天」标记与本周提示。 */
+    private val lastObservedToday = MutableStateFlow(LocalDate.now())
+    private val currentDay = flow {
+        while (true) {
+            val today = LocalDate.now()
+            val previousToday = lastObservedToday.value
+            if (today != previousToday) {
+                selectedDay.value = selectedDayAfterDateChange(
+                    selectedDay = selectedDay.value,
+                    previousToday = previousToday,
+                    today = today
+                )
+                lastObservedToday.value = today
+            }
+            emit(today)
+            delay(DAY_REFRESH_INTERVAL_MS)
+        }
+    }
 
     /** 日历粒度。放 ViewModel 而不是 remember：切页回来应当保持上次的模式。 */
     private val calMode = MutableStateFlow(CalMode.WEEK)
@@ -185,7 +255,10 @@ class FitnessViewModel @Inject constructor(
     ): FitnessTemplateView? {
         if (selected.isBefore(today)) return null
         if (sessions.any { it.dateEpochDay == selected.toEpochDay() }) return null
-        val tpl = templates.firstOrNull { it.weekday == selected.dayOfWeek.value } ?: return null
+        val tpl = templates.firstOrNull {
+            it.weekday == selected.dayOfWeek.value &&
+                FitnessPlans.decodeItems(it.itemsJson).isNotEmpty()
+        } ?: return null
         val items = FitnessPlans.decodeItems(tpl.itemsJson)
         return FitnessTemplateView(
             template = tpl,
@@ -208,9 +281,11 @@ class FitnessViewModel @Inject constructor(
     ): EmptyDayKind? {
         if (sessions.any { it.dateEpochDay == selected.toEpochDay() }) return null
         if (selected.isBefore(today)) return EmptyDayKind.NO_RECORD
-        if (templates.isEmpty()) return EmptyDayKind.NO_PLAN
-        // 有计划且今天没排 = 休息日；有计划且排了 = 有计划预览，不算空态
-        return if (templates.none { it.weekday == selected.dayOfWeek.value }) {
+        if (templates.none { FitnessPlans.decodeItems(it.itemsJson).isNotEmpty() }) {
+            return EmptyDayKind.NO_PLAN
+        }
+        // 有可训练计划且今天没排 = 休息日；有计划且排了 = 有计划预览，不算空态
+        return if (!hasRunnablePlanForWeekday(templates, selected.dayOfWeek.value)) {
             EmptyDayKind.REST_DAY
         } else {
             null
@@ -234,14 +309,28 @@ class FitnessViewModel @Inject constructor(
         // 已有记录 / 过去日期 / 一个计划都没有 / 今天本来就排了计划
         val restDay = sessions.none { it.dateEpochDay == selected.toEpochDay() } &&
             !selected.isBefore(today) &&
-            templates.isNotEmpty() &&
-            templates.none { it.weekday == selected.dayOfWeek.value }
+            templates.any { FitnessPlans.decodeItems(it.itemsJson).isNotEmpty() } &&
+            !hasRunnablePlanForWeekday(templates, selected.dayOfWeek.value)
         if (!restDay) return ""
         for (offset in 1L..7L) {
             val d = selected.plusDays(offset)
-            val tpl = templates.firstOrNull { it.weekday == d.dayOfWeek.value } ?: continue
-            val label = if (offset == 1L) "明天" else WEEKDAY_LABELS[d.dayOfWeek.value - 1]
-            return "下次训练：" + label + " " + tpl.name
+            val tpl = templates.firstOrNull {
+                it.weekday == d.dayOfWeek.value &&
+                    FitnessPlans.decodeItems(it.itemsJson).isNotEmpty()
+            } ?: continue
+            val label = nextPlanDayLabel(
+                offset = offset,
+                selectedDay = selected,
+                today = today,
+                weekdayLabel = d.dayOfWeek.getDisplayName(TextStyle.SHORT, fitnessDisplayLocale()),
+                tomorrowLabel = if (fitnessDisplayLocale().language == Locale.CHINESE.language) {
+                    "明天"
+                } else {
+                    "Tomorrow"
+                }
+            )
+            val prefix = if (fitnessDisplayLocale().language == Locale.CHINESE.language) "下次训练：" else "Next workout: "
+            return prefix + label + " " + tpl.name
         }
         return ""
     }
@@ -276,7 +365,8 @@ class FitnessViewModel @Inject constructor(
         repository.observeActiveSession(),
         repository.observeTemplates(),
         repository.observeAllSessions(),
-        combine(repository.observeStats(), repository.observeSessionExerciseLines()) { s, l -> s to l }
+        combine(repository.observeStats(), repository.observeSessionExerciseLines()) { s, l -> s to l },
+        currentDay
     ) { values ->
         @Suppress("UNCHECKED_CAST")
         val first = values[0] as Pair<LocalDate, CalMode>
@@ -289,8 +379,7 @@ class FitnessViewModel @Inject constructor(
         val statsAndLines = values[5] as Pair<FitnessStats, Map<Long, List<com.palmnote.data.db.dao.FitnessSessionExerciseLine>>>
         val stats = statsAndLines.first
         val allLines = statsAndLines.second
-
-        val today = LocalDate.now()
+        val today = values[6] as LocalDate
         val monday = day.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
         val displayMonth = when (mode) {
             CalMode.WEEK -> weekAnchorMonth(monday, day, today)
@@ -320,7 +409,7 @@ class FitnessViewModel @Inject constructor(
                     trained = trained.contains(date.toEpochDay()),
                     isToday = date == today,
                     isSelected = date == day,
-                    weekdayLabel = WEEKDAY_LABELS[date.dayOfWeek.value - 1],
+                    weekdayLabel = date.dayOfWeek.getDisplayName(TextStyle.SHORT, fitnessDisplayLocale()),
                     isInDisplayedPeriod = YearMonth.from(date) == displayMonth
                 )
             },
@@ -410,14 +499,17 @@ class FitnessViewModel @Inject constructor(
     fun startFromTemplate(template: FitnessTemplateView, onStarted: (Long) -> Unit) {
         if (template.items.isEmpty()) return
         val stretch = FitnessPlans.instantiateStretch(stretchKeyOf(template.template.name))
+        val startDate = sessionDateForStart(selectedDay.value, LocalDate.now())
         viewModelScope.launch {
-            val id = repository.startSession(
-                dateEpochDay = selectedDay.value.toEpochDay(),
-                title = template.template.name,
-                items = stretch + template.items + stretch,
-                templateId = template.template.id
-            )
-            onStarted(id)
+            sessionStartGate.runIfIdle {
+                val id = repository.startSession(
+                    dateEpochDay = startDate.toEpochDay(),
+                    title = template.template.name,
+                    items = stretch + template.items + stretch,
+                    templateId = template.template.id
+                )
+                onStarted(id)
+            }
         }
     }
 
@@ -432,14 +524,17 @@ class FitnessViewModel @Inject constructor(
 
     /** 开一次空训练（进去再加动作）。 */
     fun startEmpty(onStarted: (Long) -> Unit) {
+        val startDate = sessionDateForStart(selectedDay.value, LocalDate.now())
         viewModelScope.launch {
-            val id = repository.startSession(
-                dateEpochDay = selectedDay.value.toEpochDay(),
-                title = "",
-                items = emptyList(),
-                templateId = null
-            )
-            onStarted(id)
+            sessionStartGate.runIfIdle {
+                val id = repository.startSession(
+                    dateEpochDay = startDate.toEpochDay(),
+                    title = "",
+                    items = emptyList(),
+                    templateId = null
+                )
+                onStarted(id)
+            }
         }
     }
 
@@ -452,8 +547,7 @@ class FitnessViewModel @Inject constructor(
     }
 
     private companion object {
-        val WEEKDAY_LABELS = listOf("一", "二", "三", "四", "五", "六", "日")
-
+        const val DAY_REFRESH_INTERVAL_MS = 60_000L
         /**
          * 计划摘要里最多列几个动作名。
          *
